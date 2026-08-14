@@ -7,7 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -900,6 +900,88 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    adminAssignTask: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        description: z.string().optional(),
+        categoryId: z.number().int(),
+        dueDate: z.string().min(1),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
+        staffId: z.string().min(1),
+        staffName: z.string().min(1),
+        isRecurring: z.number().int().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(tasks).values({
+          staffId: input.staffId,
+          staffName: input.staffName,
+          title: input.title,
+          description: input.description || null,
+          categoryId: input.categoryId,
+          dueDate: input.dueDate,
+          priority: input.priority,
+          status: "Dalam Proses",
+          isRecurring: input.isRecurring || 0,
+        });
+        return { success: true };
+      }),
+
+    submitDoneTask: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(tasks).set({ status: "Submit Done" }).where(eq(tasks.id, input.id));
+        return { success: true };
+      }),
+
+    reviewAndCompleteTask: protectedProcedure
+      .input(z.object({
+        id: z.number().int(),
+        hasCommunication: z.number().int(),
+        hasCreativity: z.number().int(),
+        isDelayedForOther: z.number().int(),
+        adminReviewNotes: z.string().optional(),
+        kpiScore: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(tasks).set({
+          status: "Selesai",
+          hasCommunication: input.hasCommunication,
+          hasCreativity: input.hasCreativity,
+          isDelayedForOther: input.isDelayedForOther,
+          adminReviewNotes: input.adminReviewNotes || null,
+          kpiScore: input.kpiScore,
+        }).where(eq(tasks.id, input.id));
+
+        return { success: true };
+      }),
+
+    setTaskDelayed: protectedProcedure
+      .input(z.object({ id: z.number().int(), notes: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(tasks).set({
+          status: "Tertunda",
+          isDelayedForOther: 1,
+          adminReviewNotes: input.notes || "Ditunda karena pihak/orang lain",
+        }).where(eq(tasks.id, input.id));
+
+        return { success: true };
+      }),
+
     // Activities per task
     listActivities: protectedProcedure
       .input(z.object({ taskId: z.number().int() }))
@@ -925,6 +1007,43 @@ export const appRouter = router({
           activityDate: input.activityDate,
           activityTitle: input.activityTitle,
           notes: input.notes || null,
+        });
+        return { success: true };
+      }),
+
+    // Chat messages (direct chat & general forum)
+    listChatMessages: protectedProcedure
+      .input(z.object({ receiverId: z.string().optional(), isGeneral: z.number().int().default(0) }))
+      .query(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const allMsgs = await db.select().from(chatMessages).orderBy(chatMessages.createdAt);
+        if (input.isGeneral === 1) {
+          return allMsgs.filter(m => m.isGeneral === 1);
+        } else {
+          const curId = String(ctx.user.id);
+          const recId = input.receiverId || "";
+          return allMsgs.filter(m => 
+            m.isGeneral === 0 && (
+              (m.senderId === curId && m.receiverId === recId) ||
+              (m.senderId === recId && m.receiverId === curId)
+            )
+          );
+        }
+      }),
+
+    sendChatMessage: protectedProcedure
+      .input(z.object({ receiverId: z.string().optional(), message: z.string().min(1), isGeneral: z.number().int().default(0) }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(chatMessages).values({
+          senderId: String(ctx.user.id),
+          senderName: ctx.user.name || "User",
+          receiverId: input.receiverId || null,
+          message: input.message,
+          isGeneral: input.isGeneral,
         });
         return { success: true };
       }),

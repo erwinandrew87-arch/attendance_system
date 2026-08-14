@@ -154,9 +154,17 @@ export const tasks = mysqlTable("tasks", {
   categoryId: int("categoryId").notNull(), // references taskCategories.id
   dueDate: varchar("dueDate", { length: 64 }).notNull(), // Estimated completion date
   priority: mysqlEnum("priority", ["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang").notNull(),
-  status: mysqlEnum("status", ["Draft", "Dalam Proses", "Selesai", "Tertunda"]).default("Dalam Proses").notNull(),
+  status: mysqlEnum("status", ["Draft", "Dalam Proses", "Submit Done", "Selesai", "Tertunda"]).default("Dalam Proses").notNull(),
   staffId: varchar("staffId", { length: 128 }).notNull(), // Creator / Assignee staff
   staffName: varchar("staffName", { length: 255 }).notNull(),
+  // KPI & Review fields
+  hasCommunication: int("hasCommunication").default(0), // 0 or 1
+  hasCreativity: int("hasCreativity").default(0), // 0 or 1
+  isDelayedForOther: int("isDelayedForOther").default(0), // 0 or 1 (ditunda karena pihak lain, excluded from KPI)
+  kpiScore: varchar("kpiScore", { length: 64 }), // e.g. "5/5"
+  adminReviewNotes: text("adminReviewNotes"),
+  isRecurring: int("isRecurring").default(0), // 1 if weekly recurring
+  scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -175,3 +183,16 @@ export const taskActivities = mysqlTable("task_activities", {
 
 export type TaskActivity = typeof taskActivities.$inferSelect;
 export type InsertTaskActivity = typeof taskActivities.$inferInsert;
+
+export const chatMessages = mysqlTable("chat_messages", {
+  id: int("id").primaryKey().autoincrement(),
+  senderId: varchar("senderId", { length: 128 }).notNull(),
+  senderName: varchar("senderName", { length: 255 }).notNull(),
+  receiverId: varchar("receiverId", { length: 128 }), // null for general forum, or specific staffId/email for direct chat
+  message: text("message").notNull(),
+  isGeneral: int("isGeneral").default(0).notNull(), // 1 for public forum, 0 for direct chat
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = typeof chatMessages.$inferInsert;

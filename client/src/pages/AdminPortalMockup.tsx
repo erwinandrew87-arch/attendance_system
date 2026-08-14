@@ -212,6 +212,7 @@ export default function AdminPortalMockup() {
   const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
+  const [invSearchQuery, setInvSearchQuery] = useState("");
   const [showAddInvModal, setShowAddInvModal] = useState(false);
   const [editingInv, setEditingInv] = useState<any>(null);
   const [demoInventory, setDemoInventory] = useState([
@@ -220,7 +221,7 @@ export default function AdminPortalMockup() {
     { id: 3, inventoryCode: "INV-LOT-2026-0003", itemName: "Meja Kantor L-Shape", serialNumber: "ML-11029", branch: "LOT", room: "Ruang Pastoral", description: "Kayu jati lapis melamin", photoUrl: "" },
   ]);
 
-  const inventoryQuery = trpc.attendance.listInventory.useQuery({ branch: invBranchFilter, room: invRoomFilter }, { enabled: isLiveAdmin });
+  const inventoryQuery = trpc.attendance.listInventory.useQuery({ branch: invBranchFilter, room: invRoomFilter, searchQuery: invSearchQuery }, { enabled: isLiveAdmin });
   const addInventoryMutation = trpc.attendance.addInventory.useMutation({
     onSuccess: () => {
       inventoryQuery.refetch();
@@ -540,7 +541,8 @@ export default function AdminPortalMockup() {
                       <option value="HOB">HOB</option>
                       <option value="LOT">LOT</option>
                     </select>
-                    <input type="text" placeholder="Cari ruangan..." value={invRoomFilter} onChange={(e) => setInvRoomFilter(e.target.value)} className="h-10 w-44 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    <input type="text" placeholder="Cari ruangan..." value={invRoomFilter} onChange={(e) => setInvRoomFilter(e.target.value)} className="h-10 w-36 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    <input type="text" placeholder="Cari Nama / Serial..." value={invSearchQuery} onChange={(e) => setInvSearchQuery(e.target.value)} className="h-10 w-44 rounded-xl border border-amber-300 bg-amber-50/30 px-3 text-sm outline-none focus:border-amber-500" />
                     <Button type="button" onClick={() => {
                       // Export Excel simulation / implementation
                       const rows = (isLiveAdmin ? (inventoryQuery.data ?? []) : demoInventory).filter(item => {

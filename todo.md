@@ -2917,3 +2917,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Integrasikan penambahan aktivitas (tombol "+") pada detail tugas Staff.
 - [ ] Uji fungsionalitas pencarian inventaris dan alur tugas staff, pastikan type-check dan test lulus.
 - [ ] Simpan checkpoint dan publikasikan.
+
+## Task Management & KPI Extension (New Requirements)
+- [ ] Tambah status tugas (Pending, Dalam Proses, Submit Done, Selesai, Ditunda) dan kolom KPI / review atasan di database
+- [ ] Implementasi form submit done oleh staff beserta review atasan, penundaan tugas, dan penilaian KPI berbobot (poin 5: kreativitas, komunikasi, ketepatan, tepat waktu)
+- [ ] Implementasi kalender tugas bulanan di portal Staff dan kalender keseluruhan tugas di portal Admin
+- [ ] Implementasi filter status serta pilihan tampilan Grid View dan List View untuk tugas Staff
+- [ ] Implementasi chat pribadi antarstaff dan forum umum internal
+- [ ] Implementasi CRUD kategori/subkategori dan penugasan langsung kepada karyawan tertentu oleh Admin
+- [ ] Implementasi tugas rutin mingguan (recurring tasks) menggunakan mekanisme terjadwal Heartbeat
