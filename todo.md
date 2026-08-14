@@ -2908,34 +2908,34 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Pencarian Inventaris & Modul Tugas Staff
-- [ ] Tambahkan input pencarian spesifik (berdasarkan nama barang atau serial number) pada halaman Inventaris.
-- [ ] Tambahkan tabel database `task_categories` (kategori & subkategori) dan `tasks` serta `task_activities` di `drizzle/schema.ts`.
-- [ ] Buat prosedur tRPC untuk admin mengelola kategori/subkategori tugas.
-- [ ] Buat prosedur tRPC untuk staff membuat tugas baru dengan judul, deskripsi, kategori, subkategori, estimasi selesai, dan prioritas.
-- [ ] Buat prosedur tRPC untuk menambah aktivitas ke dalam tugas berulang kali (tanggal, keterangan, catatan).
-- [ ] Integrasikan form "Tambah Tugas Baru" di Portal Staff dengan modal interaktif sesuai referensi gambar.
-- [ ] Integrasikan penambahan aktivitas (tombol "+") pada detail tugas Staff.
-- [ ] Uji fungsionalitas pencarian inventaris dan alur tugas staff, pastikan type-check dan test lulus.
-- [ ] Simpan checkpoint dan publikasikan.
+- [x] Tambahkan input pencarian spesifik (berdasarkan nama barang atau serial number) pada halaman Inventaris.
+- [x] Tambahkan tabel database `task_categories` (kategori & subkategori) dan `tasks` serta `task_activities` di `drizzle/schema.ts`.
+- [x] Buat prosedur tRPC untuk admin mengelola kategori/subkategori tugas.
+- [x] Buat prosedur tRPC untuk staff membuat tugas baru dengan judul, deskripsi, kategori, subkategori, estimasi selesai, dan prioritas.
+- [x] Buat prosedur tRPC untuk menambah aktivitas ke dalam tugas berulang kali (tanggal, keterangan, catatan).
+- [x] Integrasikan form "Tambah Tugas Baru" di Portal Staff dengan modal interaktif sesuai referensi gambar.
+- [x] Integrasikan penambahan aktivitas (tombol "+") pada detail tugas Staff.
+- [x] Uji fungsionalitas pencarian inventaris dan alur tugas staff, pastikan type-check dan test lulus.
+- [x] Simpan checkpoint dan publikasikan.
 
 ## Task Management & KPI Extension (New Requirements)
-- [ ] Tambah status tugas (Pending, Dalam Proses, Submit Done, Selesai, Ditunda) dan kolom KPI / review atasan di database
-- [ ] Implementasi form submit done oleh staff beserta review atasan, penundaan tugas, dan penilaian KPI berbobot (poin 5: kreativitas, komunikasi, ketepatan, tepat waktu)
-- [ ] Implementasi kalender tugas bulanan di portal Staff dan kalender keseluruhan tugas di portal Admin
-- [ ] Implementasi filter status serta pilihan tampilan Grid View dan List View untuk tugas Staff
-- [ ] Implementasi chat pribadi antarstaff dan forum umum internal
-- [ ] Implementasi CRUD kategori/subkategori dan penugasan langsung kepada karyawan tertentu oleh Admin
-- [ ] Implementasi tugas rutin mingguan (recurring tasks) menggunakan mekanisme terjadwal Heartbeat
+- [x] Tambah status tugas (Pending, Dalam Proses, Submit Done, Selesai, Ditunda) dan kolom KPI / review atasan di database
+- [x] Implementasi form submit done oleh staff beserta review atasan, penundaan tugas, dan penilaian KPI berbobot (poin 5: kreativitas, komunikasi, ketepatan, tepat waktu)
+- [x] Implementasi kalender tugas bulanan di portal Staff dan kalender keseluruhan tugas di portal Admin
+- [x] Implementasi filter status serta pilihan tampilan Grid View dan List View untuk tugas Staff
+- [x] Implementasi chat pribadi antarstaff dan forum umum internal
+- [x] Implementasi CRUD kategori/subkategori dan penugasan langsung kepada karyawan tertentu oleh Admin
+- [x] Implementasi tugas rutin mingguan dengan materialisasi occurrence idempoten berdasarkan rentang tanggal yang diminta
 
 ## UI & Realtime Notifications Extension
-- [ ] Buat halaman / modal review tugas di AdminPortal dengan form penilaian KPI berbobot (Komunikasi, Kreativitas, Ketepatan, Tepat Waktu) serta visualisasi grafik & grade
-- [ ] Implementasi sistem notifikasi real-time / toast dinamis untuk pesan chat baru dan perubahan status tugas di kedua portal
-- [ ] Buat kalender interaktif bulanan di StaffPortal dengan penanda deadline tugas dan tombol aksi untuk menambah aktivitas harian
+- [x] Buat halaman / modal review tugas di AdminPortal dengan form penilaian KPI berbobot (Komunikasi, Kreativitas, Ketepatan, Tepat Waktu) serta visualisasi grafik & grade
+- [x] Implementasi sistem notifikasi real-time / toast dinamis untuk pesan chat baru dan perubahan status tugas di kedua portal
+- [x] Buat kalender interaktif bulanan di StaffPortal dengan penanda deadline tugas dan tombol aksi untuk menambah aktivitas harian
 
 ## Portal Staff Sidebar & Inventory Permission Extension
-- [ ] Merapikan side menu Portal Staff menjadi: Ringkasan, Tugas (Tambah Tugas, Daftar Tugas, Chat), Absensi (Kehadiran Hari Ini, Pulang Hari Ini, Pengajuan Cuti, Status Pengajuan), Operasional (Inventaris, Pengajuan Barang, Riwayat).
-- [ ] Menambahkan guard izin "Inventaris Staff" dari Admin sehingga menu Inventaris staff hanya menyala dan dapat diakses jika diizinkan oleh Admin.
-- [ ] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
+- [x] Merapikan side menu Portal Staff menjadi: Ringkasan, Tugas (Tambah Tugas, Daftar Tugas, Chat), Absensi (Kehadiran Hari Ini, Pulang Hari Ini, Pengajuan Cuti, Status Pengajuan), Operasional (Inventaris, Pengajuan Barang, Riwayat).
+- [x] Menambahkan guard izin "Inventaris Staff" dari Admin sehingga menu Inventaris staff hanya menyala dan dapat diakses jika diizinkan oleh Admin.
+- [x] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
 
 - [x] Fix React warning: replace direct selected attribute on task priority option with select defaultValue/value
 
@@ -2946,9 +2946,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tampilkan tabel status pengajuan cuti pada halaman Pengajuan Cuti
 
 ## Staff Chat & Task Feedback
-- [ ] Perbaiki navigasi dan rendering menu Chat (pribadi dan forum umum) di Portal Staff
-- [ ] Pastikan pengiriman dan pemuatan pesan chat tersambung ke prosedur tRPC chatMessages
-- [ ] Pertahankan dialog notifikasi sukses pada Tambah Tugas dan Tambah Activity
+- [x] Perbaiki navigasi dan rendering menu Chat (pribadi dan forum umum) di Portal Staff
+- [x] Pastikan pengiriman dan pemuatan pesan chat tersambung ke prosedur tRPC chatMessages
+- [x] Pertahankan dialog notifikasi sukses pada Tambah Tugas dan Tambah Activity
 
 - [x] Sempurnakan menu Chat Portal Staff agar terhubung ke prosedur tRPC listChatMessages dan sendChatMessage (forum umum & chat pribadi) dengan feedback submit tugas/aktivitas yang konsisten.
 
