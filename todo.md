@@ -2817,3 +2817,12 @@ Validation: `getMyAttendance` selects the newest admin-uploaded `attendance_file
 - [x] Add access-control tests for staff and admin procedures.
 
 Validation: Person ID is nullable in schema for safe migration, but live staff attendance and leave requests refuse unmapped profiles; admin-only mutations reject non-admin sessions.
+
+
+## Item Permintaan Barang & Upload Admin
+- [ ] Tambahkan tabel database `item_requests` untuk menyimpan pengajuan barang (nama, deskripsi, cabang: Puri / HOB LOT, ruangan, kuantitas, harga, status, pemohon).
+- [ ] Tambahkan prosedur tRPC untuk staf mengajukan barang dan melihat status.
+- [ ] Tambahkan prosedur tRPC untuk admin yang ditunjuk menyetujui atau menolak permintaan barang.
+- [ ] Integrasikan menu "Upload CSV Absensi" di Portal Admin dengan pratinjau format Excel seperti contoh (NAMA di baris 1, TANGGAL & CHECK IN/OUT di baris berikutnya dengan header pink).
+- [ ] Integrasikan menu "Pengajuan Barang" di Portal Staff dan "Persetujuan Barang" di Portal Admin.
+- [ ] Uji fungsionalitas dan pastikan seluruh test Vitest serta type-check lulus.

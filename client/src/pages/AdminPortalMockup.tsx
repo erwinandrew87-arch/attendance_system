@@ -3,6 +3,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Link } from "wouter";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
+import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
   ChevronRight,
   Clock3,
   FileBarChart,
+  FileSpreadsheet,
   FileCheck2,
   FileText,
   LayoutDashboard,
@@ -67,9 +69,11 @@ const leaveRequests = [
 
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
+  { label: "Upload CSV Absensi", icon: FileSpreadsheet },
   { label: "Absensi Staff", icon: Clock3 },
   { label: "Performa", icon: BarChart3 },
   { label: "Persetujuan Cuti", icon: FileCheck2, count: 3 },
+  { label: "Persetujuan Barang", icon: FileText },
 ];
 
 function PreviewRibbon({ isLive, accessDenied = false }: { isLive: boolean; accessDenied?: boolean }) {
@@ -160,11 +164,26 @@ export default function AdminPortalMockup() {
   }, [period]);
   const analyticsQuery = trpc.attendance.getAdminAnalytics.useQuery(periodInput, { enabled: isLiveAdmin, retry: false });
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+
   const updateLeaveMutation = trpc.attendance.updateLeaveStatus.useMutation({
     onSuccess: async (_, variables) => {
       await utils.attendance.getLeaveRequests.invalidate();
       setRequestStates((current) => ({ ...current, [variables.requestId]: variables.status === "approved" ? "Disetujui" : "Ditolak" }));
       setToast(variables.status === "approved" ? "Pengajuan cuti disetujui." : "Pengajuan cuti ditolak.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (error) => {
+      setToast(error.message);
+      window.setTimeout(() => setToast(""), 4000);
+    },
+  });
+
+  const updateItemMutation = trpc.attendance.updateItemRequestStatus.useMutation({
+    onSuccess: async (_, variables) => {
+      await utils.attendance.getItemRequests.invalidate();
+      setRequestStates((current) => ({ ...current, [variables.requestId + 10000]: variables.status === "approved" ? "Disetujui" : "Ditolak" }));
+      setToast(variables.status === "approved" ? "Pengajuan barang disetujui." : "Pengajuan barang ditolak.");
       window.setTimeout(() => setToast(""), 3000);
     },
     onError: (error) => {
@@ -197,6 +216,27 @@ export default function AdminPortalMockup() {
     backendStatus: request.status,
   })), [leaveQuery.data]);
   const activeRequests = isLiveAdmin ? liveRequests : leaveRequests;
+  
+  const demoItemRequests = [
+    { id: 101, name: "Dimas Pratama", initials: "DP", itemName: "Kertas A4 80gsm (5 Rim)", branch: "Puri", room: "Ruang Admin", quantity: 5, price: "Rp 275.000", submitted: "14 Agu 2026", description: "Keperluan cetak laporan bulanan", backendStatus: "pending" },
+    { id: 102, name: "Alya Rahmawati", initials: "AR", itemName: "Toner Printer HP LaserJet", branch: "HOB LOT", room: "Ruang Kasir", quantity: 1, price: "Rp 850.000", submitted: "13 Agu 2026", description: "Toner habis untuk cetak nota pelanggan", backendStatus: "pending" },
+  ];
+
+  const liveItemRequests = useMemo(() => (itemRequestsQuery.data ?? []).map((req) => ({
+    id: req.id,
+    name: req.personName,
+    initials: req.personName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase(),
+    itemName: req.itemName,
+    branch: req.branch,
+    room: req.room,
+    quantity: req.quantity,
+    price: req.price,
+    submitted: new Date(req.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
+    description: req.description || "-",
+    backendStatus: req.status,
+  })), [itemRequestsQuery.data]);
+
+  const activeItemRequests = isLiveAdmin ? liveItemRequests : demoItemRequests;
   const pendingCount = isLiveAdmin ? liveRequests.filter((request) => request.backendStatus === "pending").length : 3;
   const filteredStaff = useMemo(() => activeStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [activeStaff, query]);
   const liveAverage = liveStaff.length ? Math.round(liveStaff.reduce((sum, staff) => sum + staff.attendanceRate, 0) / liveStaff.length) : 0;
@@ -244,11 +284,101 @@ export default function AdminPortalMockup() {
             <section className="mt-5 grid gap-5 xl:grid-cols-[1.25fr_1fr]"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-4"><div><CardTitle className="text-base">Staff yang perlu ditinjau</CardTitle><p className="mt-1 text-xs text-slate-500">Berdasarkan kehadiran periode aktif.</p></div><Button type="button" variant="ghost" onClick={() => setActiveNav("Performa")} className="text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800">Lihat semua <ChevronRight className="ml-1 h-3.5 w-3.5" /></Button></CardHeader><CardContent className="p-0"><div className="divide-y divide-slate-100">{activeStaff.slice(2).map((staff) => <div key={staff.name} className="flex items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-500">{staff.role} · {staff.late} kali terlambat</p></div></div><div className="text-right"><p className="text-sm font-semibold text-rose-700">{staff.attendance}</p><p className="text-[10px] text-slate-400">kehadiran</p></div></div>)}</div></CardContent></Card><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-4"><div><CardTitle className="text-base">Pengajuan cuti terbaru</CardTitle><p className="mt-1 text-xs text-slate-500">Perlu keputusan Admin.</p></div><Badge className="border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50">{pendingCount} pending</Badge></CardHeader><CardContent className="space-y-3 p-5">{activeRequests.slice(0, 2).map((request) => <div key={request.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="flex min-w-0 items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{request.initials}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{request.name}</p><p className="text-xs text-slate-500">{request.type} · {request.days}</p></div></div><Button type="button" size="sm" variant="outline" onClick={() => setActiveNav("Persetujuan Cuti")} className="shrink-0 border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Tinjau</Button></div>)}</CardContent></Card></section>
           </>}
 
+          {activeNav === "Upload CSV Absensi" && (
+            <section className="space-y-5">
+              <AttendanceUploader />
+            </section>
+          )}
+
           {activeNav === "Absensi Staff" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Absensi seluruh staff</CardTitle><p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Data berasal dari CSV terakhir yang diunggah.</p></div><div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Tanggal</th><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Check-in</th><th className="px-5 py-4 font-medium">Check-out</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{attendanceRowsForView.filter((row) => `${row.staff} ${row.id}`.toLowerCase().includes(query.toLowerCase())).map((row) => <tr key={`${row.date}-${row.id}`} className="hover:bg-amber-50/30"><td className="px-5 py-4 text-slate-600">{row.date}</td><td className="px-5 py-4"><p className="font-medium text-slate-800">{row.staff}</p><p className="text-xs text-slate-400">{row.id}</p></td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4"><Button type="button" size="sm" variant="ghost" className="text-xs text-amber-700 hover:bg-amber-50">Detail</Button></td></tr>)}</tbody></table></CardContent></Card></section>}
 
           {activeNav === "Performa" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Analitik performa kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Gunakan metrik ini sebagai sinyal tindak lanjut, bukan penilaian tunggal.</p></div><Badge className="w-fit border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Ambang perhatian &lt; 85%</Badge></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Kehadiran</th><th className="px-5 py-4 font-medium">Terlambat</th><th className="px-5 py-4 font-medium">Tidak lengkap</th><th className="px-5 py-4 font-medium">Tren</th><th className="px-5 py-4 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredStaff.map((staff) => <tr key={staff.name} className="hover:bg-amber-50/30"><td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-400">{staff.role}</p></div></div></td><td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span><div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} /></div></div></td><td className="px-5 py-4 text-slate-600">{staff.late} kali</td><td className="px-5 py-4 text-slate-600">{staff.incomplete} hari</td><td className="px-5 py-4">{staff.trend === "up" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-rose-600" />}</td><td className="px-5 py-4"><Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>{staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}</Badge></td></tr>)}</tbody></table></CardContent></Card></section>}
 
           {activeNav === "Persetujuan Cuti" && <section className="space-y-5"><div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Disetujui bulan ini" value={isLiveAdmin ? "—" : "14"} detail={isLiveAdmin ? "Belum dihitung dari periode aktif" : "Dari 18 pengajuan"} trend={isLiveAdmin ? undefined : "+16% bulan lalu"} tone="green" /><MetricCard icon={WalletCards} label="Sisa kuota tim" value={isLiveAdmin ? "—" : "78 hari"} detail={isLiveAdmin ? "Tersedia setelah profil dimuat" : "Akumulasi staff aktif"} tone="gold" /></div><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, dan saldo sebelum mengambil keputusan.</p></CardHeader><CardContent className="divide-y divide-slate-100 p-0">{activeRequests.map((request) => { const status = requestStates[request.id] ?? ("backendStatus" in request ? (request.backendStatus === "approved" ? "Disetujui" : request.backendStatus === "rejected" ? "Ditolak" : "Menunggu") : "Menunggu"); return <div key={request.id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between"><div className="flex min-w-0 items-start gap-3"><Avatar className="h-10 w-10 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{request.initials}</AvatarFallback></Avatar><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-medium text-slate-800">{request.name}</p><Badge className="border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50">{request.type}</Badge></div><p className="mt-1 text-sm text-slate-600">{request.period} <span className="text-slate-400">· {request.days}</span></p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p></div></div><div className="flex items-center gap-2 lg:shrink-0"><Badge className={status === "Menunggu" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50"}>{status}</Badge>{status === "Menunggu" && <><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui")} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => updateRequest(request.id, "Ditolak")} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></>}</div></div>; })}</CardContent></Card></section>}
+
+          {activeNav === "Persetujuan Barang" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="text-base">Persetujuan Pengajuan Barang (Pengajuan Barang)</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Tinjau dan setujui atau tolak permintaan barang operasional cabang dan ruangan.</p>
+                </CardHeader>
+                <CardContent className="divide-y divide-slate-100 p-0">
+                  {activeItemRequests.map((req) => {
+                    const statusKey = req.id + 10000;
+                    const status = requestStates[statusKey] ?? ("backendStatus" in req ? (req.backendStatus === "approved" ? "Disetujui" : req.backendStatus === "rejected" ? "Ditolak" : "Menunggu") : "Menunggu");
+                    return (
+                      <div key={req.id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <Avatar className="h-10 w-10 border border-amber-100 bg-amber-50">
+                            <AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{req.initials}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-medium text-slate-800">{req.itemName}</p>
+                              <Badge className="border-amber-200 bg-amber-50 text-amber-800">{req.branch}</Badge>
+                              <Badge variant="outline" className="text-slate-600">{req.room}</Badge>
+                            </div>
+                            <p className="mt-1 text-sm font-semibold text-slate-900">
+                              Qty: {req.quantity} unit · Est. Harga: {req.price}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              Pemohon: <span className="font-medium text-slate-700">{req.name}</span> ({req.submitted}) · Catatan: {req.description}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 lg:shrink-0">
+                          <Badge className={status === "Menunggu" ? "border-amber-200 bg-amber-50 text-amber-700" : status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
+                            {status}
+                          </Badge>
+                          {status === "Menunggu" && (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => {
+                                  if (isLiveAdmin) {
+                                    updateItemMutation.mutate({ requestId: req.id, status: "approved" });
+                                  } else {
+                                    setRequestStates((c) => ({ ...c, [statusKey]: "Disetujui" }));
+                                    setToast("Pengajuan barang disetujui dalam mode demo.");
+                                    window.setTimeout(() => setToast(""), 3000);
+                                  }
+                                }}
+                                className="bg-emerald-700 text-white hover:bg-emerald-800"
+                              >
+                                <Check className="mr-1.5 h-3.5 w-3.5" /> Setujui
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  if (isLiveAdmin) {
+                                    updateItemMutation.mutate({ requestId: req.id, status: "rejected" });
+                                  } else {
+                                    setRequestStates((c) => ({ ...c, [statusKey]: "Ditolak" }));
+                                    setToast("Pengajuan barang ditolak dalam mode demo.");
+                                    window.setTimeout(() => setToast(""), 3000);
+                                  }
+                                }}
+                                className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                              >
+                                <X className="mr-1.5 h-3.5 w-3.5" /> Tolak
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {!activeItemRequests.length && (
+                    <div className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan barang dari staff.</div>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
           <footer className="mt-8 flex flex-col gap-2 border-t border-amber-100/80 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Portal Admin / HR · {isLiveAdmin ? "Mode produksi" : "Mode mockup"}</span><span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-amber-600" />Aksi persetujuan tercatat untuk audit</span></footer>
         </main>

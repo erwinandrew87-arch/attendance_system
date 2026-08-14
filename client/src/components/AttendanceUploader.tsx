@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useState, useRef, useMemo } from "react";
 import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import {
@@ -140,197 +140,145 @@ export default function AttendanceUploader() {
     }
   };
 
-  const handleDragOver = (event: React.DragEvent) => {
-    event.preventDefault();
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
     setIsDragging(true);
   };
 
-  const handleDragLeave = () => setIsDragging(false);
-
-  const handleDrop = (event: React.DragEvent) => {
-    event.preventDefault();
+  const handleDragLeave = () => {
     setIsDragging(false);
-    const file = event.dataTransfer.files[0];
-    if (file) void handleFileSelect(file);
   };
 
-  const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    if (file) void handleFileSelect(file);
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleFileSelect(file);
+    }
   };
 
-  const handleDownload = (url: string, filename = "Laporan_Absensi.xlsx") => {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownload = (url: string, filename: string) => {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleReset = () => {
-    setResult(null);
     setSelectedFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setResult(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6">
-      <Card className="border-amber-200 bg-white/80 shadow-lg backdrop-blur-sm">
-        <CardHeader className="pb-3">
-          <div className="flex items-start gap-3">
-            <CalendarDays className="mt-1 h-6 w-6 text-amber-700" />
-            <div>
-              <CardTitle className="text-xl text-slate-900">Pilih Periode Laporan</CardTitle>
-              <p className="mt-1 text-sm text-slate-600">
-                Periode ini digunakan untuk upload baru maupun memproses ulang dataset tersimpan.
-              </p>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-start border-amber-200 bg-amber-50/50 text-left font-normal text-slate-800 hover:bg-amber-50 md:w-auto md:min-w-[320px]"
-              >
-                <CalendarDays className="mr-2 h-4 w-4 text-amber-700" />
-                {formatPeriod(dateRange)}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="range"
-                selected={dateRange}
-                onSelect={setDateRange}
-                numberOfMonths={2}
-                initialFocus
-              />
-              <div className="border-t border-slate-200 p-3">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full text-slate-600"
-                  onClick={() => setDateRange(undefined)}
-                >
-                  Gunakan seluruh tanggal CSV
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-          <p className="mt-2 text-xs text-slate-500">
-            {dateRange?.from && dateRange?.to
-              ? `Filter aktif: ${toDateValue(dateRange.from)} sampai ${toDateValue(dateRange.to)} (inklusif).`
-              : "Tanpa filter tanggal, sistem menggunakan seluruh periode yang ada di CSV."}
+    <div className="space-y-8">
+      <Card className="border-amber-200/80 bg-white/90 shadow-xl backdrop-blur-md">
+        <CardHeader className="border-b border-amber-100/60 pb-4">
+          <CardTitle className="flex items-center gap-2 text-xl text-slate-900">
+            <FileSpreadsheet className="h-6 w-6 text-amber-700" />
+            Upload & Proses Data CSV Absensi
+          </CardTitle>
+          <p className="text-sm text-slate-500">
+            Unggah file CSV mentah dari mesin absensi. Sistem secara otomatis mengekstrak check-in paling awal dan check-out paling akhir per karyawan ke format Excel bergaris dengan header merah muda.
           </p>
+        </CardHeader>
+        <CardContent className="p-6 space-y-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-amber-100 bg-amber-50/40 p-4">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-amber-100 p-2.5 text-amber-800">
+                <CalendarDays className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-slate-800">Filter Periode Laporan (Opsional)</p>
+                <p className="text-xs text-slate-500">{formatPeriod(dateRange)}</p>
+              </div>
+            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="border-amber-200 bg-white text-slate-700 hover:bg-amber-50">
+                  {dateRange?.from ? formatPeriod(dateRange) : "Pilih Rentang Tanggal"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="range"
+                  selected={dateRange}
+                  onSelect={setDateRange}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition-all ${
+              isDragging
+                ? "border-amber-600 bg-amber-50/80"
+                : "border-amber-200 bg-amber-50/20 hover:border-amber-400 hover:bg-amber-50/40"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleFileSelect(file);
+              }}
+            />
+            <div className="rounded-2xl bg-white p-4 shadow-sm border border-amber-100 text-amber-700 transition group-hover:scale-105">
+              <Upload className="h-8 w-8" />
+            </div>
+            <p className="mt-4 text-base font-medium text-slate-800">
+              {isProcessing ? "Memproses file CSV dan menyusun Excel..." : "Klik untuk pilih file CSV atau seret ke sini"}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Mendukung file ekspor mesin kehadiran berformat .csv (kolom Nama, Tanggal, Status, Waktu)
+            </p>
+            {selectedFile && !isProcessing && (
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-amber-800 border border-amber-200">
+                <span>File terpilih: {selectedFile.name}</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 
-      {!isProcessing && !result && !selectedFile && (
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className={`relative cursor-pointer rounded-lg border-2 border-dashed p-12 text-center transition-all duration-300 ${
-            isDragging
-              ? "border-amber-500 bg-amber-50"
-              : "border-amber-300 bg-amber-50/30 hover:border-amber-400"
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv,text/csv"
-            onChange={handleFileInputChange}
-            className="hidden"
-          />
-          <Upload className="mx-auto mb-4 h-12 w-12 text-amber-600" />
-          <h3 className="mb-2 text-lg font-semibold text-slate-900">Unggah File CSV Absensi</h3>
-          <p className="mb-6 text-sm text-slate-600">
-            Tarik dan lepas file CSV di sini, atau pilih file dari perangkat Anda.
-          </p>
-          <Button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="bg-amber-600 text-white hover:bg-amber-700"
-            disabled={isProcessing}
-          >
-            Pilih File CSV
-          </Button>
-          <p className="mt-4 text-xs text-slate-500">
-            File mentah akan tersimpan agar dapat digunakan lagi tanpa upload ulang.
-          </p>
-        </div>
-      )}
-
-      {selectedFile && isProcessing && (
-        <Card className="border-blue-200 bg-blue-50/90">
+      {result && result.success && (
+        <Card className="border-emerald-200 bg-emerald-50/80 shadow-lg backdrop-blur-sm">
           <CardContent className="p-8">
-            <div className="mb-6 flex items-start gap-4">
-              <FileSpreadsheet className="mt-1 h-8 w-8 flex-shrink-0 text-blue-600" />
-              <div className="min-w-0 flex-1">
-                <h3 className="mb-2 text-lg font-semibold text-slate-900">File sedang diproses</h3>
-                <div className="flex items-center justify-between rounded-lg bg-white p-3">
-                  <span className="truncate text-sm text-slate-700">{selectedFile.name}</span>
-                  <span className="ml-2 text-xs text-slate-500">{(selectedFile.size / 1024).toFixed(1)} KB</span>
+            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-start gap-4">
+                <div className="rounded-xl bg-emerald-600 p-3 text-white shadow-md">
+                  <CheckCircle2 className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold text-slate-900">Laporan Absensi Berhasil Dibuat</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Berhasil memproses <span className="font-semibold text-slate-900">{result.summary?.total_employees ?? 0} karyawan</span> untuk rentang {result.summary?.date_range_start} sampai {result.summary?.date_range_end}.
+                  </p>
                 </div>
               </div>
-            </div>
-            <div className="py-4 text-center">
-              <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
-              <h3 className="mb-2 text-lg font-semibold text-slate-900">Menganalisis data absensi...</h3>
-              <p className="text-sm text-slate-600">{formatPeriod(dateRange)}</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {isProcessing && !selectedFile && (
-        <Card className="border-blue-200 bg-blue-50/90">
-          <CardContent className="p-8 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
-            <h3 className="text-lg font-semibold text-slate-900">Memproses dataset tersimpan...</h3>
-            <p className="mt-2 text-sm text-slate-600">{formatPeriod(dateRange)}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {result?.success && (
-        <Card className="border-green-200 bg-green-50/90">
-          <CardContent className="p-8">
-            <div className="flex items-start gap-4">
-              <CheckCircle2 className="mt-1 h-8 w-8 flex-shrink-0 text-green-600" />
-              <div className="min-w-0 flex-1">
-                <h3 className="mb-4 text-lg font-semibold text-slate-900">Laporan Berhasil Diproses</h3>
-                {result.summary && (
-                  <div className="mb-6 space-y-3 rounded-lg bg-white p-4">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                      <span className="text-slate-600">Total Karyawan</span>
-                      <span className="font-semibold text-slate-900">{result.summary.total_employees}</span>
-                    </div>
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                      <span className="text-slate-600">Rentang Tanggal</span>
-                      <span className="font-semibold text-slate-900">{result.summary.date_range_start} – {result.summary.date_range_end}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">Total Hari</span>
-                      <span className="font-semibold text-slate-900">{result.summary.total_days}</span>
-                    </div>
-                  </div>
-                )}
+              <div className="flex items-center gap-3">
                 <Button
                   type="button"
-                  onClick={() => handleDownload(result.downloadUrl)}
-                  className="w-full bg-green-600 text-white hover:bg-green-700"
+                  onClick={() => handleDownload(result.downloadUrl, "Laporan_Absensi_Final.xlsx")}
+                  className="bg-[#17233d] text-white hover:bg-[#223252] shadow-md"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Unduh Laporan Excel
+                  Unduh File Excel
                 </Button>
-                <Button type="button" onClick={handleReset} variant="outline" className="mt-3 w-full">
+                <Button type="button" onClick={handleReset} variant="outline" className="border-emerald-300 bg-white hover:bg-emerald-100">
                   Proses File Lain
                 </Button>
               </div>

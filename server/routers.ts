@@ -7,7 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, users } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -425,6 +425,80 @@ export const appRouter = router({
           success: true,
           requestedDays,
           message: `Pengajuan cuti berhasil ${input.status === "approved" ? "disetujui" : "ditolak"}`,
+        };
+      }),
+
+    getItemRequests: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+
+      if (ctx.user.role === 'admin') {
+        return await db.select().from(itemRequests).orderBy(desc(itemRequests.createdAt));
+      } else {
+        return await db.select()
+          .from(itemRequests)
+          .where(eq(itemRequests.userId, ctx.user.id))
+          .orderBy(desc(itemRequests.createdAt));
+      }
+    }),
+
+    requestItem: protectedProcedure
+      .input(z.object({
+        itemName: z.string().trim().min(2).max(255),
+        description: z.string().max(2000).optional(),
+        branch: z.enum(["Puri", "HOB LOT"]),
+        room: z.string().trim().min(1).max(128),
+        quantity: z.number().int().positive().max(100000),
+        price: z.string().trim().min(1).max(64),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [profile] = await db.select()
+          .from(staffProfiles)
+          .where(eq(staffProfiles.userId, ctx.user.id))
+          .limit(1);
+        
+        const personName = profile?.personName || ctx.user.name || "Staff";
+
+        await db.insert(itemRequests).values({
+          userId: ctx.user.id,
+          personName,
+          itemName: input.itemName,
+          description: input.description || null,
+          branch: input.branch,
+          room: input.room,
+          quantity: input.quantity,
+          price: input.price,
+          status: "pending",
+        });
+
+        return { success: true, message: "Pengajuan barang berhasil dikirim" };
+      }),
+
+    updateItemRequestStatus: protectedProcedure
+      .input(z.object({
+        requestId: z.number(),
+        status: z.enum(["approved", "rejected"]),
+        adminNote: z.string().max(2000).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Hanya admin yang dapat menyetujui pengajuan barang");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [request] = await db.select().from(itemRequests).where(eq(itemRequests.id, input.requestId)).limit(1);
+        if (!request) throw new Error("Pengajuan barang tidak ditemukan");
+        if (request.status !== "pending") throw new Error("Pengajuan barang ini sudah diproses sebelumnya");
+
+        await db.update(itemRequests)
+          .set({ status: input.status, adminNote: input.adminNote || null })
+          .where(eq(itemRequests.id, input.requestId));
+
+        return {
+          success: true,
+          message: `Pengajuan barang berhasil ${input.status === "approved" ? "disetujui" : "ditolak"}`,
         };
       }),
 

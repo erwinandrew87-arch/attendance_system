@@ -18,6 +18,7 @@ import {
   ChevronDown,
   Clock3,
   FileText,
+  FileCheck2,
   Fingerprint,
   History,
   Home,
@@ -249,12 +250,31 @@ function StaffPortalDashboard() {
     { enabled: isLive, retry: false },
   );
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
+  const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
+
+  const [itemName, setItemName] = useState("");
+  const [itemDesc, setItemDesc] = useState("");
+  const [branch, setBranch] = useState<"Puri" | "HOB LOT">("Puri");
+  const [room, setRoom] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [price, setPrice] = useState("");
+  const [itemError, setItemError] = useState("");
+  const [itemSubmitted, setItemSubmitted] = useState(false);
+
   const requestLeaveMutation = trpc.attendance.requestLeave.useMutation({
     onSuccess: async () => {
       setLeaveSubmitted(true);
       await utils.attendance.getLeaveRequests.invalidate();
     },
     onError: (error) => setLeaveError(error.message),
+  });
+
+  const requestItemMutation = trpc.attendance.requestItem.useMutation({
+    onSuccess: async () => {
+      setItemSubmitted(true);
+      await utils.attendance.getItemRequests.invalidate();
+    },
+    onError: (error) => setItemError(error.message),
   });
   const liveRows = useMemo(() => (attendanceQuery.data?.attendance ?? []).map((row) => ({
     date: formatAttendanceDate(row.date),
@@ -298,6 +318,7 @@ function StaffPortalDashboard() {
     { label: "Ringkasan", icon: Home },
     { label: "Absensi Saya", icon: Clock3 },
     { label: "Pengajuan Cuti", icon: FileText },
+    { label: "Pengajuan Barang", icon: FileCheck2 },
     { label: "Riwayat", icon: History },
   ];
 
@@ -369,64 +390,179 @@ function StaffPortalDashboard() {
             {isLive && attendanceQuery.error && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">Data absensi belum dapat dimuat: {attendanceQuery.error.message}</div>}
             {isLive && !attendanceQuery.isLoading && !attendanceQuery.error && !liveProfileMapped && <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-900">Akun Anda sudah masuk, tetapi belum dipetakan Admin ke <strong>Person ID</strong> pada CSV. Data contoh tidak ditampilkan sebagai data produksi.</div>}
             {isLive && !attendanceQuery.isLoading && !attendanceQuery.error && liveProfileMapped && !liveDatasetAvailable && <div className="mb-6 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-600">Profil Anda sudah terhubung, tetapi belum ada dataset CSV admin yang tersedia.</div>}
-            <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="mb-2 text-sm font-medium text-amber-700">Ringkasan aktivitas</p>
-                <h2 className="text-xl font-semibold text-slate-950">Status Anda hari ini</h2>
-              </div>
-              <Button type="button" className="bg-[#17233d] text-white hover:bg-[#223252]" onClick={() => setShowLeaveForm(true)}><FileText className="mr-2 h-4 w-4" />Ajukan cuti</Button>
-            </div>
+            
+            {(activeNav === "Ringkasan" || activeNav === "Absensi Saya") && (
+              <>
+                <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                  <div>
+                    <p className="mb-2 text-sm font-medium text-amber-700">Ringkasan aktivitas</p>
+                    <h2 className="text-xl font-semibold text-slate-950">Status Anda hari ini</h2>
+                  </div>
+                  <Button type="button" className="bg-[#17233d] text-white hover:bg-[#223252]" onClick={() => setShowLeaveForm(true)}><FileText className="mr-2 h-4 w-4" />Ajukan cuti</Button>
+                </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{isLive ? currentAttendance?.check_in || "-" : "08:01"}</p><p className="mt-1 text-xs text-emerald-600">Tepat waktu</p></CardContent></Card>
-              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-out terakhir</span><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><LogOut className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{isLive ? currentAttendance?.check_out || "-" : "17:06"}</p><p className="mt-1 text-xs text-slate-500">Kemarin, 14 Agustus</p></CardContent></Card>
-              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Sisa cuti tahunan</span><span className="rounded-xl bg-amber-50 p-2 text-amber-700"><WalletCards className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{leaveBalance} <span className="text-sm font-normal text-slate-500">hari</span></p><p className="mt-1 text-xs text-slate-500">Dari total 12 hari</p></CardContent></Card>
-              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Pengajuan aktif</span><span className="rounded-xl bg-violet-50 p-2 text-violet-600"><FileText className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{pendingCount}</p><p className="mt-1 text-xs text-violet-600">{isLive ? "Dari akun Anda" : "Menunggu persetujuan"}</p></CardContent></Card>
-            </div>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{isLive ? currentAttendance?.check_in || "-" : "08:01"}</p><p className="mt-1 text-xs text-emerald-600">Tepat waktu</p></CardContent></Card>
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-out terakhir</span><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><LogOut className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{isLive ? currentAttendance?.check_out || "-" : "17:06"}</p><p className="mt-1 text-xs text-slate-500">Kemarin, 14 Agustus</p></CardContent></Card>
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Sisa cuti tahunan</span><span className="rounded-xl bg-amber-50 p-2 text-amber-700"><WalletCards className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{leaveBalance} <span className="text-sm font-normal text-slate-500">hari</span></p><p className="mt-1 text-xs text-slate-500">Dari total 12 hari</p></CardContent></Card>
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Pengajuan aktif</span><span className="rounded-xl bg-violet-50 p-2 text-violet-600"><FileText className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{pendingCount}</p><p className="mt-1 text-xs text-violet-600">{isLive ? "Dari akun Anda" : "Menunggu persetujuan"}</p></CardContent></Card>
+                </div>
 
-            <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+                <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                    <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-4">
+                      <div><CardTitle className="text-base text-slate-900">Aktivitas minggu ini</CardTitle><p className="mt-1 text-xs text-slate-500">Durasi kerja efektif per hari</p></div>
+                      <Button type="button" variant="outline" className="border-slate-200 text-xs text-slate-600">11 – 15 Agu <ChevronDown className="ml-2 h-3.5 w-3.5" /></Button>
+                    </CardHeader>
+                    <CardContent className="p-5">
+                      <div className="flex h-48 items-end gap-3 border-b border-l border-slate-200 px-3 pb-0 pt-5 sm:gap-6">
+                        {weeklyBars.map((bar) => (
+                          <div key={bar.day} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                            <span className="hidden text-[10px] text-slate-400 sm:block">{bar.label}</span>
+                            <div className="group relative flex w-full max-w-12 items-end justify-center" style={{ height: "100%" }}>
+                              <div className="w-full rounded-t-lg bg-gradient-to-t from-amber-600 to-amber-300 transition group-hover:from-amber-700 group-hover:to-amber-400" style={{ height: bar.height }} />
+                            </div>
+                            <span className="text-[11px] font-medium text-slate-500">{bar.day}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>Rata-rata 7j 58m per hari</span><span className="font-medium text-emerald-600">+4,2% dari minggu lalu</span></div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-amber-100 bg-[#17233d] text-white shadow-sm">
+                    <CardHeader><CardTitle className="flex items-center gap-2 text-base text-white"><CalendarDays className="h-4 w-4 text-amber-200" />Pengajuan cuti terakhir</CardTitle></CardHeader>
+                    <CardContent>
+                      <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                        <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">{requestReason}</p><p className="mt-1 text-xs text-slate-300">{requestPeriod}</p></div><Badge className="border-amber-200/30 bg-amber-200/10 text-amber-100 hover:bg-amber-200/10">{requestStatusLabel}</Badge></div>
+                        <div className="mt-4 flex items-center gap-2 text-xs text-slate-300"><Clock3 className="h-3.5 w-3.5" />{isLive ? "Tersimpan di sistem" : "Dikirim 12 Agustus 2026"}</div>
+                      </div>
+                      <button type="button" onClick={() => { setActiveNav("Pengajuan Cuti"); setShowLeaveForm(true); }} className="mt-4 flex items-center text-xs font-medium text-amber-200 hover:text-white">Lihat semua pengajuan <ArrowRight className="ml-2 h-3.5 w-3.5" /></button>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {(activeNav === "Ringkasan" || activeNav === "Absensi Saya" || activeNav === "Riwayat") && (
+              <Card className="mt-6 border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base text-slate-900">Riwayat absensi</CardTitle><p className="mt-1 text-xs text-slate-500">{isLive ? "Rentang data dari backend akun Anda" : "Catatan dari CSV terakhir yang diunggah Admin"}</p></div><div className="flex w-full flex-wrap items-center gap-2 sm:w-auto"><Input aria-label="Tanggal mulai absensi" type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} className="h-9 w-[135px] border-slate-200 text-xs" /><span className="text-xs text-slate-400">s/d</span><Input aria-label="Tanggal akhir absensi" type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} className="h-9 w-[135px] border-slate-200 text-xs" /></div></CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-400"><tr><th className="px-5 py-3 font-medium">Tanggal</th><th className="px-5 py-3 font-medium">Check-in</th><th className="px-5 py-3 font-medium">Check-out</th><th className="px-5 py-3 font-medium">Durasi</th><th className="px-5 py-3 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row) => <tr key={row.date} className="hover:bg-amber-50/30"><td className="px-5 py-4 font-medium text-slate-800">{row.date}</td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4 text-slate-500">{row.total}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td></tr>)}</tbody></table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+          </div>
+
+          {activeNav === "Pengajuan Barang" && (
+            <div className="py-7 space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-4">
-                  <div><CardTitle className="text-base text-slate-900">Aktivitas minggu ini</CardTitle><p className="mt-1 text-xs text-slate-500">Durasi kerja efektif per hari</p></div>
-                  <Button type="button" variant="outline" className="border-slate-200 text-xs text-slate-600">11 – 15 Agu <ChevronDown className="ml-2 h-3.5 w-3.5" /></Button>
+                  <div>
+                    <CardTitle className="text-base text-slate-900">Form Pengajuan Barang (Pengajuan Barang)</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Ajukan kebutuhan barang operasional untuk cabang Puri atau HOB LOT.</p>
+                  </div>
+                  <Button type="button" onClick={() => {
+                    setItemError("");
+                    if (!itemName.trim() || !room.trim() || !price.trim()) {
+                      setItemError("Nama barang, ruangan, dan harga wajib diisi.");
+                      return;
+                    }
+                    const qty = parseInt(quantity, 10);
+                    if (isNaN(qty) || qty <= 0) {
+                      setItemError("Kuantitas harus berupa angka positif.");
+                      return;
+                    }
+                    if (isLive) {
+                      requestItemMutation.mutate({
+                        itemName: itemName.trim(),
+                        description: itemDesc.trim(),
+                        branch,
+                        room: room.trim(),
+                        quantity: qty,
+                        price: price.trim(),
+                      });
+                    } else {
+                      setItemSubmitted(true);
+                    }
+                  }} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                    Kirim Pengajuan
+                  </Button>
                 </CardHeader>
-                <CardContent className="p-5">
-                  <div className="flex h-48 items-end gap-3 border-b border-l border-slate-200 px-3 pb-0 pt-5 sm:gap-6">
-                    {weeklyBars.map((bar) => (
-                      <div key={bar.day} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                        <span className="hidden text-[10px] text-slate-400 sm:block">{bar.label}</span>
-                        <div className="group relative flex w-full max-w-12 items-end justify-center" style={{ height: "100%" }}>
-                          <div className="w-full rounded-t-lg bg-gradient-to-t from-amber-600 to-amber-300 transition group-hover:from-amber-700 group-hover:to-amber-400" style={{ height: bar.height }} />
+                <CardContent className="p-6 space-y-4">
+                  {itemSubmitted ? (
+                    <div className="py-8 text-center">
+                      <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+                      <h3 className="mt-3 text-lg font-semibold text-slate-900">Pengajuan Barang Berhasil Dikirim</h3>
+                      <p className="mt-1 text-sm text-slate-500">Admin terkait akan meninjau permintaan Anda untuk cabang {branch}.</p>
+                      <Button type="button" onClick={() => setItemSubmitted(false)} className="mt-4 bg-[#17233d] text-white">Ajukan Barang Lain</Button>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama Barang</label>
+                        <Input value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="Contoh: Kertas A4 / Toner Printer" className="h-11 border-slate-200" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Cabang</label>
+                        <select value={branch} onChange={(e) => setBranch(e.target.value as "Puri" | "HOB LOT")} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400">
+                          <option value="Puri">Puri</option>
+                          <option value="HOB LOT">HOB LOT</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Ruangan</label>
+                        <Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Contoh: Ruang Kasir / Admin" className="h-11 border-slate-200" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kuantitas</label>
+                          <Input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="h-11 border-slate-200" />
                         </div>
-                        <span className="text-[11px] font-medium text-slate-500">{bar.day}</span>
+                        <div className="space-y-2">
+                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Estimasi Harga</label>
+                          <Input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Contoh: Rp 250.000" className="h-11 border-slate-200" />
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2 space-y-2">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Deskripsi / Keperluan</label>
+                        <textarea value={itemDesc} onChange={(e) => setItemDesc(e.target.value)} placeholder="Jelaskan spesifikasi atau alasan kebutuhan barang..." className="min-h-24 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none focus:border-amber-400" />
+                      </div>
+                      {itemError && <div className="sm:col-span-2 text-sm text-rose-600">{itemError}</div>}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader><CardTitle className="text-base text-slate-900">Riwayat Pengajuan Barang</CardTitle></CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-slate-100">
+                    {(isLive ? (itemRequestsQuery.data ?? []).map((r) => ({ id: r.id, itemName: r.itemName, branch: r.branch, room: r.room, quantity: r.quantity, price: r.price, status: r.status, date: new Date(r.createdAt).toLocaleDateString("id-ID") })) : [
+                      { id: 1, itemName: "Kertas A4 80gsm (5 Rim)", branch: "Puri", room: "Ruang Admin", quantity: 5, price: "Rp 275.000", status: "pending", date: "14 Agu 2026" }
+                    ]).map((req) => (
+                      <div key={req.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-slate-800">{req.itemName}</p>
+                            <Badge className="border-amber-200 bg-amber-50 text-amber-800">{req.branch}</Badge>
+                            <Badge variant="outline" className="text-slate-600">{req.room}</Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">Qty: {req.quantity} unit · Harga: {req.price} · Tanggal: {req.date}</p>
+                        </div>
+                        <Badge className={req.status === "approved" || req.status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : req.status === "rejected" || req.status === "Ditolak" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-amber-200 bg-amber-50 text-amber-700"}>
+                          {req.status === "approved" ? "Disetujui" : req.status === "rejected" ? "Ditolak" : "Menunggu Persetujuan"}
+                        </Badge>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>Rata-rata 7j 58m per hari</span><span className="font-medium text-emerald-600">+4,2% dari minggu lalu</span></div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-amber-100 bg-[#17233d] text-white shadow-sm">
-                <CardHeader><CardTitle className="flex items-center gap-2 text-base text-white"><CalendarDays className="h-4 w-4 text-amber-200" />Pengajuan cuti terakhir</CardTitle></CardHeader>
-                <CardContent>
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                    <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">{requestReason}</p><p className="mt-1 text-xs text-slate-300">{requestPeriod}</p></div><Badge className="border-amber-200/30 bg-amber-200/10 text-amber-100 hover:bg-amber-200/10">{requestStatusLabel}</Badge></div>
-                    <div className="mt-4 flex items-center gap-2 text-xs text-slate-300"><Clock3 className="h-3.5 w-3.5" />{isLive ? "Tersimpan di sistem" : "Dikirim 12 Agustus 2026"}</div>
-                  </div>
-                  <button type="button" onClick={() => { setActiveNav("Pengajuan Cuti"); setShowLeaveForm(true); }} className="mt-4 flex items-center text-xs font-medium text-amber-200 hover:text-white">Lihat semua pengajuan <ArrowRight className="ml-2 h-3.5 w-3.5" /></button>
                 </CardContent>
               </Card>
             </div>
-
-            <Card className="mt-6 border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-              <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base text-slate-900">Riwayat absensi</CardTitle><p className="mt-1 text-xs text-slate-500">{isLive ? "Rentang data dari backend akun Anda" : "Catatan dari CSV terakhir yang diunggah Admin"}</p></div><div className="flex w-full flex-wrap items-center gap-2 sm:w-auto"><Input aria-label="Tanggal mulai absensi" type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} className="h-9 w-[135px] border-slate-200 text-xs" /><span className="text-xs text-slate-400">s/d</span><Input aria-label="Tanggal akhir absensi" type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} className="h-9 w-[135px] border-slate-200 text-xs" /></div></CardHeader>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-400"><tr><th className="px-5 py-3 font-medium">Tanggal</th><th className="px-5 py-3 font-medium">Check-in</th><th className="px-5 py-3 font-medium">Check-out</th><th className="px-5 py-3 font-medium">Durasi</th><th className="px-5 py-3 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row) => <tr key={row.date} className="hover:bg-amber-50/30"><td className="px-5 py-4 font-medium text-slate-800">{row.date}</td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4 text-slate-500">{row.total}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td></tr>)}</tbody></table>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          )}
           <footer className="border-t border-amber-100 py-5 text-xs text-slate-400">{isLive ? "Data absensi dan cuti dimuat dari akun Anda." : "Data terakhir diperbarui oleh Admin pada 15 Agustus 2026, 08:20 WIB. Mode demo aktif."}</footer>
         </main>
       </div>

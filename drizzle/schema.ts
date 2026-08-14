@@ -84,3 +84,22 @@ export const leaveRequests = mysqlTable("leave_requests", {
 
 export type LeaveRequest = typeof leaveRequests.$inferSelect;
 export type InsertLeaveRequest = typeof leaveRequests.$inferInsert;
+
+export const itemRequests = mysqlTable("item_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  personName: varchar("personName", { length: 255 }).notNull(),
+  itemName: varchar("itemName", { length: 255 }).notNull(),
+  description: text("description"),
+  branch: mysqlEnum("branch", ["Puri", "HOB LOT"]).notNull(),
+  room: varchar("room", { length: 128 }).notNull(),
+  quantity: int("quantity").notNull(),
+  price: varchar("price", { length: 64 }).notNull(), // Disimpan sebagai string/decimal untuk presisi harga
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+  adminNote: text("adminNote"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ItemRequest = typeof itemRequests.$inferSelect;
+export type InsertItemRequest = typeof itemRequests.$inferInsert;
