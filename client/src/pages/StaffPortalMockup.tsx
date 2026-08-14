@@ -329,10 +329,9 @@ function StaffPortalDashboard() {
 
   const navItems = [
     { label: "Ringkasan", icon: Home },
-    { label: "Absensi Saya", icon: Clock3 },
-    { label: "Pengajuan Cuti", icon: FileText },
-    { label: "Pengajuan Barang", icon: FileCheck2 },
-    { label: "Riwayat", icon: History },
+    { label: "Tugas", icon: FileText, children: ["Tambah Tugas", "Daftar Tugas", "Chat"] },
+    { label: "Absensi", icon: Clock3, children: ["Kehadiran Hari Ini", "Pulang Hari Ini", "Pengajuan Cuti", "Status Pengajuan"] },
+    { label: "Operasional", icon: FileCheck2, children: ["Inventaris", "Pengajuan Barang", "Riwayat"] },
   ];
 
   return (
@@ -365,13 +364,24 @@ function StaffPortalDashboard() {
             </div>
           </div>
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Menu Saya</p>
-          <nav className="space-y-1">
-            {navItems.map(({ label, icon: Icon }) => (
-              <button key={label} type="button" onClick={() => setActiveNav(label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label ? "bg-amber-50 font-semibold text-amber-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
-                <Icon className={`h-4 w-4 ${activeNav === label ? "text-amber-700" : "text-slate-400"}`} />
-                {label}
-                {label === "Pengajuan Cuti" && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">1</span>}
-              </button>
+          <nav className="space-y-2">
+            {navItems.map(({ label, icon: Icon, children }) => (
+              <div key={label} className="space-y-1">
+                <button type="button" onClick={() => setActiveNav(children ? children[0] : label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label || (children && children.includes(activeNav)) ? "bg-amber-50 font-semibold text-amber-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
+                  <Icon className={`h-4 w-4 ${activeNav === label || (children && children.includes(activeNav)) ? "text-amber-700" : "text-slate-400"}`} />
+                  {label}
+                  {label === "Absensi" && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">1</span>}
+                </button>
+                {children && (
+                  <div className="ml-7 space-y-1 border-l-2 border-amber-200/60 pl-3">
+                    {children.map((child) => (
+                      <button key={child} type="button" onClick={() => setActiveNav(child)} className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs transition ${activeNav === child ? "font-bold text-amber-900 bg-amber-100/50" : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"}`}>
+                        {child}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </nav>
           <div className="mt-auto rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
@@ -405,6 +415,114 @@ function StaffPortalDashboard() {
             {isLive && !attendanceQuery.isLoading && !attendanceQuery.error && !liveProfileMapped && <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-900">Akun Anda sudah masuk, tetapi belum dipetakan Admin ke <strong>Person ID</strong> pada CSV. Data contoh tidak ditampilkan sebagai data produksi.</div>}
             {isLive && !attendanceQuery.isLoading && !attendanceQuery.error && liveProfileMapped && !liveDatasetAvailable && <div className="mb-6 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-600">Profil Anda sudah terhubung, tetapi belum ada dataset CSV admin yang tersedia.</div>}
             
+            {activeNav === "Tambah Tugas" && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader><CardTitle className="text-base text-slate-900">Tambah Tugas Baru</CardTitle><p className="mt-1 text-xs text-slate-500">Isi detail pekerjaan, kategori, estimasi tanggal selesai, dan tingkat prioritas.</p></CardHeader>
+                  <CardContent className="space-y-4 p-6">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2"><Label>Nama Tugas</Label><Input placeholder="Contoh: Penyusunan Laporan Bulanan PIC" className="h-11 border-slate-200" /></div>
+                      <div className="space-y-2">
+                        <Label>Kategori & Sub Kategori</Label>
+                        <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
+                          <option>Administrasi - Keuangan</option>
+                          <option>Operasional - Ibadah Minggu</option>
+                          <option>Media & Kreatif - Desain Banner</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2"><Label>Estimasi Tanggal Selesai</Label><Input type="date" defaultValue="2026-08-25" className="h-11 border-slate-200" /></div>
+                      <div className="space-y-2">
+                        <Label>Tingkat Prioritas</Label>
+                        <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
+                          <option>Tinggi (High)</option>
+                          <option selected>Normal</option>
+                          <option>Rendah (Low)</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-2 space-y-2"><Label>Deskripsi Pekerjaan</Label><textarea placeholder="Tuliskan rincian tugas secara lengkap..." className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" /></div>
+                    </div>
+                    <Button type="button" onClick={() => alert("Tugas berhasil dikirim ke sistem.")} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas</Button>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {activeNav === "Daftar Tugas" && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle><Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button></CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+                      <div className="flex items-start justify-between">
+                        <div><div className="flex items-center gap-2"><h3 className="font-semibold text-slate-900">Penyusunan Laporan Bulanan PIC</h3><Badge className="border-amber-200 bg-amber-50 text-amber-800">Normal</Badge></div><p className="mt-1 text-xs text-slate-500">Kategori: Administrasi · Deadline: 25 Agu 2026</p></div>
+                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">Dalam Proses</Badge>
+                      </div>
+                      <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
+                        <Button type="button" variant="outline" size="sm" onClick={() => alert("Modal tambah aktivitas dibuka.")}>+ Tambah Aktivitas</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => alert("Submit Done dikirim ke Atasan untuk review.")}>Submit Done</Button>
+                        <Button type="button" variant="ghost" size="sm" className="text-rose-600 hover:bg-rose-50" onClick={() => alert("Permintaan hapus dikirim ke Admin.")}>Request Hapus</Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {activeNav === "Chat" && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader><CardTitle className="text-base text-slate-900">Pusat Pesan & Forum Umum</CardTitle><p className="mt-1 text-xs text-slate-500">Chat pribadi antarstaff atau diskusi di forum umum gereja.</p></CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex gap-2 border-b border-slate-100 pb-3"><Button variant="outline" size="sm" className="bg-amber-50 text-amber-900">Forum Umum PIC</Button><Button variant="ghost" size="sm">Chat Pribadi</Button></div>
+                    <div className="h-64 rounded-xl border border-slate-200 bg-slate-50 p-4 overflow-y-auto space-y-3">
+                      <div className="rounded-xl bg-white p-3 shadow-sm"><p className="text-xs font-semibold text-amber-800">Admin PIC</p><p className="text-sm text-slate-700">Selamat pagi rekan-rekan, mohon update laporan mingguan sebelum hari Jumat ya.</p><span className="text-[10px] text-slate-400">08:15</span></div>
+                      <div className="rounded-xl bg-amber-100/60 p-3 shadow-sm ml-auto max-w-md"><p className="text-xs font-semibold text-slate-900">Anda</p><p className="text-sm text-slate-800">Baik, laporan sedang diproses.</p><span className="text-[10px] text-slate-500">08:20</span></div>
+                    </div>
+                    <div className="flex gap-2"><Input placeholder="Ketik pesan baru..." className="h-11 border-slate-200 bg-white" /><Button className="bg-[#17233d] text-white">Kirim</Button></div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {(activeNav === "Kehadiran Hari Ini" || activeNav === "Pulang Hari Ini") && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader><CardTitle className="text-base text-slate-900">{activeNav}</CardTitle><p className="mt-1 text-xs text-slate-500">Catatan waktu kehadiran dan status real-time.</p></CardHeader>
+                  <CardContent className="p-6">
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-center">
+                      <p className="text-sm text-slate-600">Status Anda hari ini</p>
+                      <h3 className="mt-1 text-2xl font-bold text-emerald-700">HADIR (Tepat Waktu)</h3>
+                      <p className="mt-2 text-xs text-slate-500">Check-in: 08:01 WIB · Lokasi: Cabang Puri</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {activeNav === "Status Pengajuan" && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader><CardTitle className="text-base text-slate-900">Status Pengajuan Cuti & Barang</CardTitle><p className="mt-1 text-xs text-slate-500">Pantau seluruh status pengajuan yang telah Anda kirimkan.</p></CardHeader>
+                  <CardContent className="p-5 space-y-4">
+                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4"><div><p className="font-semibold text-slate-800">Cuti Tahunan (18–19 Agu)</p><p className="text-xs text-slate-500">Keperluan keluarga</p></div><Badge className="bg-amber-50 text-amber-700">Menunggu Review</Badge></div>
+                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4"><div><p className="font-semibold text-slate-800">Pengajuan Kertas A4 (Puri)</p><p className="text-xs text-slate-500">5 Unit · Rp 275.000</p></div><Badge className="bg-emerald-50 text-emerald-700">Disetujui</Badge></div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {activeNav === "Inventaris" && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-base text-slate-900">Opname & Tambah Inventaris Cabang</CardTitle><Button onClick={() => alert("Form tambah barang inventaris")} className="bg-[#17233d] text-white">Tambah Barang</Button></CardHeader>
+                  <CardContent className="p-5">
+                    <p className="text-xs text-slate-500 mb-4">Fitur ini aktif sesuai izin hak akses Admin. Anda dapat menambah atau melakukan opname barang tanpa hak akses hapus.</p>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">Belum ada data opname inventaris baru. Klik Tambah Barang untuk memulai opname.</div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
             {activeNav === "Pengajuan Cuti" && (
               <div className="space-y-6">
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
