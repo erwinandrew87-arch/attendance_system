@@ -433,10 +433,10 @@ function StaffPortalDashboard() {
                       <div className="space-y-2"><Label>Estimasi Tanggal Selesai</Label><Input type="date" defaultValue="2026-08-25" className="h-11 border-slate-200" /></div>
                       <div className="space-y-2">
                         <Label>Tingkat Prioritas</Label>
-                        <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
-                          <option>Tinggi (High)</option>
-                          <option selected>Normal</option>
-                          <option>Rendah (Low)</option>
+                        <select defaultValue="normal" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
+                          <option value="high">Tinggi (High)</option>
+                          <option value="normal">Normal</option>
+                          <option value="low">Rendah (Low)</option>
                         </select>
                       </div>
                       <div className="sm:col-span-2 space-y-2"><Label>Deskripsi Pekerjaan</Label><textarea placeholder="Tuliskan rincian tugas secara lengkap..." className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" /></div>

@@ -2936,3 +2936,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Merapikan side menu Portal Staff menjadi: Ringkasan, Tugas (Tambah Tugas, Daftar Tugas, Chat), Absensi (Kehadiran Hari Ini, Pulang Hari Ini, Pengajuan Cuti, Status Pengajuan), Operasional (Inventaris, Pengajuan Barang, Riwayat).
 - [ ] Menambahkan guard izin "Inventaris Staff" dari Admin sehingga menu Inventaris staff hanya menyala dan dapat diakses jika diizinkan oleh Admin.
 - [ ] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
+
+- [x] Fix React warning: replace direct selected attribute on task priority option with select defaultValue/value
