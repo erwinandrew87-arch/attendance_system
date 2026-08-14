@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import StaffPortalMockup from "./pages/StaffPortalMockup";
+import AdminPortalMockup from "./pages/AdminPortalMockup";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -14,6 +15,7 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path={"/mockup/login"} component={StaffPortalMockup} />
       <Route path={"/mockup/staff"} component={StaffPortalMockup} />
+      <Route path={"/mockup/admin"} component={AdminPortalMockup} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

@@ -2728,7 +2728,9 @@
 ## Preview recovery incident — 2026-08-14
 - [x] Restore and verify an active preview URL after the user reported a temporary website unavailable page.
 - [x] Verify the application shell and upload control from the active preview.
-- [ ] Save a checkpoint after recovery and communicate the verified link to the user.
+- [x] Save a checkpoint after recovery and communicate the verified link to the user.
+
+Recovery checkpoint: `412a4ade` was saved and the verified preview link was communicated.
 
 Validation evidence: the managed preview URL loaded the Sistem Absensi page, the CSV upload control was visible, `pnpm check` passed, `pnpm test` passed, and the local processor smoke test generated two employee sheets with the expected row/header structure. The published `manus.space` domain remains unverified/blank and is not being used as the test link.
 
@@ -2765,3 +2767,11 @@ Validation: `pnpm check` passed; all 3 Vitest files passed (4 tests); the real u
 - [x] Verify responsive design and styling consistency.
 
 Validation: `pnpm check` and `pnpm test` passed; desktop and mobile screenshots verified `/mockup/login` and `/mockup/staff`; the leave request mockup opens, accepts sample dates/reason, and displays a submission confirmation.
+
+
+## UI Mockup (Admin / HR Portal)
+- [x] Create Admin Portal mockup in client/src/pages/AdminPortalMockup.tsx with workspace views for Overview, Attendance Report, Staff Performance, and Leave Approvals.
+- [x] Add route `/mockup/admin` in App.tsx.
+- [x] Verify desktop and mobile responsiveness via screenshots.
+
+Validation: `pnpm check` and `pnpm test` passed; `/mockup/admin` rendered successfully at desktop and mobile sizes; navigation, period selection, search, and demo leave approval/rejection feedback were verified.
