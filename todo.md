@@ -2741,3 +2741,27 @@ Validation evidence: the managed preview URL loaded the Sistem Absensi page, the
 - [x] Add tests for the new reprocess procedure and UI-facing contracts.
 
 Validation: `pnpm check` passed; all 3 Vitest files passed (4 tests); the real user CSV `15Juni-12Juli4.csv` produced 31 employee sheets for 15/06/2026–12/07/2026; the styled workbook test confirmed NAMA in row 1, pink table headers in row 2, and borders on data cells.
+
+
+## Staff Attendance Portal Extension
+- [ ] Add employee mapping to user accounts in database schema.
+- [ ] Create staff portal view for day-by-day attendance check-in/out records.
+- [ ] Implement secure role-based access for staff vs admin.
+- [ ] Add tests for staff attendance lookup and authorization.
+
+
+## Staff & Admin Portal Expansion (Leave & Attendance)
+- [ ] Update database schema to support staff access codes, leave requests, leave quotas, and employee attendance rows.
+- [ ] Implement staff login via access code and personal dashboard (attendance days, leave balance, leave request submission & status tracker).
+- [ ] Implement admin dashboard (login via access code/email, staff attendance lookup by date range & employee, annual leave quota management, leave approval/rejection).
+- [ ] Implement attendance performance analytics / low-attendance flagging for admin.
+- [ ] Preserve and test existing CSV-to-Excel report generation.
+- [ ] Write Vitest specs and verify all procedures.
+
+
+## UI Mockups (Login & Staff Portal)
+- [x] Create interactive mockups for Login page and Staff Portal in client/src/pages/StaffPortalMockup.tsx.
+- [x] Add route switch or tab for viewing the mockup in the browser preview.
+- [x] Verify responsive design and styling consistency.
+
+Validation: `pnpm check` and `pnpm test` passed; desktop and mobile screenshots verified `/mockup/login` and `/mockup/staff`; the leave request mockup opens, accepts sample dates/reason, and displays a submission confirmation.
