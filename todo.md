@@ -2882,3 +2882,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Sediakan filter berdasarkan ruangan dan cabang tertentu pada daftar inventaris.
 - [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
 - [x] Simpan checkpoint dan publikasikan.
+
+
+## Perbaikan Format Kode Inventaris & Edit Karyawan
+- [x] Sesuaikan format kode inventaris agar mengikuti cabang: `INV-PURI-2026-XXXX`, `INV-HOB-2026-XXXX`, `INV-LOT-2026-XXXX`.
+- [x] Perbaiki fitur Edit Data Karyawan di Portal Admin agar dialog edit terbuka dengan benar dan mutasi penyimpanan tersimpan ke database.
+- [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
+- [x] Simpan checkpoint dan publikasikan.

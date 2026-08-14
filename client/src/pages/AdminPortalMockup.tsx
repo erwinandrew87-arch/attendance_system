@@ -735,7 +735,8 @@ export default function AdminPortalMockup() {
               const photoUrl = String(fd.get("photoUrl") || "");
               const year = new Date().getFullYear();
               const randNum = Math.floor(1000 + Math.random() * 9000);
-              const inventoryCode = `INV-${branch.toUpperCase()}-${year}-${randNum}`;
+              const codeBranch = branch === "Puri" ? "PURI" : branch === "HOB" ? "HOB" : "LOT";
+              const inventoryCode = `INV-${codeBranch}-${year}-${String(randNum).padStart(4, "0")}`;
 
               if (isLiveAdmin) {
                 addInventoryMutation.mutate({ itemName, serialNumber, branch: branch as any, room, description, photoUrl });
@@ -800,6 +801,67 @@ export default function AdminPortalMockup() {
               <div className="flex justify-end gap-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => setShowAddInvModal(false)}>Batal</Button>
                 <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan & Generate Kode</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showEditModal && editingStaff && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-amber-100 pb-4">
+              <h2 className="text-xl font-semibold text-slate-900">Edit Data Karyawan</h2>
+              <button type="button" onClick={() => { setShowEditModal(false); setEditingStaff(null); }} className="rounded-full p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const personName = String(fd.get("personName") || "");
+              const divisi = String(fd.get("divisi") || "");
+              const jabatan = String(fd.get("jabatan") || "");
+              const canManageRoomBooking = fd.get("canManageRoomBooking") === "on";
+              const status = String(fd.get("status") || "Aktif") as "Aktif" | "Terminate";
+
+              setDemoStaffList(demoStaffList.map(st => st.id === editingStaff.id ? {
+                ...st,
+                name: personName,
+                divisi,
+                jabatan,
+                canManageRoomBooking,
+                status,
+              } : st));
+              setShowEditModal(false);
+              setEditingStaff(null);
+              setToast("Data karyawan berhasil diperbarui.");
+              window.setTimeout(() => setToast(""), 3000);
+            }} className="mt-5 space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama</label>
+                <input required name="personName" defaultValue={editingStaff.name} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
+                <input required name="divisi" defaultValue={editingStaff.divisi} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
+                <input required name="jabatan" defaultValue={editingStaff.jabatan} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Status</label>
+                <select name="status" defaultValue={editingStaff.status} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                  <option value="Aktif">Aktif</option>
+                  <option value="Terminate">Terminate</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2 pt-2">
+                <input type="checkbox" name="canManageRoomBooking" id="edit-room-booking" defaultChecked={editingStaff.canManageRoomBooking} className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <label htmlFor="edit-room-booking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan (setujui / tolak / edit jam)</label>
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => { setShowEditModal(false); setEditingStaff(null); }}>Batal</Button>
+                <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Perubahan</Button>
               </div>
             </form>
           </div>
