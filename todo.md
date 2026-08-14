@@ -2944,3 +2944,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Letakkan Riwayat sebagai menu utama di luar grup Operasional
 - [x] Sesuaikan halaman Kehadiran dengan check-in hari ini dan check-out terakhir/kemarin
 - [x] Tampilkan tabel status pengajuan cuti pada halaman Pengajuan Cuti
+
+## Staff Chat & Task Feedback
+- [ ] Perbaiki navigasi dan rendering menu Chat (pribadi dan forum umum) di Portal Staff
+- [ ] Pastikan pengiriman dan pemuatan pesan chat tersambung ke prosedur tRPC chatMessages
+- [ ] Pertahankan dialog notifikasi sukses pada Tambah Tugas dan Tambah Activity
+
+- [x] Sempurnakan menu Chat Portal Staff agar terhubung ke prosedur tRPC listChatMessages dan sendChatMessage (forum umum & chat pribadi) dengan feedback submit tugas/aktivitas yang konsisten.

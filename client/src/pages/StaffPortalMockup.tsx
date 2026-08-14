@@ -495,21 +495,60 @@ function StaffPortalDashboard() {
               </div>
             )}
 
-            {activeNav === "Chat" && (
-              <div className="space-y-6">
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                  <CardHeader><CardTitle className="text-base text-slate-900">Pusat Pesan & Forum Umum</CardTitle><p className="mt-1 text-xs text-slate-500">Chat pribadi antarstaff atau diskusi di forum umum gereja.</p></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex gap-2 border-b border-slate-100 pb-3"><Button variant="outline" size="sm" className="bg-amber-50 text-amber-900">Forum Umum PIC</Button><Button variant="ghost" size="sm">Chat Pribadi</Button></div>
-                    <div className="h-64 rounded-xl border border-slate-200 bg-slate-50 p-4 overflow-y-auto space-y-3">
-                      <div className="rounded-xl bg-white p-3 shadow-sm"><p className="text-xs font-semibold text-amber-800">Admin PIC</p><p className="text-sm text-slate-700">Selamat pagi rekan-rekan, mohon update laporan mingguan sebelum hari Jumat ya.</p><span className="text-[10px] text-slate-400">08:15</span></div>
-                      <div className="rounded-xl bg-amber-100/60 p-3 shadow-sm ml-auto max-w-md"><p className="text-xs font-semibold text-slate-900">Anda</p><p className="text-sm text-slate-800">Baik, laporan sedang diproses.</p><span className="text-[10px] text-slate-500">08:20</span></div>
-                    </div>
-                    <div className="flex gap-2"><Input placeholder="Ketik pesan baru..." className="h-11 border-slate-200 bg-white" /><Button className="bg-[#17233d] text-white">Kirim</Button></div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
+            {activeNav === "Chat" && (() => {
+              const [chatTab, setChatTab] = useState<"general" | "private">("general");
+              const [chatInput, setChatInput] = useState("");
+              const chatQuery = trpc.tasks.listChatMessages.useQuery(
+                { isGeneral: chatTab === "general" ? 1 : 0 },
+                { enabled: isLive, refetchInterval: 3000 }
+              );
+              const sendChatMutation = trpc.tasks.sendChatMessage.useMutation({
+                onSuccess: async () => {
+                  setChatInput("");
+                  await utils.tasks.listChatMessages.invalidate();
+                },
+              });
+              const messages = isLive ? (chatQuery.data ?? []) : [
+                { id: 1, senderName: "Admin PIC", message: "Selamat pagi rekan-rekan, mohon update laporan mingguan sebelum hari Jumat ya.", createdAt: Date.now() - 3600000, isGeneral: 1 },
+                { id: 2, senderName: "Alya Rahmawati", message: "Baik, laporan sedang diproses.", createdAt: Date.now() - 1800000, isGeneral: 1 }
+              ];
+              const handleSend = () => {
+                if (!chatInput.trim()) return;
+                if (isLive) {
+                  sendChatMutation.mutate({ message: chatInput.trim(), isGeneral: chatTab === "general" ? 1 : 0 });
+                }
+              };
+              return (
+                <div className="space-y-6">
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                    <CardHeader><CardTitle className="text-base text-slate-900">Pusat Pesan & Forum Umum</CardTitle><p className="mt-1 text-xs text-slate-500">Chat pribadi antarstaff atau diskusi di forum umum gereja.</p></CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex gap-2 border-b border-slate-100 pb-3">
+                        <Button type="button" variant={chatTab === "general" ? "default" : "outline"} size="sm" onClick={() => setChatTab("general")} className={chatTab === "general" ? "bg-amber-900 text-white" : "bg-amber-50 text-amber-900"}>Forum Umum PIC</Button>
+                        <Button type="button" variant={chatTab === "private" ? "default" : "outline"} size="sm" onClick={() => setChatTab("private")} className={chatTab === "private" ? "bg-amber-900 text-white" : "text-slate-700"}>Chat Pribadi</Button>
+                      </div>
+                      <div className="h-72 rounded-xl border border-slate-200 bg-slate-50 p-4 overflow-y-auto space-y-3">
+                        {messages.length === 0 ? (
+                          <div className="py-12 text-center text-xs text-slate-400">Belum ada pesan dalam percakapan ini. Mulai percakapan sekarang!</div>
+                        ) : (
+                          messages.map((m: any) => (
+                            <div key={m.id} className={`rounded-xl p-3 shadow-sm max-w-md ${m.senderName === displayName || m.senderName?.includes("Staff") ? "bg-amber-100/70 ml-auto" : "bg-white"}`}>
+                              <p className="text-xs font-semibold text-amber-900">{m.senderName || "Rekan Kerja"}</p>
+                              <p className="mt-1 text-sm text-slate-800">{m.message}</p>
+                              <span className="mt-1 block text-[10px] text-slate-400">{new Date(m.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Input value={chatInput} onChange={(e) => setChatInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleSend(); }} placeholder={chatTab === "general" ? "Kirim pesan ke forum umum..." : "Kirim pesan pribadi..."} className="h-11 border-slate-200 bg-white" />
+                        <Button type="button" onClick={handleSend} disabled={sendChatMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">Kirim</Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            })()}
 
             {activeNav === "Kehadiran" && (
               <div className="space-y-6">
