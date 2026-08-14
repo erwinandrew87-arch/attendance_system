@@ -106,7 +106,12 @@ function LoginMockup() {
       return;
     }
     try {
-      await staffLoginMutation.mutateAsync({ accessCode: accessCode.trim() });
+      const res = await staffLoginMutation.mutateAsync({ accessCode: accessCode.trim() });
+      if (res && res.sessionToken) {
+        try {
+          sessionStorage.setItem("manus-cookie", `manus-session=${res.sessionToken};`);
+        } catch (e) {}
+      }
       setLocation("/mockup/staff");
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Login gagal. Periksa kode akses Anda.");

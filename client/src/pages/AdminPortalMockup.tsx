@@ -76,6 +76,7 @@ const navItems = [
   { label: "Performa", icon: BarChart3 },
   { label: "Persetujuan Cuti", icon: FileCheck2, count: 3 },
   { label: "Persetujuan Barang", icon: FileText },
+  { label: "Review Tugas & KPI", icon: CheckCircle2 },
   { label: "Inventaris", icon: Package },
   { label: "Kelola Admin", icon: ShieldCheck },
 ];
@@ -621,6 +622,86 @@ export default function AdminPortalMockup() {
                       ))}
                     </tbody>
                   </table>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Review Tugas & KPI" && (
+            <section className="space-y-6">
+              <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100 pb-4">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <CardTitle className="text-lg">Review Tugas Staff & Penilaian KPI</CardTitle>
+                      <p className="mt-1 text-xs text-slate-500">Periksa tugas yang berstatus 'Submit Done', berikan checklist komunikasi & kreativitas, tandai penundaan pihak lain, dan selesaikan tugas.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Total Poin Maksimal: 5</span>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 space-y-6">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {[
+                      { id: 101, staffName: "Rafi Nugraha", title: "Penyusunan Jadwal Ibadah Raya Minggu", category: "Media & Kreatif", subcategory: "Desain Visual", status: "Submit Done", deadline: "2026-08-15", hasComm: true, hasCreat: true, delayed: false, score: 5, grade: "A" },
+                      { id: 102, staffName: "Alya Rahmawati", title: "Rekonsiliasi Keuangan Bulanan Cabang Puri", category: "Administrasi", subcategory: "Laporan Keuangan", status: "Dalam Proses", deadline: "2026-08-18", hasComm: false, hasCreat: false, delayed: false, score: 3, grade: "C" },
+                      { id: 103, staffName: "Nadia Putri", title: "Maintenance Sound System Utama", category: "Operasional", subcategory: "Teknis Audio", status: "Selesai", deadline: "2026-08-12", hasComm: true, hasCreat: true, delayed: false, score: 5, grade: "A" },
+                    ].map((task) => (
+                      <div key={task.id} className="rounded-2xl border border-amber-200/75 bg-[#fffdf8] p-5 shadow-sm space-y-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{task.staffName}</span>
+                              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${task.status === "Submit Done" ? "bg-amber-500 text-white" : task.status === "Selesai" ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"}`}>{task.status}</span>
+                            </div>
+                            <h3 className="mt-2 text-base font-semibold text-slate-900">{task.title}</h3>
+                            <p className="text-xs text-slate-500">{task.category} &gt; {task.subcategory} · Deadline: {task.deadline}</p>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-2xl font-bold text-amber-700">Grade {task.grade}</span>
+                            <p className="text-[10px] text-slate-400">Poin: {task.score}/5</p>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-amber-100 bg-white p-4 space-y-3">
+                          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Form Review Atasan & KPI</p>
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            <label className="flex items-center gap-2 cursor-pointer bg-slate-50 p-2 rounded-lg border border-slate-200">
+                              <input type="checkbox" defaultChecked={task.hasComm} className="rounded text-amber-600" />
+                              <span>Komunikasi Bidang Terkait</span>
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer bg-slate-50 p-2 rounded-lg border border-slate-200">
+                              <input type="checkbox" defaultChecked={task.hasCreat} className="rounded text-amber-600" />
+                              <span>Kreativitas & Inovasi</span>
+                            </label>
+                          </div>
+                          <div className="flex items-center justify-between pt-2">
+                            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                              <input type="checkbox" defaultChecked={task.delayed} className="rounded text-amber-600" />
+                              <span>Pekerjaan Ditunda (Pihak Lain)</span>
+                            </label>
+                            <Button size="sm" onClick={() => {
+                              setToast(`Review tugas ${task.title} berhasil disimpan & dinilai.`);
+                              window.setTimeout(() => setToast(""), 3000);
+                            }} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-9">
+                              Selesaikan & Nilai KPI
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1 pt-1">
+                          <div className="flex justify-between text-[11px] text-slate-500">
+                            <span>Bobot Ketepatan & Tepat Waktu</span>
+                            <span className="font-semibold text-amber-800">88% (Sangat Baik)</span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                            <div className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 rounded-full" style={{ width: '88%' }} />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </section>
