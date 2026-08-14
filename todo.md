@@ -2905,3 +2905,15 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan konfigurasi checkbox izin halaman per admin pada halaman Kelola Admin sehingga Owner dapat membatasi menu yang dapat diakses oleh setiap Admin/HR (Owner tetap full akses).
 - [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
 - [x] Simpan checkpoint dan publikasikan.
+
+
+## Pencarian Inventaris & Modul Tugas Staff
+- [ ] Tambahkan input pencarian spesifik (berdasarkan nama barang atau serial number) pada halaman Inventaris.
+- [ ] Tambahkan tabel database `task_categories` (kategori & subkategori) dan `tasks` serta `task_activities` di `drizzle/schema.ts`.
+- [ ] Buat prosedur tRPC untuk admin mengelola kategori/subkategori tugas.
+- [ ] Buat prosedur tRPC untuk staff membuat tugas baru dengan judul, deskripsi, kategori, subkategori, estimasi selesai, dan prioritas.
+- [ ] Buat prosedur tRPC untuk menambah aktivitas ke dalam tugas berulang kali (tanggal, keterangan, catatan).
+- [ ] Integrasikan form "Tambah Tugas Baru" di Portal Staff dengan modal interaktif sesuai referensi gambar.
+- [ ] Integrasikan penambahan aktivitas (tombol "+") pada detail tugas Staff.
+- [ ] Uji fungsionalitas pencarian inventaris dan alur tugas staff, pastikan type-check dan test lulus.
+- [ ] Simpan checkpoint dan publikasikan.

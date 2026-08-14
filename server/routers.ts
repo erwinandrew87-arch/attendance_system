@@ -7,7 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -717,7 +717,7 @@ export const appRouter = router({
       }),
 
     listInventory: protectedProcedure
-      .input(z.object({ branch: z.string().optional(), room: z.string().optional() }))
+      .input(z.object({ branch: z.string().optional(), room: z.string().optional(), searchQuery: z.string().optional() }))
       .query(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
@@ -727,6 +727,13 @@ export const appRouter = router({
         return list.filter(item => {
           if (input.branch && input.branch !== "Semua" && item.branch !== input.branch) return false;
           if (input.room && input.room.trim() !== "" && !item.room.toLowerCase().includes(input.room.toLowerCase())) return false;
+          if (input.searchQuery && input.searchQuery.trim() !== "") {
+            const q = input.searchQuery.toLowerCase();
+            const matchName = item.itemName.toLowerCase().includes(q);
+            const matchSn = item.serialNumber ? item.serialNumber.toLowerCase().includes(q) : false;
+            const matchCode = item.inventoryCode.toLowerCase().includes(q);
+            if (!matchName && !matchSn && !matchCode) return false;
+          }
           return true;
         });
       }),
@@ -799,6 +806,126 @@ export const appRouter = router({
         if (!db) throw new Error("Database tidak tersedia");
 
         await db.delete(inventory).where(eq(inventory.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // Modul Task Management & Categories
+  tasks: router({
+    // Categories
+    listCategories: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return await db.select().from(taskCategories).orderBy(desc(taskCategories.createdAt));
+    }),
+
+    addCategory: protectedProcedure
+      .input(z.object({ categoryName: z.string().min(1), subCategoryName: z.string().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(taskCategories).values({
+          categoryName: input.categoryName,
+          subCategoryName: input.subCategoryName,
+        });
+        return { success: true };
+      }),
+
+    deleteCategory: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.delete(taskCategories).where(eq(taskCategories.id, input.id));
+        return { success: true };
+      }),
+
+    // Tasks
+    listTasks: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+      if (ctx.user.role === 'admin') {
+        return list;
+      }
+      return list.filter(t => t.staffId === String(ctx.user.id));
+    }),
+
+    createTask: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        description: z.string().optional(),
+        categoryId: z.number().int(),
+        dueDate: z.string().min(1),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(tasks).values({
+          staffId: String(ctx.user.id),
+          staffName: ctx.user.name || "Staff",
+          title: input.title,
+          description: input.description || null,
+          categoryId: input.categoryId,
+          dueDate: input.dueDate,
+          priority: input.priority,
+          status: "Dalam Proses",
+        });
+        return { success: true };
+      }),
+
+    updateTaskStatus: protectedProcedure
+      .input(z.object({ id: z.number().int(), status: z.any() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(tasks).set({ status: input.status }).where(eq(tasks.id, input.id));
+        return { success: true };
+      }),
+
+    deleteTask: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.delete(tasks).where(eq(tasks.id, input.id));
+        return { success: true };
+      }),
+
+    // Activities per task
+    listActivities: protectedProcedure
+      .input(z.object({ taskId: z.number().int() }))
+      .query(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return await db.select().from(taskActivities).where(eq(taskActivities.taskId, input.taskId)).orderBy(desc(taskActivities.activityDate));
+      }),
+
+    addActivity: protectedProcedure
+      .input(z.object({
+        taskId: z.number().int(),
+        activityDate: z.string().min(1),
+        activityTitle: z.string().min(1),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(taskActivities).values({
+          taskId: input.taskId,
+          activityDate: input.activityDate,
+          activityTitle: input.activityTitle,
+          notes: input.notes || null,
+        });
         return { success: true };
       }),
   }),

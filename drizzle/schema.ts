@@ -135,3 +135,43 @@ export const inventory = mysqlTable("inventory", {
 
 export type InventoryItem = typeof inventory.$inferSelect;
 export type InsertInventoryItem = typeof inventory.$inferInsert;
+
+
+export const taskCategories = mysqlTable("task_categories", {
+  id: int("id").primaryKey().autoincrement(),
+  categoryName: varchar("categoryName", { length: 128 }).notNull(),
+  subCategoryName: varchar("subCategoryName", { length: 128 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type TaskCategory = typeof taskCategories.$inferSelect;
+export type InsertTaskCategory = typeof taskCategories.$inferInsert;
+
+export const tasks = mysqlTable("tasks", {
+  id: int("id").primaryKey().autoincrement(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  categoryId: int("categoryId").notNull(), // references taskCategories.id
+  dueDate: varchar("dueDate", { length: 64 }).notNull(), // Estimated completion date
+  priority: mysqlEnum("priority", ["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang").notNull(),
+  status: mysqlEnum("status", ["Draft", "Dalam Proses", "Selesai", "Tertunda"]).default("Dalam Proses").notNull(),
+  staffId: varchar("staffId", { length: 128 }).notNull(), // Creator / Assignee staff
+  staffName: varchar("staffName", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = typeof tasks.$inferInsert;
+
+export const taskActivities = mysqlTable("task_activities", {
+  id: int("id").primaryKey().autoincrement(),
+  taskId: int("taskId").notNull(), // references tasks.id
+  activityDate: varchar("activityDate", { length: 64 }).notNull(),
+  activityTitle: varchar("activityTitle", { length: 255 }).notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type TaskActivity = typeof taskActivities.$inferSelect;
+export type InsertTaskActivity = typeof taskActivities.$inferInsert;
