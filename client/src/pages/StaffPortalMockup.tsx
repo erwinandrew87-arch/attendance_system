@@ -63,9 +63,9 @@ function LoginMockup() {
     onSuccess: (data) => {
       if (data.success) {
         if (role === "admin") {
-          setLocation("/mockup/admin");
+          setLocation("/admin");
         } else {
-          setLocation("/mockup/staff");
+          setLocation("/staff");
         }
       }
     },
@@ -133,7 +133,7 @@ function LoginMockup() {
                   <div className="flex items-start gap-3">
                     <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
                     <p>
-                      Ini adalah mockup. Untuk melihat tampilan portal, gunakan tombol di bagian atas atau <button type="button" className="font-semibold text-amber-800 underline underline-offset-2" onClick={() => setLocation("/mockup/staff")}>buka Portal Staff</button>.
+                      Ini adalah mockup. Untuk melihat tampilan portal, gunakan tombol di bagian atas atau <button type="button" className="font-semibold text-amber-800 underline underline-offset-2" onClick={() => setLocation("/staff")}>buka Portal Staff</button>.
                       {accessCode ? ` Kode “${accessCode}” sudah tertangkap sebagai contoh input.` : ""}
                     </p>
                   </div>

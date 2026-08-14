@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
@@ -130,6 +131,7 @@ function MetricCard({ icon: Icon, label, value, detail, trend, tone = "gold" }: 
 
 export default function AdminPortalMockup() {
   const { user, loading: authLoading, logout } = useAuth();
+  const [, setLocation] = useLocation();
   const isLiveAdmin = Boolean(user && user.role === "admin") && !authLoading;
   const accessDenied = Boolean(user && user.role !== "admin") && !authLoading;
   const [activeNav, setActiveNav] = useState("Ringkasan");
@@ -372,6 +374,14 @@ export default function AdminPortalMockup() {
   const attendanceRowsForView = isLiveAdmin ? liveStaff.map((staff) => ({ date: analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period, staff: staff.name, id: "Person ID terpetakan", in: `${staff.presentDays} hari hadir`, out: `${staff.presentDays + staff.incomplete} hari terukur`, status: staff.attendanceRate >= 85 ? "Hadir" : "Perlu perhatian" })) : attendanceRows;
   const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      setLocation("/");
+    }
+  };
+
   const updateRequest = (id: number, status: "Disetujui" | "Ditolak", note = "") => {
     if (isLiveAdmin) {
       updateLeaveMutation.mutate({ requestId: id, status: status === "Disetujui" ? "approved" : "rejected", adminNote: note || undefined });
@@ -401,7 +411,7 @@ export default function AdminPortalMockup() {
             })}
           </nav>
           <div className="mt-auto rounded-2xl border border-amber-100 bg-amber-50/60 p-4"><div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><ShieldCheck className="h-4 w-4 text-amber-700" />Data terkelola aman</div><p className="text-xs leading-5 text-slate-500">Perubahan persetujuan dan saldo cuti tercatat untuk audit HR.</p></div>
-          <button type="button" onClick={() => { void logout(); }} className="mt-5 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"><LogOut className="h-4 w-4" />Keluar dari portal</button>
+          <button type="button" onClick={() => { void handleLogout(); }} className="mt-5 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"><LogOut className="h-4 w-4" />Keluar dari portal</button>
         </aside>
         {mobileMenuOpen && <button type="button" aria-label="Tutup menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-900/20 lg:hidden" />}
 

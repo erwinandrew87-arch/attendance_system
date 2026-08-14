@@ -55,7 +55,7 @@ export default function Home() {
                   </li>
                 </ul>
                 <div className="pt-4">
-                  <Link href="/mockup/admin">
+                  <Link href="/admin">
                     <Button className="w-full bg-[#17233d] py-6 text-base font-medium text-white shadow-md hover:bg-[#223252]">
                       <span>Masuk ke Portal Admin</span>
                       <ArrowRight className="ml-2 h-4 w-4" />
@@ -91,7 +91,7 @@ export default function Home() {
                   </li>
                 </ul>
                 <div className="pt-4">
-                  <Link href="/mockup/staff">
+                  <Link href="/staff">
                     <Button variant="outline" className="w-full border-amber-300 bg-white py-6 text-base font-medium text-slate-900 shadow-sm hover:bg-amber-50">
                       <span>Masuk ke Portal Staff</span>
                       <ArrowRight className="ml-2 h-4 w-4" />

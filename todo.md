@@ -2995,9 +2995,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan type-check, test, dan verifikasi visual seluruh Portal Admin.
 
 # Perubahan Login dan Owner
-- [ ] Hilangkan top navigation Login, Portal Staff, dan Portal Admin dari halaman portal agar login dipusatkan.
-- [ ] Ganti identitas Owner dari konfigurasi default ke email Owner yang dikonfirmasi pengguna.
-- [ ] Verifikasi akses Owner/Admin dan tampilan login setelah perubahan.
+- [x] Hilangkan top navigation Login, Portal Staff, dan Portal Admin dari halaman portal agar login dipusatkan.
+- [x] Ganti identitas Owner dari konfigurasi default ke email Owner yang dikonfirmasi pengguna.
+- [x] Verifikasi akses Owner/Admin dan tampilan login setelah perubahan.
 
 # Backup Google Drive dan Sheets
 - [ ] Normalisasi dan validasi JSON Service Account Google secara server-side.
@@ -3005,3 +3005,18 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Hubungkan halaman Backup Google di Portal Admin dengan Folder ID dan Spreadsheet ID.
 - [ ] Tampilkan status hasil backup dan link tujuan tanpa mengekspos credentials.
 - [ ] Tambahkan test integrasi ringan untuk kredensial dan helper backup Google.
+
+# Perbaikan Portal Staff
+- [ ] Tambahkan menu Keluar pada Portal Staff.
+- [ ] Hapus sesi melalui auth.logout dan arahkan kembali ke halaman login.
+- [ ] Tambahkan test logout serta verifikasi visual Portal Staff.
+
+# Bugfix Logout Portal Admin
+- [x] Pastikan Portal Admin memiliki tombol Keluar yang terlihat dan dapat diklik.
+- [x] Hubungkan tombol Keluar ke auth.logout, hapus sesi, dan arahkan ke halaman login.
+- [x] Tambahkan atau perbarui test logout dan verifikasi Portal Admin.
+
+# Perbaikan URL Portal Admin
+- [x] Ganti navigasi tombol Portal Admin dari `/mockup/admin` ke route Admin production yang bersih.
+- [x] Pertahankan kompatibilitas route lama tanpa menampilkan label mockup pada akses baru.
+- [x] Verifikasi navigasi Home ke Admin dan autentikasi live.
