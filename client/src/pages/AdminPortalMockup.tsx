@@ -292,6 +292,17 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToast(""), 4000);
     }
   });
+  const updateAdminPermissionsMutation = trpc.attendance.updateAdminPermissions.useMutation({
+    onSuccess: () => {
+      adminsQuery.refetch();
+      setToast("Hak akses menu admin berhasil diperbarui.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => {
+      setToast("Gagal memperbarui hak akses: " + err.message);
+      window.setTimeout(() => setToast(""), 4000);
+    }
+  });
   const addStaffMutation = trpc.attendance.addStaff.useMutation({
     onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
     onError: (err) => { setToast("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
@@ -947,16 +958,7 @@ export default function AdminPortalMockup() {
                                           updated = updated.filter(m => m !== menu);
                                         }
                                         if (isLiveAdmin) {
-                                          // Call mutation or save
-                                          fetch("/api/trpc/updateAdminPermissions", {
-                                            method: "POST",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ id: admin.id, permissions: updated })
-                                          }).then(() => {
-                                            setToast("Izin menu admin diperbarui.");
-                                            window.setTimeout(() => setToast(""), 3000);
-                                            adminsQuery.refetch();
-                                          });
+                                          updateAdminPermissionsMutation.mutate({ id: admin.id, permissions: updated });
                                         } else {
                                           setToast(`Izin menu ${menu} diubah (demo).`);
                                           window.setTimeout(() => setToast(""), 3000);

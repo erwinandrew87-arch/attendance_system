@@ -829,7 +829,10 @@ export const appRouter = router({
       }),
 
     updateAdminPermissions: protectedProcedure
-      .input(z.object({ id: z.number().int(), permissions: z.array(z.string()) }))
+      .input(z.object({
+        id: z.number().int(),
+        permissions: z.array(z.string()),
+      }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') {
           throw new Error("Akses khusus admin");
@@ -841,8 +844,10 @@ export const appRouter = router({
           .set({ permissions: JSON.stringify(input.permissions) })
           .where(eq(adminWhitelist.id, input.id));
 
-        return { success: true, message: "Izin menu admin berhasil diperbarui" };
+        return { success: true, message: "Hak akses admin berhasil diperbarui" };
       }),
+
+
 
     listInventory: protectedProcedure
       .input(z.object({ branch: z.string().optional(), room: z.string().optional(), searchQuery: z.string().optional() }))

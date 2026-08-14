@@ -3048,3 +3048,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 - [x] Investigasi log error server saat klik simpan di modal Tambah Karyawan Portal Admin.
 - [x] Perbaiki handler mutasi tRPC `addStaff` dan state form di `AdminPortalMockup.tsx`.
+
+- [x] Perbaiki checkbox hak akses Admin di menu Kelola Admin agar dapat diubah dan disimpan dengan benar.
+- [x] Pastikan tombol masuk Portal Staff selalu menampilkan dialog input kode akses alih-alih langsung masuk dengan sesi lama.

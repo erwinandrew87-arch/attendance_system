@@ -51,7 +51,7 @@ const weeklyBars = [
   { day: "Jum", label: "Aktif", height: "60%" }
 ];
 
-function LoginMockup() {
+function LoginMockup({ onStaffLogin }: { onStaffLogin?: () => void }) {
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
   const [role, setRole] = useState<"staff" | "admin">("staff");
@@ -65,7 +65,11 @@ function LoginMockup() {
         if (role === "admin") {
           setLocation("/admin");
         } else {
-          setLocation("/staff");
+          if (onStaffLogin) {
+            onStaffLogin();
+          } else {
+            setLocation("/staff");
+          }
         }
       }
     },
@@ -716,5 +720,6 @@ function StaffPortalDashboard() {
 
 export default function StaffPortalMockup() {
   const [location] = useLocation();
-  return location.endsWith("/staff") ? <StaffPortalDashboard /> : <LoginMockup />;
+  const [staffLoggedIn, setStaffLoggedIn] = useState(false);
+  return staffLoggedIn ? <StaffPortalDashboard /> : <LoginMockup onStaffLogin={() => setStaffLoggedIn(true)} />;
 }
