@@ -2959,3 +2959,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)
 
 - [x] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)
+
+- [ ] Ganti alert "Modal tambah aktivitas dibuka" pada tombol Tambah Aktivitas menjadi modal form nyata untuk mengisi Tanggal, Judul Aktivitas, dan Catatan, lalu simpan ke database melalui prosedur tRPC.
