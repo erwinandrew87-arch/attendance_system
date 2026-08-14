@@ -468,7 +468,7 @@ function StaffPortalDashboard() {
                       </div>
                       <div className="sm:col-span-2 space-y-2"><Label>Deskripsi Pekerjaan</Label><textarea placeholder="Tuliskan rincian tugas secara lengkap..." className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" /></div>
                     </div>
-                    <Button type="button" onClick={() => alert("Tugas berhasil dikirim ke sistem.")} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas</Button>
+                    <Button type="button" onClick={() => alert("Selamat, tugas Anda telah berhasil dikirim.")} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas</Button>
                   </CardContent>
                 </Card>
               </div>

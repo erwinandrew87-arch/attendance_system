@@ -2951,3 +2951,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Pertahankan dialog notifikasi sukses pada Tambah Tugas dan Tambah Activity
 
 - [x] Sempurnakan menu Chat Portal Staff agar terhubung ke prosedur tRPC listChatMessages dan sendChatMessage (forum umum & chat pribadi) dengan feedback submit tugas/aktivitas yang konsisten.
+
+## Admin Task Management & Task Alert Update
+- [ ] Ganti alert pengiriman tugas Staff menjadi "Selamat, tugas Anda telah berhasil dikirim."
+- [ ] Perluas Portal Admin untuk mengelola, menyaring, dan meninjau pekerjaan Staff
