@@ -2862,3 +2862,23 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan menu "Kelola Admin" di Portal Admin agar Owner dapat menambah atau mencabut akses admin berdasarkan email.
 - [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
 - [x] Simpan checkpoint dan publikasikan.
+
+
+## Otorisasi Admin & Modul Inventaris
+- [ ] Batasi hak akses Admin hanya untuk email yang terdaftar di `admin_whitelist` (selain Owner).
+- [ ] Tambahkan pengaturan izin menu per admin (hanya Owner yang memiliki akses penuh ke semua menu).
+- [ ] Buat tabel database `inventory` untuk modul inventaris (nama barang, serial number, cabang Puri/HOB/LOT, ruangan, keterangan, foto, kode inventaris tahunan).
+- [ ] Implementasikan tRPC procedures untuk CRUD inventaris dan upload foto (kamera / galeri).
+- [ ] Buat UI menu Inventaris di Portal Admin dengan fitur tambah, edit, delete, dan filter berdasarkan cabang serta ruangan.
+- [ ] Uji fungsionalitas otorisasi admin dan modul inventaris, pastikan tes lulus.
+- [ ] Simpan checkpoint dan publikasikan.
+
+
+## Otorisasi Admin & Modul Inventaris
+- [x] Batasi hak akses Admin/HR agar hanya email yang terdaftar di halaman Kelola Admin (atau Owner) yang dapat masuk.
+- [x] Tambahkan pengaturan izin per menu admin di halaman Kelola Admin (hanya Owner yang full akses).
+- [x] Tambahkan modul Inventaris di Portal Admin: tambah barang (nama, serial number, cabang Puri/HOB/LOT, ruangan, keterangan, upload foto dari kamera/galeri, generate kode inventaris tahunan).
+- [x] Sediakan fitur Edit dan Delete barang inventaris.
+- [x] Sediakan filter berdasarkan ruangan dan cabang tertentu pada daftar inventaris.
+- [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
+- [x] Simpan checkpoint dan publikasikan.

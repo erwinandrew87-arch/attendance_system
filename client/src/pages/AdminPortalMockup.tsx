@@ -26,6 +26,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Package,
   Menu,
   MoreHorizontal,
   Search,
@@ -75,6 +76,7 @@ const navItems = [
   { label: "Performa", icon: BarChart3 },
   { label: "Persetujuan Cuti", icon: FileCheck2, count: 3 },
   { label: "Persetujuan Barang", icon: FileText },
+  { label: "Inventaris", icon: Package },
   { label: "Kelola Admin", icon: ShieldCheck },
 ];
 
@@ -208,6 +210,43 @@ export default function AdminPortalMockup() {
   });
 
   const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
+  const [invBranchFilter, setInvBranchFilter] = useState("Semua");
+  const [invRoomFilter, setInvRoomFilter] = useState("");
+  const [showAddInvModal, setShowAddInvModal] = useState(false);
+  const [editingInv, setEditingInv] = useState<any>(null);
+  const [demoInventory, setDemoInventory] = useState([
+    { id: 1, inventoryCode: "INV-PURI-2026-0001", itemName: "Projector Epson EB-X500", serialNumber: "PRJ-99821", branch: "Puri", room: "Auditorium Utama", description: "Kondisi baik, terpasang di plafon", photoUrl: "" },
+    { id: 2, inventoryCode: "INV-HOB-2026-0002", itemName: "Wireless Mic Shure BLX24R", serialNumber: "SHR-44102", branch: "HOB", room: "Studio Musik", description: "Cadangan baterai tersedia", photoUrl: "" },
+    { id: 3, inventoryCode: "INV-LOT-2026-0003", itemName: "Meja Kantor L-Shape", serialNumber: "ML-11029", branch: "LOT", room: "Ruang Pastoral", description: "Kayu jati lapis melamin", photoUrl: "" },
+  ]);
+
+  const inventoryQuery = trpc.attendance.listInventory.useQuery({ branch: invBranchFilter, room: invRoomFilter }, { enabled: isLiveAdmin });
+  const addInventoryMutation = trpc.attendance.addInventory.useMutation({
+    onSuccess: () => {
+      inventoryQuery.refetch();
+      setShowAddInvModal(false);
+      setToast("Barang inventaris berhasil ditambahkan dengan kode otomatis.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => setToast("Gagal menambah barang: " + err.message),
+  });
+  const updateInventoryMutation = trpc.attendance.updateInventory.useMutation({
+    onSuccess: () => {
+      inventoryQuery.refetch();
+      setEditingInv(null);
+      setToast("Barang inventaris berhasil diperbarui.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => setToast("Gagal memperbarui barang: " + err.message),
+  });
+  const deleteInventoryMutation = trpc.attendance.deleteInventory.useMutation({
+    onSuccess: () => {
+      inventoryQuery.refetch();
+      setToast("Barang inventaris berhasil dihapus.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => setToast("Gagal menghapus barang: " + err.message),
+  });
   const addAdminMutation = trpc.attendance.addAdminEmail.useMutation({
     onSuccess: () => {
       adminsQuery.refetch();
@@ -486,13 +525,85 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
+          {activeNav === "Inventaris" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base">Manajemen Inventaris & Aset Gereja</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Kelola barang, nomor seri, kode inventaris otomatis (1 tahun sekali), dan filter berdasarkan cabang serta ruangan.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <select value={invBranchFilter} onChange={(e) => setInvBranchFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                      <option value="Semua">Semua Cabang</option>
+                      <option value="Puri">Puri</option>
+                      <option value="HOB">HOB</option>
+                      <option value="LOT">LOT</option>
+                    </select>
+                    <input type="text" placeholder="Cari ruangan..." value={invRoomFilter} onChange={(e) => setInvRoomFilter(e.target.value)} className="h-10 w-44 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    <Button type="button" onClick={() => setShowAddInvModal(true)} className="h-10 bg-[#17233d] text-white hover:bg-[#223252]">
+                      <Package className="mr-2 h-4 w-4" /> Tambah Barang
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full min-w-[900px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4 font-medium">Kode Inventaris</th>
+                        <th className="px-5 py-4 font-medium">Nama Barang</th>
+                        <th className="px-5 py-4 font-medium">Cabang</th>
+                        <th className="px-5 py-4 font-medium">Ruangan</th>
+                        <th className="px-5 py-4 font-medium">Serial / Keterangan</th>
+                        <th className="px-5 py-4 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(isLiveAdmin ? (inventoryQuery.data ?? []) : demoInventory.filter(item => {
+                        if (invBranchFilter !== "Semua" && item.branch !== invBranchFilter) return false;
+                        if (invRoomFilter && !item.room.toLowerCase().includes(invRoomFilter.toLowerCase())) return false;
+                        return true;
+                      })).map((item) => (
+                        <tr key={item.id} className="hover:bg-amber-50/30">
+                          <td className="px-5 py-4 font-mono text-xs font-semibold text-amber-800">{item.inventoryCode}</td>
+                          <td className="px-5 py-4 font-medium text-slate-900">
+                            <div className="flex items-center gap-2">
+                              {item.photoUrl && <img src={item.photoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />}
+                              <span>{item.itemName}</span>
+                            </div>
+                          </td>
+                          <td className="px-5 py-4"><Badge className="border-amber-200 bg-amber-50 text-amber-800">{item.branch}</Badge></td>
+                          <td className="px-5 py-4 text-slate-700">{item.room}</td>
+                          <td className="px-5 py-4 text-xs text-slate-500">{item.serialNumber ? `S/N: ${item.serialNumber} · ` : ""}{item.description || "—"}</td>
+                          <td className="px-5 py-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button type="button" size="sm" variant="outline" onClick={() => setEditingInv(item)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
+                              <Button type="button" size="sm" variant="outline" onClick={() => {
+                                if (isLiveAdmin) deleteInventoryMutation.mutate({ id: item.id });
+                                else {
+                                  setDemoInventory(demoInventory.filter(i => i.id !== item.id));
+                                  setToast("Barang dihapus (mode demo).");
+                                  window.setTimeout(() => setToast(""), 3000);
+                                }
+                              }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
           {activeNav === "Kelola Admin" && (
             <section className="space-y-5">
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <CardTitle className="text-base">Kelola Daftar Admin / HR</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Owner dapat mendaftarkan email baru untuk memberikan hak akses Admin / HR ke sistem.</p>
+                    <CardTitle className="text-base">Kelola Admin / HR & Izin Akses</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Hanya email terdaftar di bawah yang diizinkan masuk sebagai Admin. Login Gmail biasa akan ditolak.</p>
                   </div>
                   <form onSubmit={(e) => {
                     e.preventDefault();
@@ -600,6 +711,164 @@ export default function AdminPortalMockup() {
               <div className="flex justify-end gap-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => setShowAddStaffModal(false)}>Batal</Button>
                 <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Karyawan</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showAddInvModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-amber-100 pb-4">
+              <h2 className="text-xl font-semibold text-slate-900">Tambah Barang Inventaris</h2>
+              <button type="button" onClick={() => setShowAddInvModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const branch = String(fd.get("branch") || "Puri");
+              const itemName = String(fd.get("itemName") || "");
+              const serialNumber = String(fd.get("serialNumber") || "");
+              const room = String(fd.get("room") || "");
+              const description = String(fd.get("description") || "");
+              const photoUrl = String(fd.get("photoUrl") || "");
+              const year = new Date().getFullYear();
+              const randNum = Math.floor(1000 + Math.random() * 9000);
+              const inventoryCode = `INV-${branch.toUpperCase()}-${year}-${randNum}`;
+
+              if (isLiveAdmin) {
+                addInventoryMutation.mutate({ itemName, serialNumber, branch: branch as any, room, description, photoUrl });
+              } else {
+                setDemoInventory([{ id: Date.now(), inventoryCode, itemName, serialNumber, branch, room, description, photoUrl }, ...demoInventory]);
+                setShowAddInvModal(false);
+                setToast("Barang inventaris ditambahkan (mode demo).");
+                window.setTimeout(() => setToast(""), 3000);
+              }
+            }} className="mt-5 space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama Barang</label>
+                <input required name="itemName" placeholder="Contoh: Projector Epson" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Cabang</label>
+                  <select name="branch" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                    <option value="Puri">Puri</option>
+                    <option value="HOB">HOB</option>
+                    <option value="LOT">LOT</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Ruangan</label>
+                  <input required name="room" placeholder="Contoh: Auditorium Utama" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nomor Seri / Serial Number</label>
+                <input name="serialNumber" placeholder="Contoh: SN-99821" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Keterangan / Deskripsi</label>
+                <textarea name="description" placeholder="Keterangan kondisi atau spesifikasi..." className="h-20 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Upload Foto (URL / Galeri / Kamera)</label>
+                <div className="flex gap-2">
+                  <input name="photoUrl" placeholder="https://... atau pilih file" className="h-11 flex-1 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                  <input type="file" accept="image/*" capture="environment" onChange={async (ev) => {
+                    const file = ev.target.files?.[0];
+                    if (!file) return;
+                    const fd = new FormData();
+                    fd.append("file", file);
+                    try {
+                      const res = await fetch("/api/upload", { method: "POST", body: fd });
+                      const data = await res.json();
+                      if (data?.url) {
+                        const inputEl = (ev.target.previousElementSibling as HTMLInputElement);
+                        if (inputEl) inputEl.value = data.url;
+                        setToast("Foto berhasil diunggah.");
+                        window.setTimeout(() => setToast(""), 3000);
+                      }
+                    } catch (e) {
+                      setToast("Gagal mengunggah foto.");
+                    }
+                  }} className="hidden" id="camera-upload-input" />
+                  <Button type="button" variant="outline" onClick={() => document.getElementById("camera-upload-input")?.click()} className="h-11 border-amber-200 text-amber-800 hover:bg-amber-50">Kamera / Galeri</Button>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setShowAddInvModal(false)}>Batal</Button>
+                <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan & Generate Kode</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editingInv && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-amber-100 pb-4">
+              <h2 className="text-xl font-semibold text-slate-900">Edit Barang Inventaris</h2>
+              <button type="button" onClick={() => setEditingInv(null)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const branch = String(fd.get("branch") || editingInv.branch);
+              const itemName = String(fd.get("itemName") || "");
+              const serialNumber = String(fd.get("serialNumber") || "");
+              const room = String(fd.get("room") || "");
+              const description = String(fd.get("description") || "");
+              const photoUrl = String(fd.get("photoUrl") || "");
+
+              if (isLiveAdmin) {
+                updateInventoryMutation.mutate({ id: editingInv.id, itemName, serialNumber, branch: branch as any, room, description, photoUrl });
+              } else {
+                setDemoInventory(demoInventory.map(i => i.id === editingInv.id ? { ...i, itemName, serialNumber, branch, room, description, photoUrl } : i));
+                setEditingInv(null);
+                setToast("Barang diperbarui (mode demo).");
+                window.setTimeout(() => setToast(""), 3000);
+              }
+            }} className="mt-5 space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kode Inventaris (Tetap)</label>
+                <input disabled defaultValue={editingInv.inventoryCode} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-100 px-3 text-sm text-slate-500" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama Barang</label>
+                <input required name="itemName" defaultValue={editingInv.itemName} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Cabang</label>
+                  <select name="branch" defaultValue={editingInv.branch} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                    <option value="Puri">Puri</option>
+                    <option value="HOB">HOB</option>
+                    <option value="LOT">LOT</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Ruangan</label>
+                  <input required name="room" defaultValue={editingInv.room} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nomor Seri</label>
+                <input name="serialNumber" defaultValue={editingInv.serialNumber} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Keterangan</label>
+                <textarea name="description" defaultValue={editingInv.description} className="h-20 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Foto (URL)</label>
+                <input name="photoUrl" defaultValue={editingInv.photoUrl} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setEditingInv(null)}>Batal</Button>
+                <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Perubahan</Button>
               </div>
             </form>
           </div>

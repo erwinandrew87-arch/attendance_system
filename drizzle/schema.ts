@@ -117,3 +117,20 @@ export const adminWhitelist = mysqlTable("admin_whitelist", {
 
 export type AdminWhitelist = typeof adminWhitelist.$inferSelect;
 export type InsertAdminWhitelist = typeof adminWhitelist.$inferInsert;
+
+
+export const inventory = mysqlTable("inventory", {
+  id: int("id").primaryKey().autoincrement(),
+  itemName: varchar("itemName", { length: 255 }).notNull(),
+  serialNumber: varchar("serialNumber", { length: 128 }),
+  branch: mysqlEnum("branch", ["Puri", "HOB", "LOT"]).notNull(),
+  room: varchar("room", { length: 128 }).notNull(),
+  description: text("description"),
+  photoUrl: text("photoUrl"),
+  inventoryCode: varchar("inventoryCode", { length: 64 }).notNull(), // e.g. INV-PURI-2026-0001
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type InventoryItem = typeof inventory.$inferSelect;
+export type InsertInventoryItem = typeof inventory.$inferInsert;

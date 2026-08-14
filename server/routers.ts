@@ -7,7 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -698,6 +698,92 @@ export const appRouter = router({
         }
 
         return { success: true, message: "Admin berhasil dihapus" };
+      }),
+
+    listInventory: protectedProcedure
+      .input(z.object({ branch: z.string().optional(), room: z.string().optional() }))
+      .query(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) return [];
+        let query = db.select().from(inventory);
+        const list = await query.orderBy(desc(inventory.createdAt));
+        return list.filter(item => {
+          if (input.branch && input.branch !== "Semua" && item.branch !== input.branch) return false;
+          if (input.room && input.room.trim() !== "" && !item.room.toLowerCase().includes(input.room.toLowerCase())) return false;
+          return true;
+        });
+      }),
+
+    addInventory: protectedProcedure
+      .input(z.object({
+        itemName: z.string().min(1),
+        serialNumber: z.string().optional(),
+        branch: z.enum(["Puri", "HOB", "LOT"]),
+        room: z.string().min(1),
+        description: z.string().optional(),
+        photoUrl: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const year = new Date().getFullYear();
+        const prefix = `INV-${input.branch.toUpperCase()}-${year}-`;
+        const existing = await db.select().from(inventory);
+        const count = existing.filter(i => i.inventoryCode.startsWith(prefix)).length + 1;
+        const inventoryCode = `${prefix}${String(count).padStart(4, '0')}`;
+
+        await db.insert(inventory).values({
+          itemName: input.itemName,
+          serialNumber: input.serialNumber || null,
+          branch: input.branch,
+          room: input.room,
+          description: input.description || null,
+          photoUrl: input.photoUrl || null,
+          inventoryCode,
+        });
+
+        return { success: true, inventoryCode };
+      }),
+
+    updateInventory: protectedProcedure
+      .input(z.object({
+        id: z.number().int(),
+        itemName: z.string().min(1),
+        serialNumber: z.string().optional(),
+        branch: z.enum(["Puri", "HOB", "LOT"]),
+        room: z.string().min(1),
+        description: z.string().optional(),
+        photoUrl: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(inventory).set({
+          itemName: input.itemName,
+          serialNumber: input.serialNumber || null,
+          branch: input.branch,
+          room: input.room,
+          description: input.description || null,
+          photoUrl: input.photoUrl || null,
+        }).where(eq(inventory.id, input.id));
+
+        return { success: true };
+      }),
+
+    deleteInventory: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.delete(inventory).where(eq(inventory.id, input.id));
+        return { success: true };
       }),
   }),
 });

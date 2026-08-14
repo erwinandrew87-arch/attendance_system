@@ -5,6 +5,8 @@ import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
+import { adminWhitelist } from "../../drizzle/schema";
+import { eq } from "drizzle-orm";
 import * as db from "../db";
 import { ENV } from "./env";
 import type {
@@ -309,6 +311,23 @@ class SDKServer {
 
     if (!user) {
       throw ForbiddenError("User not found");
+    }
+
+    // Check admin whitelist authorization
+    if (user.role === 'admin' && user.email) {
+      const ownerEmail = process.env.OWNER_EMAIL || "owner@puriintergen.org";
+      const isOwner = user.email === ownerEmail || user.openId === process.env.OWNER_OPEN_ID;
+      if (!isOwner) {
+        const mysqlDb = await db.getDb();
+        if (mysqlDb) {
+          const whitelisted = await mysqlDb.select().from(adminWhitelist).where(eq(adminWhitelist.email, user.email));
+          if (whitelisted.length === 0) {
+            // Demote back to user if not whitelisted
+            await db.upsertUser({ openId: user.openId, role: 'user' });
+            user.role = 'user';
+          }
+        }
+      }
     }
 
     await db.upsertUser({
