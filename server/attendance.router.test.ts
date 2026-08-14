@@ -198,4 +198,33 @@ describe("attendance router contract", () => {
     expect(insertedValues[1]).toMatchObject({ personName: "Budi Santoso", accessCode: "EMP-BUDI01", divisi: "Multimedia", jabatan: "Staff" });
     expect(insertedValues[1]).not.toMatchObject({ personName: "Erwin Andrew", accessCode: "EMP-0SZMI5" });
   });
+
+  it("creates a root task category with nullable hierarchy fields", async () => {
+    const insertedValues: unknown[] = [];
+    const mockDb = {
+      select: vi.fn(() => ({
+        from: vi.fn(() => ({
+          where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })),
+        })),
+      })),
+      insert: vi.fn(() => ({
+        values: vi.fn((values: unknown) => {
+          insertedValues.push(values);
+          return Promise.resolve();
+        }),
+      })),
+    };
+    vi.mocked(getDb).mockResolvedValue(mockDb as never);
+
+    const result = await appRouter.createCaller(createAdminContext()).tasks.addCategory({
+      categoryName: "Communication & Administration",
+    });
+
+    expect(result.success).toBe(true);
+    expect(insertedValues[0]).toEqual({
+      categoryName: "Communication & Administration",
+      parentId: null,
+      subCategoryName: null,
+    });
+  });
 });
