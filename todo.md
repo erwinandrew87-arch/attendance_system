@@ -3034,3 +3034,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Tambahkan style Excel yang menyerupai contoh laporan: header navy, subheader merah muda, format tanggal dan jam.
 - [ ] Tambahkan test untuk filter range dan generator workbook laporan kehadiran.
 - [ ] Verifikasi UI dan hasil file Excel sebelum checkpoint.
+
+# Bugfix Tambah Karyawan
+- [ ] Perbaiki error insert `staff_profiles` saat Admin menambah karyawan.
+- [ ] Pastikan form mengirim personId, nama, divisi, jabatan, dan kode akses karyawan baru tanpa memakai identitas Owner aktif.
+- [ ] Tambahkan regression test prosedur addStaff dan verifikasi Portal Admin.
+
+- [x] Perbaiki bug `addStaff` tRPC mutation (duplikasi accessCode dan mismatch parameter frontend)
+- [ ] Tambahkan unit test regression untuk prosedur `addStaff` dan verifikasi live Portal Admin

@@ -1,5 +1,35 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./db", () => ({
+  getDb: vi.fn(),
+}));
+
 import { appRouter } from "./routers";
+import { getDb } from "./db";
+import type { TrpcContext } from "./_core/context";
+
+type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
+
+function createAdminContext(): TrpcContext {
+  const now = new Date();
+  const user: AuthenticatedUser = {
+    id: 1,
+    openId: "owner-open-id",
+    email: "erwin.andrew87@gmail.com",
+    name: "Erwin Andrew",
+    loginMethod: "google",
+    role: "admin",
+    createdAt: now,
+    updatedAt: now,
+    lastSignedIn: now,
+  };
+
+  return {
+    user,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: {} as TrpcContext["res"],
+  };
+}
 
 describe("attendance router contract", () => {
   it("exposes the stored dataset and report history procedures", () => {
@@ -37,5 +67,59 @@ describe("attendance router contract", () => {
     expect(attendanceRouter.getAdminAnalytics?._def?.type).toBe("query");
     expect(attendanceRouter.requestLeave?._def?.type).toBe("mutation");
     expect(attendanceRouter.updateLeaveStatus?._def?.type).toBe("mutation");
+  });
+
+  it("rejects a duplicate access code before creating a placeholder user", async () => {
+    const mockDb = {
+      select: vi.fn(() => ({
+        from: vi.fn().mockResolvedValue([{ id: 1, personName: "Staff Lama", accessCode: "EMP-TAKEN" }]),
+      })),
+      insert: vi.fn(),
+    };
+    vi.mocked(getDb).mockResolvedValue(mockDb as never);
+
+    const caller = appRouter.createCaller(createAdminContext());
+
+    await expect(caller.attendance.addStaff({
+      personName: "Karyawan Baru",
+      divisi: "Operasional",
+      jabatan: "Staff",
+      accessCode: " emp-taken ",
+      canManageRoomBooking: false,
+      canManageInventory: false,
+      status: "Aktif",
+      annualLeaveBalance: 12,
+    })).rejects.toThrow("Kode akses EMP-TAKEN sudah digunakan oleh Staff Lama");
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it("creates the profile from submitted staff details instead of the admin identity", async () => {
+    const insertedValues: unknown[] = [];
+    const mockDb = {
+      select: vi.fn(() => ({ from: vi.fn().mockResolvedValue([]) })),
+      insert: vi.fn(() => ({
+        values: vi.fn((values: unknown) => {
+          insertedValues.push(values);
+          return Promise.resolve([{ insertId: 42 }]);
+        }),
+      })),
+    };
+    vi.mocked(getDb).mockResolvedValue(mockDb as never);
+
+    const result = await appRouter.createCaller(createAdminContext()).attendance.addStaff({
+      personName: "Budi Santoso",
+      divisi: "Multimedia",
+      jabatan: "Staff",
+      accessCode: " emp-budi01 ",
+      canManageRoomBooking: true,
+      canManageInventory: false,
+      status: "Aktif",
+      annualLeaveBalance: 12,
+    });
+
+    expect(result.success).toBe(true);
+    expect(insertedValues[0]).toMatchObject({ name: "Budi Santoso", email: "emp-budi01@attendance.internal", role: "user" });
+    expect(insertedValues[1]).toMatchObject({ personName: "Budi Santoso", accessCode: "EMP-BUDI01", divisi: "Multimedia", jabatan: "Staff" });
+    expect(insertedValues[1]).not.toMatchObject({ personName: "Erwin Andrew", accessCode: "EMP-0SZMI5" });
   });
 });

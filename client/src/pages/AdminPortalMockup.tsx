@@ -84,6 +84,18 @@ const navGroups = [
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Backup Google Drive", icon: CloudUpload }] },
 ];
 
+function createAddStaffForm() {
+  return {
+    personName: "",
+    divisi: "",
+    jabatan: "Staff",
+    accessCode: `EMP-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+    annualLeaveBalance: "12",
+    canManageRoomBooking: false,
+    canManageInventory: false,
+  };
+}
+
 function SacredMark() {
   return (
     <div className="relative flex h-10 w-10 items-center justify-center rounded-full border border-amber-300/80 bg-amber-50/60">
@@ -154,6 +166,7 @@ export default function AdminPortalMockup() {
   const [backupSpreadsheetId, setBackupSpreadsheetId] = useState("");
   const [backupLastRun, setBackupLastRun] = useState<{ generatedAt: string; rowCount: number; destinations: Array<{ kind: "drive" | "sheet"; id: string; name: string; url: string; serviceAccountEmail: string }> } | null>(null);
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
+  const [addStaffForm, setAddStaffForm] = useState(() => createAddStaffForm());
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
   const [demoStaffList, setDemoStaffList] = useState<any[]>([
@@ -484,7 +497,7 @@ export default function AdminPortalMockup() {
                     <p className="mt-1 text-xs text-slate-500">Kelola nama, divisi, jabatan, kode akses, saldo cuti, dan izin menu Inventaris setiap karyawan.</p>
                     <div className="relative mt-3 w-full max-w-md"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={staffSearch} onChange={(event) => setStaffSearch(event.target.value)} placeholder="Cari nama, divisi, atau kode akses" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div>
                   </div>
-                  <Button type="button" onClick={() => setShowAddStaffModal(true)} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                  <Button type="button" onClick={() => { setAddStaffForm(createAddStaffForm()); setShowAddStaffModal(true); }} className="bg-[#17233d] text-white hover:bg-[#223252]">
                     <UsersRound className="mr-2 h-4 w-4" /> Tambah Karyawan
                   </Button>
                 </CardHeader>
@@ -988,20 +1001,23 @@ export default function AdminPortalMockup() {
               <h2 className="text-xl font-semibold text-slate-900">Tambah Data Karyawan & Hak Akses</h2>
               <button type="button" onClick={() => setShowAddStaffModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
-            <form onSubmit={(e) => {
+            <form autoComplete="off" onSubmit={(e) => {
               e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              const personName = String(fd.get("personName") || "Staff Baru");
-              const divisi = String(fd.get("divisi") || "General");
-              const jabatan = String(fd.get("jabatan") || "Staff");
-              const accessCode = String(fd.get("accessCode") || `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
-              const canManageRoomBooking = fd.get("canManageRoomBooking") === "on";
-              const canManageInventory = fd.get("canManageInventory") === "on";
-              const annualLeaveBalance = Number(fd.get("annualLeaveBalance") || 12);
+              const personName = addStaffForm.personName.trim();
+              const divisi = addStaffForm.divisi.trim();
+              const jabatan = addStaffForm.jabatan.trim();
+              const accessCode = addStaffForm.accessCode.trim().toUpperCase();
+              const annualLeaveBalance = Number(addStaffForm.annualLeaveBalance);
+              if (personName.length < 2 || divisi.length < 2 || jabatan.length < 2 || accessCode.length < 3 || !Number.isInteger(annualLeaveBalance) || annualLeaveBalance < 0 || annualLeaveBalance > 366) {
+                setToast("Lengkapi data karyawan dan pastikan jumlah cuti berada pada rentang 0–366 hari.");
+                window.setTimeout(() => setToast(""), 4000);
+                return;
+              }
+              const payload = { personName, divisi, jabatan, accessCode, canManageRoomBooking: addStaffForm.canManageRoomBooking, canManageInventory: addStaffForm.canManageInventory, annualLeaveBalance, status: "Aktif" as const };
               if (isLiveAdmin) {
-                addStaffMutation.mutate({ personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
+                addStaffMutation.mutate(payload);
               } else {
-                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
+                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, canManageRoomBooking: addStaffForm.canManageRoomBooking, canManageInventory: addStaffForm.canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
                 setShowAddStaffModal(false);
                 setToast(`Karyawan ${personName} berhasil ditambahkan.`);
                 window.setTimeout(() => setToast(""), 3000);
@@ -1009,30 +1025,31 @@ export default function AdminPortalMockup() {
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama Karyawan</label>
-                <input required name="personName" placeholder="Nama lengkap" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                <input required autoComplete="off" name="personName" value={addStaffForm.personName} onChange={(event) => setAddStaffForm((current) => ({ ...current, personName: event.target.value }))} placeholder="Nama lengkap" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
-                <input required name="divisi" placeholder="Contoh: Pastoral, Multimedia, Operation" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                <input required autoComplete="off" name="divisi" value={addStaffForm.divisi} onChange={(event) => setAddStaffForm((current) => ({ ...current, divisi: event.target.value }))} placeholder="Contoh: Pastoral, Multimedia, Operation" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
-                <input required name="jabatan" defaultValue="Staff" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                <input required autoComplete="off" name="jabatan" value={addStaffForm.jabatan} onChange={(event) => setAddStaffForm((current) => ({ ...current, jabatan: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kode Akses</label>
-                <input required name="accessCode" placeholder="Contoh: EMP-0SZMI5" className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm uppercase outline-none focus:border-amber-400" />
+                <input required autoComplete="new-password" name="accessCode" value={addStaffForm.accessCode} onChange={(event) => setAddStaffForm((current) => ({ ...current, accessCode: event.target.value.toUpperCase() }))} placeholder="Contoh: EMP-0SZMI5" className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm uppercase outline-none focus:border-amber-400" />
+                <p className="text-xs text-slate-500">Kode dibuat otomatis dan harus berbeda dari karyawan lain.</p>
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Total Cuti Tahunan</label>
-                <input required type="number" min="0" max="366" name="annualLeaveBalance" defaultValue="12" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                <input required type="number" min="0" max="366" name="annualLeaveBalance" value={addStaffForm.annualLeaveBalance} onChange={(event) => setAddStaffForm((current) => ({ ...current, annualLeaveBalance: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="flex items-center gap-3 pt-2">
-                <input type="checkbox" id="canManageRoomBooking" name="canManageRoomBooking" className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <input type="checkbox" id="canManageRoomBooking" name="canManageRoomBooking" checked={addStaffForm.canManageRoomBooking} onChange={(event) => setAddStaffForm((current) => ({ ...current, canManageRoomBooking: event.target.checked }))} className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
                 <label htmlFor="canManageRoomBooking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan</label>
               </div>
               <div className="flex items-center gap-3">
-                <input type="checkbox" id="canManageInventory" name="canManageInventory" className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <input type="checkbox" id="canManageInventory" name="canManageInventory" checked={addStaffForm.canManageInventory} onChange={(event) => setAddStaffForm((current) => ({ ...current, canManageInventory: event.target.checked }))} className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
                 <label htmlFor="canManageInventory" className="text-sm font-medium text-slate-700">Izinkan menu Inventaris di Portal Staff</label>
               </div>
               <div className="flex justify-end gap-3 pt-4">

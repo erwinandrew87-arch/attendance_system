@@ -578,11 +578,22 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        // Buat juga user record placeholder jika belum ada, atau simpan langsung di staffProfiles
+        const accessCode = input.accessCode.trim().toUpperCase();
+        const existingProfiles = await db.select({
+          id: staffProfiles.id,
+          personName: staffProfiles.personName,
+          accessCode: staffProfiles.accessCode,
+        }).from(staffProfiles);
+        const duplicateProfile = existingProfiles.find((profile) => profile.accessCode.trim().toLowerCase() === accessCode.toLowerCase());
+        if (duplicateProfile) {
+          throw new Error(`Kode akses ${accessCode} sudah digunakan oleh ${duplicateProfile.personName}. Gunakan kode akses yang berbeda.`);
+        }
+
+        // Validasi dilakukan sebelum membuat user placeholder agar konflik kode tidak meninggalkan user yatim.
         const [newUser] = await db.insert(users).values({
           openId: `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           name: input.personName,
-          email: `${input.accessCode.toLowerCase()}@attendance.internal`,
+          email: `${accessCode.toLowerCase()}@attendance.internal`,
           role: "user",
         });
 
@@ -590,7 +601,7 @@ export const appRouter = router({
           userId: Number(newUser.insertId),
           personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
           personName: input.personName,
-          accessCode: input.accessCode,
+          accessCode,
           divisi: input.divisi,
           jabatan: input.jabatan,
           canManageRoomBooking: input.canManageRoomBooking,
@@ -618,12 +629,25 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const accessCode = input.accessCode?.trim().toUpperCase();
+        if (accessCode) {
+          const existingProfiles = await db.select({
+            id: staffProfiles.id,
+            personName: staffProfiles.personName,
+            accessCode: staffProfiles.accessCode,
+          }).from(staffProfiles);
+          const duplicateProfile = existingProfiles.find((profile) => profile.id !== input.staffId && profile.accessCode.trim().toLowerCase() === accessCode.toLowerCase());
+          if (duplicateProfile) {
+            throw new Error(`Kode akses ${accessCode} sudah digunakan oleh ${duplicateProfile.personName}. Gunakan kode akses yang berbeda.`);
+          }
+        }
+
         await db.update(staffProfiles)
           .set({
             personName: input.personName,
             divisi: input.divisi,
             jabatan: input.jabatan,
-            ...(input.accessCode ? { accessCode: input.accessCode } : {}),
+            ...(accessCode ? { accessCode } : {}),
             canManageRoomBooking: input.canManageRoomBooking,
             canManageInventory: input.canManageInventory,
             status: input.status,
