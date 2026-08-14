@@ -2931,3 +2931,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Buat halaman / modal review tugas di AdminPortal dengan form penilaian KPI berbobot (Komunikasi, Kreativitas, Ketepatan, Tepat Waktu) serta visualisasi grafik & grade
 - [ ] Implementasi sistem notifikasi real-time / toast dinamis untuk pesan chat baru dan perubahan status tugas di kedua portal
 - [ ] Buat kalender interaktif bulanan di StaffPortal dengan penanda deadline tugas dan tombol aksi untuk menambah aktivitas harian
+
+## Portal Staff Sidebar & Inventory Permission Extension
+- [ ] Merapikan side menu Portal Staff menjadi: Ringkasan, Tugas (Tambah Tugas, Daftar Tugas, Chat), Absensi (Kehadiran Hari Ini, Pulang Hari Ini, Pengajuan Cuti, Status Pengajuan), Operasional (Inventaris, Pengajuan Barang, Riwayat).
+- [ ] Menambahkan guard izin "Inventaris Staff" dari Admin sehingga menu Inventaris staff hanya menyala dan dapat diakses jika diizinkan oleh Admin.
+- [ ] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
