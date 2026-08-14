@@ -3053,3 +3053,16 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pastikan tombol masuk Portal Staff selalu menampilkan dialog input kode akses alih-alih langsung masuk dengan sesi lama.
 
 - [x] Periksa logika backend `canManageInventory` pada profil staff dan pastikan Portal Staff menyembunyikan menu Inventaris jika `canManageInventory` bernilai false.
+
+
+## Modul Tugas Admin dan Tugas Rutin
+- [x] Tambahkan menu Admin `Tambah Tugas` untuk menugaskan tugas satu kali kepada staff dengan kategori, deskripsi, dan estimasi waktu.
+- [x] Tambahkan menu Admin `Kategori Tugas` untuk mengelola kategori dan subkategori.
+- [x] Tambahkan menu Admin `Tugas Rutin` untuk tugas berulang per staff, hari, dan jam.
+- [x] Tambahkan kalender tugas Admin bulanan dengan filter per karyawan.
+- [x] Hubungkan occurrence tugas rutin ke daftar tugas dan kalender Staff tanpa duplikasi.
+- [x] Tambahkan regression test dan verifikasi tampilan modul tugas Admin/Staff.
+- [x] Perbaiki error sintaks server yang muncul saat modul tugas ditambahkan.
+- [x] Pastikan type-check, 17 test, dan production build lulus setelah modul tugas Admin/Staff diintegrasikan.
+
+> Catatan implementasi: tugas rutin dimaterialisasi secara idempoten saat rentang kalender/daftar tugas dibaca, sehingga tidak memerlukan timer in-process dan tetap aman dari duplikasi occurrence.

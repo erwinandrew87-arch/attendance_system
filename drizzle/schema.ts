@@ -170,6 +170,8 @@ export const tasks = mysqlTable("tasks", {
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
   isRecurring: int("isRecurring").default(0), // 1 if weekly recurring
   scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
+  recurringTaskId: int("recurringTaskId"),
+  recurrenceDate: varchar("recurrenceDate", { length: 32 }), // YYYY-MM-DD occurrence key
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -201,3 +203,20 @@ export const chatMessages = mysqlTable("chat_messages", {
 
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = typeof chatMessages.$inferInsert;
+
+export const recurringTasks = mysqlTable("recurring_tasks", {
+  id: int("id").primaryKey().autoincrement(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  categoryId: int("categoryId").notNull(),
+  priority: mysqlEnum("priority", ["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang").notNull(),
+  staffId: varchar("staffId", { length: 128 }).notNull(),
+  staffName: varchar("staffName", { length: 255 }).notNull(),
+  dayOfWeek: varchar("dayOfWeek", { length: 32 }).notNull(), // e.g. "Monday", "Tuesday", etc. or "Everyday"
+  timeStr: varchar("timeStr", { length: 16 }).notNull(), // e.g. "16:00"
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type RecurringTask = typeof recurringTasks.$inferSelect;
+export type InsertRecurringTask = typeof recurringTasks.$inferInsert;

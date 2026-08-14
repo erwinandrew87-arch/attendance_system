@@ -79,7 +79,8 @@ const leaveRequests = [
 const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
-  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }] },
+  { label: "Tugas", items: [{ label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }, { label: "Kategori Tugas", icon: WalletCards }, { label: "Kalender Tugas", icon: CalendarDays }, { label: "Laporan Tugas", icon: FileText }] },
+  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Backup Google Drive", icon: CloudUpload }] },
 ];
@@ -156,6 +157,12 @@ export default function AdminPortalMockup() {
   const [taskStatusFilter, setTaskStatusFilter] = useState("Semua status");
   const [taskStaffFilter, setTaskStaffFilter] = useState("Semua karyawan");
   const [taskViewMode, setTaskViewMode] = useState<"grid" | "list">("list");
+  const [taskForm, setTaskForm] = useState({ title: "", description: "", categoryId: "", dueDate: "", dueTime: "17:00", priority: "Sedang", staffId: "", staffName: "" });
+  const [routineForm, setRoutineForm] = useState({ title: "", description: "", categoryId: "", priority: "Sedang", staffId: "", staffName: "", dayOfWeek: "senin", timeStr: "16:00" });
+  const [categoryForm, setCategoryForm] = useState({ categoryName: "", subCategoryName: "" });
+  const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [calendarStaffFilter, setCalendarStaffFilter] = useState("Semua karyawan");
   const [annualLeaveDraft, setAnnualLeaveDraft] = useState<Record<number, string>>({});
   const [taskReviewState, setTaskReviewState] = useState<Record<number, { hasCommunication: boolean; hasCreativity: boolean; isAccurate: boolean; isOnTime: boolean; isDelayed: boolean; notes: string; estimatedDueDate: string }>>({});
   const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
@@ -232,6 +239,15 @@ export default function AdminPortalMockup() {
   const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const categoryQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const recurringQuery = trpc.tasks.listRecurringTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const calendarRange = useMemo(() => {
+    const [year, month] = calendarMonth.split("-").map(Number);
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return { startDate: `${calendarMonth}-01`, endDate: `${calendarMonth}-${String(lastDay).padStart(2, "0")}` };
+  }, [calendarMonth]);
+  const calendarQueryInput = useMemo(() => ({ ...calendarRange, staffId: calendarStaffFilter === "Semua karyawan" ? undefined : calendarStaffFilter }), [calendarRange, calendarStaffFilter]);
+  const calendarTasksQuery = trpc.tasks.calendarTasks.useQuery(calendarQueryInput, { enabled: isLiveAdmin, retry: false });
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
   const [invSearchQuery, setInvSearchQuery] = useState("");
@@ -331,6 +347,30 @@ export default function AdminPortalMockup() {
     onSuccess: async () => { await tasksQuery.refetch(); setToast("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToast(""), 3000); },
     onError: (err) => { setToast("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToast(""), 4000); },
   });
+  const createTaskMutation = trpc.tasks.adminAssignTask.useMutation({
+    onSuccess: async () => { await tasksQuery.refetch(); await calendarTasksQuery.refetch(); setTaskForm({ title: "", description: "", categoryId: "", dueDate: "", dueTime: "17:00", priority: "Sedang", staffId: "", staffName: "" }); setToast("Tugas berhasil ditambahkan ke daftar karyawan."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menambah tugas: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const createRoutineMutation = trpc.tasks.createRecurringTask.useMutation({
+    onSuccess: async () => { await recurringQuery.refetch(); await calendarTasksQuery.refetch(); setRoutineForm({ title: "", description: "", categoryId: "", priority: "Sedang", staffId: "", staffName: "", dayOfWeek: "senin", timeStr: "16:00" }); setToast("Tugas rutin berhasil disimpan dan akan dibuat otomatis pada kalender staff."); window.setTimeout(() => setToast(""), 4000); },
+    onError: (err) => { setToast("Gagal menambah tugas rutin: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const addCategoryMutation = trpc.tasks.addCategory.useMutation({
+    onSuccess: async () => { await categoryQuery.refetch(); setCategoryForm({ categoryName: "", subCategoryName: "" }); setToast("Kategori dan subkategori berhasil ditambahkan."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menambah kategori: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const updateCategoryMutation = trpc.tasks.updateCategory.useMutation({
+    onSuccess: async () => { await categoryQuery.refetch(); setEditingCategoryId(null); setCategoryForm({ categoryName: "", subCategoryName: "" }); setToast("Kategori berhasil diperbarui."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal memperbarui kategori: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const deleteCategoryMutation = trpc.tasks.deleteCategory.useMutation({
+    onSuccess: async () => { await categoryQuery.refetch(); setToast("Kategori berhasil dihapus."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menghapus kategori: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const deleteRoutineMutation = trpc.tasks.deleteRecurringTask.useMutation({
+    onSuccess: async () => { await recurringQuery.refetch(); setToast("Tugas rutin berhasil dihapus."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menghapus tugas rutin: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
   const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
     name: staff.name,
     role: "Staff",
@@ -348,6 +388,7 @@ export default function AdminPortalMockup() {
   const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
   const liveTasks = tasksQuery.data ?? [];
   const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasks.map((task) => task.staffName))), [liveTasks]);
+  const assignableStaffOptions = useMemo(() => (staffProfilesQuery.data ?? []).filter((staff: any) => staff.status === "Aktif").map((staff: any) => ({ id: String(staff.userId), name: staff.personName })), [staffProfilesQuery.data]);
   const filteredTasks = useMemo(() => liveTasks.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasks, taskStatusFilter, taskStaffFilter]);
   const averageKpi = useMemo(() => {
     const scores = liveTasks.map((task) => Number.parseFloat(String(task.kpiScore ?? "").split("/")[0])).filter((score) => Number.isFinite(score));
@@ -398,6 +439,17 @@ export default function AdminPortalMockup() {
   const displayTrend = isLiveAdmin ? [{ label: "Periode", value: liveAverage, present: `${liveStaff.reduce((sum, staff) => sum + staff.presentDays, 0)} hari hadir` }] : attendanceTrend;
   const attendanceRowsForView = isLiveAdmin ? liveStaff.map((staff) => ({ date: analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period, staff: staff.name, id: "Person ID terpetakan", in: `${staff.presentDays} hari hadir`, out: `${staff.presentDays + staff.incomplete} hari terukur`, status: staff.attendanceRate >= 85 ? "Hadir" : "Perlu perhatian" })) : attendanceRows;
   const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
+  const calendarCells = useMemo(() => {
+    const [year, month] = calendarMonth.split("-").map(Number);
+    const firstDay = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const byDate = new Map<string, any[]>();
+    for (const task of calendarTasksQuery.data ?? []) {
+      const key = task.dueDate.slice(0, 10);
+      byDate.set(key, [...(byDate.get(key) ?? []), task]);
+    }
+    return { year, month, lastDay, leading: (firstDay + 6) % 7, byDate };
+  }, [calendarMonth, calendarTasksQuery.data]);
 
   const handleLogout = async () => {
     try {
@@ -775,6 +827,56 @@ export default function AdminPortalMockup() {
                   </table>
                 </CardContent>
               </Card>
+            </section>
+          )}
+
+          {activeNav === "Tambah Tugas" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Tambah Tugas untuk Karyawan</CardTitle><p className="mt-1 text-xs text-slate-500">Atasan dapat mengirim tugas satu kali dengan kategori, deadline, prioritas, dan estimasi waktu yang jelas.</p></CardHeader>
+                <CardContent className="p-5"><form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!taskForm.title || !taskForm.categoryId || !taskForm.staffId || !taskForm.dueDate) { setToast("Lengkapi nama tugas, kategori, karyawan, dan tanggal estimasi."); window.setTimeout(() => setToast(""), 3500); return; } createTaskMutation.mutate({ title: taskForm.title, description: taskForm.description || undefined, categoryId: Number(taskForm.categoryId), dueDate: `${taskForm.dueDate} ${taskForm.dueTime}`, priority: taskForm.priority as any, staffId: taskForm.staffId, staffName: taskForm.staffName }); }}>
+                  <label className="md:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-700">Nama tugas</span><input required value={taskForm.title} onChange={(event) => setTaskForm((current) => ({ ...current, title: event.target.value }))} placeholder="Contoh: Doa setia dan persiapan ibadah" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label className="md:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-700">Deskripsi pekerjaan</span><textarea value={taskForm.description} onChange={(event) => setTaskForm((current) => ({ ...current, description: event.target.value }))} placeholder="Jelaskan hasil yang diharapkan dan konteks tugas." className="min-h-24 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Karyawan tujuan</span><select required value={taskForm.staffId} onChange={(event) => { const selected = assignableStaffOptions.find((staff) => staff.id === event.target.value); setTaskForm((current) => ({ ...current, staffId: event.target.value, staffName: selected?.name ?? "" })); }} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option value="">Pilih karyawan</option>{assignableStaffOptions.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Kategori & subkategori</span><select required value={taskForm.categoryId} onChange={(event) => setTaskForm((current) => ({ ...current, categoryId: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option value="">Pilih kategori</option>{(categoryQuery.data ?? []).map((category: any) => <option key={category.id} value={category.id}>{category.categoryName} · {category.subCategoryName}</option>)}</select></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Estimasi tanggal selesai</span><input required type="date" value={taskForm.dueDate} onChange={(event) => setTaskForm((current) => ({ ...current, dueDate: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Estimasi waktu</span><input type="time" value={taskForm.dueTime} onChange={(event) => setTaskForm((current) => ({ ...current, dueTime: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Prioritas</span><select value={taskForm.priority} onChange={(event) => setTaskForm((current) => ({ ...current, priority: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option>Rendah</option><option>Sedang</option><option>Tinggi</option><option>Darurat</option></select></label>
+                  <div className="flex items-end justify-end md:col-span-2"><Button type="submit" disabled={createTaskMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{createTaskMutation.isPending ? "Menyimpan..." : "Simpan & Tugaskan"}</Button></div>
+                </form></CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Tugas Rutin" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Tambah Tugas Rutin</CardTitle><p className="mt-1 text-xs text-slate-500">Tugas rutin dibuat idempoten berdasarkan tanggal occurrence, sehingga tidak dibuat dua kali pada kalender staff.</p></CardHeader>
+                <CardContent className="p-5"><form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!routineForm.title || !routineForm.categoryId || !routineForm.staffId) { setToast("Lengkapi nama tugas, kategori, dan karyawan tujuan."); window.setTimeout(() => setToast(""), 3500); return; } createRoutineMutation.mutate({ ...routineForm, description: routineForm.description || undefined, categoryId: Number(routineForm.categoryId), priority: routineForm.priority as any }); }}>
+                  <label className="md:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-700">Nama tugas rutin</span><input required value={routineForm.title} onChange={(event) => setRoutineForm((current) => ({ ...current, title: event.target.value }))} placeholder="Contoh: Doa setia" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label className="md:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-700">Deskripsi</span><textarea value={routineForm.description} onChange={(event) => setRoutineForm((current) => ({ ...current, description: event.target.value }))} placeholder="Catatan pelaksanaan tugas rutin." className="min-h-20 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Karyawan tujuan</span><select required value={routineForm.staffId} onChange={(event) => { const selected = assignableStaffOptions.find((staff) => staff.id === event.target.value); setRoutineForm((current) => ({ ...current, staffId: event.target.value, staffName: selected?.name ?? "" })); }} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option value="">Pilih karyawan</option>{assignableStaffOptions.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Kategori & subkategori</span><select required value={routineForm.categoryId} onChange={(event) => setRoutineForm((current) => ({ ...current, categoryId: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option value="">Pilih kategori</option>{(categoryQuery.data ?? []).map((category: any) => <option key={category.id} value={category.id}>{category.categoryName} · {category.subCategoryName}</option>)}</select></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Pengulangan</span><select value={routineForm.dayOfWeek} onChange={(event) => setRoutineForm((current) => ({ ...current, dayOfWeek: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option value="senin">Setiap Senin</option><option value="selasa">Setiap Selasa</option><option value="rabu">Setiap Rabu</option><option value="kamis">Setiap Kamis</option><option value="jumat">Setiap Jumat</option><option value="sabtu">Setiap Sabtu</option><option value="minggu">Setiap Minggu</option><option value="daily">Setiap hari</option></select></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Jam pelaksanaan</span><input required type="time" value={routineForm.timeStr} onChange={(event) => setRoutineForm((current) => ({ ...current, timeStr: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" /></label>
+                  <label><span className="mb-1.5 block text-xs font-semibold text-slate-700">Prioritas</span><select value={routineForm.priority} onChange={(event) => setRoutineForm((current) => ({ ...current, priority: event.target.value }))} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option>Rendah</option><option>Sedang</option><option>Tinggi</option><option>Darurat</option></select></label>
+                  <div className="flex items-end justify-end md:col-span-2"><Button type="submit" disabled={createRoutineMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{createRoutineMutation.isPending ? "Menyimpan..." : "Simpan Tugas Rutin"}</Button></div>
+                </form></CardContent>
+              </Card>
+              <Card className="border-amber-100/90 bg-white/90"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Daftar tugas rutin aktif</CardTitle></CardHeader><CardContent className="p-5"><div className="space-y-3">{(recurringQuery.data ?? []).length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">Belum ada tugas rutin.</p> : (recurringQuery.data ?? []).map((routine: any) => <div key={routine.id} className="flex flex-col gap-3 rounded-xl border border-amber-100 bg-[#fffdf8] p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-slate-900">{routine.title}</p><p className="mt-1 text-xs text-slate-500">{routine.staffName} · {routine.dayOfWeek} · {routine.timeStr} · {routine.priority}</p><p className="mt-1 text-xs text-slate-400">{routine.description || "Tanpa deskripsi"}</p></div><Button type="button" size="sm" variant="outline" onClick={() => deleteRoutineMutation.mutate({ id: routine.id })} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></div>)}</div></CardContent></Card>
+            </section>
+          )}
+
+          {activeNav === "Kategori Tugas" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Kategori & Subkategori Tugas</CardTitle><p className="mt-1 text-xs text-slate-500">Buat kategori utama, lalu ketik subkategori yang berada di bawah kategori tersebut.</p></CardHeader><CardContent className="p-5"><form className="grid gap-3 md:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => { event.preventDefault(); if (editingCategoryId) updateCategoryMutation.mutate({ id: editingCategoryId, ...categoryForm }); else addCategoryMutation.mutate(categoryForm); }}><input required value={categoryForm.categoryName} onChange={(event) => setCategoryForm((current) => ({ ...current, categoryName: event.target.value }))} placeholder="Nama kategori, contoh: Operasional" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" /><input required value={categoryForm.subCategoryName} onChange={(event) => setCategoryForm((current) => ({ ...current, subCategoryName: event.target.value }))} placeholder="Nama subkategori" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" /><div className="flex gap-2"><Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">{editingCategoryId ? "Simpan" : "Tambah"}</Button>{editingCategoryId && <Button type="button" variant="outline" onClick={() => { setEditingCategoryId(null); setCategoryForm({ categoryName: "", subCategoryName: "" }); }}>Batal</Button>}</div></form></CardContent></Card>
+              <Card className="border-amber-100/90 bg-white/90"><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Kategori</th><th className="px-5 py-4 font-medium">Subkategori</th><th className="px-5 py-4 text-right font-medium">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{(categoryQuery.data ?? []).map((category: any) => <tr key={category.id}><td className="px-5 py-4 font-medium text-slate-800">{category.categoryName}</td><td className="px-5 py-4 text-slate-600">{category.subCategoryName}</td><td className="px-5 py-4"><div className="flex justify-end gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setEditingCategoryId(category.id); setCategoryForm({ categoryName: category.categoryName, subCategoryName: category.subCategoryName }); }} className="border-amber-200 text-amber-800">Edit</Button><Button type="button" size="sm" variant="outline" onClick={() => deleteCategoryMutation.mutate({ id: category.id })} className="border-rose-200 text-rose-700">Hapus</Button></div></td></tr>)}</tbody></table></CardContent></Card>
+            </section>
+          )}
+
+          {activeNav === "Kalender Tugas" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Kalender Tugas Seluruh Karyawan</CardTitle><p className="mt-1 text-xs text-slate-500">Semua tugas satu kali dan occurrence tugas rutin tampil per bulan. Gunakan filter untuk meninjau satu karyawan.</p></div><div className="flex flex-wrap gap-2"><input type="month" value={calendarMonth} onChange={(event) => setCalendarMonth(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" /><select value={calendarStaffFilter} onChange={(event) => setCalendarStaffFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"><option>Semua karyawan</option>{assignableStaffOptions.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></div></CardHeader><CardContent className="p-4"><div className="mb-3 grid grid-cols-7 gap-2 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div><div className="grid grid-cols-7 gap-2">{Array.from({ length: calendarCells.leading }).map((_, index) => <div key={`empty-${index}`} className="min-h-24 rounded-xl bg-slate-50/50" />)}{Array.from({ length: calendarCells.lastDay }).map((_, index) => { const day = index + 1; const dateKey = `${calendarMonth}-${String(day).padStart(2, "0")}`; const dayTasks = calendarCells.byDate.get(dateKey) ?? []; return <div key={dateKey} className="min-h-24 rounded-xl border border-slate-100 bg-white p-2"><p className="text-xs font-semibold text-slate-500">{day}</p><div className="mt-1 space-y-1">{dayTasks.slice(0, 3).map((task: any) => <div key={task.id} className="rounded-lg bg-amber-50 px-2 py-1 text-[10px] leading-4 text-amber-900" title={`${task.staffName} · ${task.title}`}><p className="truncate font-semibold">{task.title}</p><p className="truncate text-amber-700">{task.staffName}</p></div>)}{dayTasks.length > 3 && <p className="text-[10px] text-slate-400">+{dayTasks.length - 3} tugas lain</p>}</div></div>; })}</div></CardContent></Card>
             </section>
           )}
 

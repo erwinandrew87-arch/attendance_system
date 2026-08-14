@@ -196,6 +196,7 @@ function StaffPortalDashboard() {
   const [leaveError, setLeaveError] = useState("");
   const [periodStart, setPeriodStart] = useState("2026-08-01");
   const [periodEnd, setPeriodEnd] = useState("2026-08-31");
+  const [taskCalendarMonth, setTaskCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const utils = trpc.useUtils();
   const attendanceQuery = trpc.attendance.getMyAttendance.useQuery(
     { startDate: periodStart, endDate: periodEnd },
@@ -203,6 +204,12 @@ function StaffPortalDashboard() {
   );
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
+  const staffTaskRange = useMemo(() => {
+    const [year, month] = taskCalendarMonth.split("-").map(Number);
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return { startDate: `${taskCalendarMonth}-01`, endDate: `${taskCalendarMonth}-${String(lastDay).padStart(2, "0")}` };
+  }, [taskCalendarMonth]);
+  const staffTasksQuery = trpc.tasks.listTasks.useQuery(staffTaskRange, { enabled: isLive, retry: false });
 
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [activityDate, setActivityDate] = useState("2026-08-15");
@@ -289,6 +296,19 @@ function StaffPortalDashboard() {
   const leaveDayCount = Math.max(1, Math.floor((Date.parse(leaveEnd) - Date.parse(leaveStart)) / 86400000) + 1);
   const liveProfileMapped = attendanceQuery.data?.profileMapped === true;
   const liveDatasetAvailable = attendanceQuery.data?.datasetAvailable === true;
+  const demoStaffTasks = [{ id: "demo-task-1", title: "Penyusunan Laporan Bulanan PIC", description: "Kompilasi laporan kegiatan bulan berjalan.", dueDate: "2026-08-25 17:00", priority: "Sedang", status: "Dalam Proses", staffName: displayName, isRecurring: 0 }];
+  const staffTasks = isLive ? (staffTasksQuery.data ?? []) : demoStaffTasks;
+  const staffCalendarCells = useMemo(() => {
+    const [year, month] = taskCalendarMonth.split("-").map(Number);
+    const firstDay = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const byDate = new Map<string, any[]>();
+    for (const task of staffTasks) {
+      const key = task.dueDate.slice(0, 10);
+      byDate.set(key, [...(byDate.get(key) ?? []), task]);
+    }
+    return { lastDay, leading: (firstDay + 6) % 7, byDate };
+  }, [staffTasks, taskCalendarMonth]);
 
   const toggleGroup = (groupName: string) => {
     setOpenGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
@@ -300,7 +320,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Daftar Tugas", "Chat"]
+      items: ["Tambah Tugas", "Daftar Tugas", "Kalender Tugas", "Chat"]
     },
     {
       group: "Absensi",
@@ -435,20 +455,31 @@ function StaffPortalDashboard() {
           {activeNav === "Daftar Tugas" && (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle><Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button></CardHeader>
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle><p className="mt-1 text-xs text-slate-500">Tugas yang diberikan Admin, termasuk tugas rutin yang sudah dibuat untuk periode ini.</p></div><Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button></CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
-                    <div className="flex items-start justify-between">
-                      <div><div className="flex items-center gap-2"><h3 className="font-semibold text-slate-900">Penyusunan Laporan Bulanan PIC</h3><Badge className="border-amber-200 bg-amber-50 text-amber-800">Normal</Badge></div><p className="mt-1 text-xs text-slate-500">Kategori: Administrasi · Deadline: 25 Agu 2026</p></div>
-                      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">Dalam Proses</Badge>
+                  {staffTasks.length === 0 ? <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/40 p-8 text-center text-sm text-slate-500">Belum ada tugas pada bulan yang dipilih.</div> : staffTasks.map((task: any) => (
+                    <div key={task.id} className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-slate-900">{task.title}</h3><Badge className="border-amber-200 bg-amber-50 text-amber-800">{task.priority}</Badge>{task.isRecurring ? <Badge className="border-violet-200 bg-violet-50 text-violet-700">Rutin</Badge> : null}</div><p className="mt-1 text-xs text-slate-500">Deadline: {task.dueDate.replace(" ", " · ")}</p>{task.description ? <p className="mt-2 text-sm text-slate-600">{task.description}</p> : null}</div>
+                        <Badge className={task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-blue-200 bg-blue-50 text-blue-700"}>{task.status}</Badge>
+                      </div>
+                      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setActivityModalOpen(true)}>+ Tambah Aktivitas</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => alert("Submit Done dikirim ke Atasan untuk review.")}>Submit Done</Button>
+                        <Button type="button" variant="ghost" size="sm" className="text-rose-600 hover:bg-rose-50" onClick={() => alert("Permintaan hapus dikirim ke Admin.")}>Request Hapus</Button>
+                      </div>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setActivityModalOpen(true)}>+ Tambah Aktivitas</Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => alert("Submit Done dikirim ke Atasan untuk review.")}>Submit Done</Button>
-                      <Button type="button" variant="ghost" size="sm" className="text-rose-600 hover:bg-rose-50" onClick={() => alert("Permintaan hapus dikirim ke Admin.")}>Request Hapus</Button>
-                    </div>
-                  </div>
+                  ))}
                 </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {activeNav === "Kalender Tugas" && (
+            <div className="space-y-6">
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base text-slate-900">Kalender Tugas Saya</CardTitle><p className="mt-1 text-xs text-slate-500">Tugas rutin akan dibuat otomatis pada hari dan jam yang ditentukan Admin.</p></div><Input type="month" value={taskCalendarMonth} onChange={(event) => setTaskCalendarMonth(event.target.value)} className="h-10 w-full border-slate-200 sm:w-44" /></CardHeader>
+                <CardContent className="p-4"><div className="mb-3 grid grid-cols-7 gap-2 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div><div className="grid grid-cols-7 gap-2">{Array.from({ length: staffCalendarCells.leading }).map((_, index) => <div key={`staff-empty-${index}`} className="min-h-24 rounded-xl bg-slate-50/50" />)}{Array.from({ length: staffCalendarCells.lastDay }).map((_, index) => { const day = index + 1; const dateKey = `${taskCalendarMonth}-${String(day).padStart(2, "0")}`; const dayTasks = staffCalendarCells.byDate.get(dateKey) ?? []; return <div key={dateKey} className="min-h-24 rounded-xl border border-slate-100 bg-white p-2"><p className="text-xs font-semibold text-slate-500">{day}</p><div className="mt-1 space-y-1">{dayTasks.slice(0, 3).map((task: any) => <div key={task.id} className="rounded-lg bg-amber-50 px-2 py-1 text-[10px] leading-4 text-amber-900" title={task.title}><p className="truncate font-semibold">{task.title}</p><p className="truncate text-amber-700">{task.dueDate.slice(11)}</p></div>)}{dayTasks.length > 3 && <p className="text-[10px] text-slate-400">+{dayTasks.length - 3} tugas lain</p>}</div></div>; })}</div></CardContent>
               </Card>
             </div>
           )}

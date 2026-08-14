@@ -61,6 +61,82 @@ describe("attendance router contract", () => {
     expect(tasksRouter.submitTaskProof?._def?.type).toBe("mutation");
   });
 
+  it("exposes the complete Admin task management workspace procedures", () => {
+    const tasksRouter = appRouter._def.record.tasks as Record<string, { _def?: { type?: string } }>;
+    expect(Object.keys(tasksRouter)).toEqual(expect.arrayContaining([
+      "listCategories",
+      "addCategory",
+      "updateCategory",
+      "deleteCategory",
+      "adminAssignTask",
+      "createRecurringTask",
+      "updateRecurringTask",
+      "deleteRecurringTask",
+      "calendarTasks",
+    ]));
+    expect(tasksRouter.createRecurringTask?._def?.type).toBe("mutation");
+    expect(tasksRouter.calendarTasks?._def?.type).toBe("query");
+  });
+
+  it("accepts a recurring task assigned to a selected staff member", async () => {
+    const insertedValues: unknown[] = [];
+    const mockDb = {
+      insert: vi.fn(() => ({
+        values: vi.fn((values: unknown) => {
+          insertedValues.push(values);
+          return Promise.resolve();
+        }),
+      })),
+    };
+    vi.mocked(getDb).mockResolvedValue(mockDb as never);
+
+    const result = await appRouter.createCaller(createAdminContext()).tasks.createRecurringTask({
+      title: "Doa setia",
+      description: "Doa bersama setiap Senin sore",
+      categoryId: 7,
+      priority: "Sedang",
+      staffId: "3840001",
+      staffName: "Florence",
+      dayOfWeek: "senin",
+      timeStr: "16:00",
+    });
+
+    expect(result.success).toBe(true);
+    expect(insertedValues[0]).toMatchObject({ title: "Doa setia", staffId: "3840001", staffName: "Florence", dayOfWeek: "senin", timeStr: "16:00" });
+  });
+
+  it("assigns a one-time task to the selected staff member", async () => {
+    const insertedValues: unknown[] = [];
+    const mockDb = {
+      insert: vi.fn(() => ({
+        values: vi.fn((values: unknown) => {
+          insertedValues.push(values);
+          return Promise.resolve();
+        }),
+      })),
+    };
+    vi.mocked(getDb).mockResolvedValue(mockDb as never);
+
+    const result = await appRouter.createCaller(createAdminContext()).tasks.adminAssignTask({
+      title: "Persiapan ibadah Minggu",
+      description: "Menyiapkan kebutuhan teknis ibadah.",
+      categoryId: 7,
+      dueDate: "2026-08-16 15:00",
+      priority: "Tinggi",
+      staffId: "3840001",
+      staffName: "Florence",
+    });
+
+    expect(result.success).toBe(true);
+    expect(insertedValues[0]).toMatchObject({
+      title: "Persiapan ibadah Minggu",
+      staffId: "3840001",
+      staffName: "Florence",
+      status: "Dalam Proses",
+      isRecurring: 0,
+    });
+  });
+
   it("keeps staff and admin operations behind protected procedures", () => {
     const attendanceRouter = appRouter._def.record.attendance as Record<string, { _def?: { type?: string } }>;
     expect(attendanceRouter.getMyAttendance?._def?.type).toBe("query");

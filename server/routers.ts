@@ -7,7 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, recurringTasks } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -17,6 +17,84 @@ import { uploadSnapshotToDrive, uploadSnapshotToSheet, type BackupSnapshot } fro
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+function toUtcDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function parseDateKey(value: string) {
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+function routineRunsOn(routineDay: string, dayOfWeek: number) {
+  const normalized = routineDay.trim().toLowerCase();
+  if (["everyday", "daily", "setiap hari", "harian"].includes(normalized)) return true;
+  if (/^[0-6]$/.test(normalized)) return Number(normalized) === dayOfWeek;
+  const dayNames: Record<string, number> = {
+    sunday: 0, minggu: 0, monday: 1, senin: 1, tuesday: 2, selasa: 2,
+    wednesday: 3, rabu: 3, thursday: 4, kamis: 4, friday: 5, jumat: 5,
+    saturday: 6, sabtu: 6,
+  };
+  return dayNames[normalized] === dayOfWeek;
+}
+
+async function materializeRecurringTasks(db: any, startDate: string, endDate: string) {
+  const start = parseDateKey(startDate);
+  const end = parseDateKey(endDate);
+  if (!start || !end || start > end) return;
+
+  const routines = await db.select().from(recurringTasks);
+  if (!routines.length) return;
+
+  const existing = await db.select({
+    recurringTaskId: tasks.recurringTaskId,
+    recurrenceDate: tasks.recurrenceDate,
+  }).from(tasks);
+  const existingKeys = new Set(
+    existing
+      .filter((task: any) => task.recurringTaskId && task.recurrenceDate)
+      .map((task: any) => `${task.recurringTaskId}:${task.recurrenceDate}`),
+  );
+
+  const today = toUtcDateKey(new Date());
+  const values: any[] = [];
+  for (const routine of routines) {
+    const firstDate = startDate < today ? (today > endDate ? null : today) : startDate;
+    if (!firstDate) continue;
+    let cursor = parseDateKey(firstDate);
+    while (cursor && toUtcDateKey(cursor) <= endDate) {
+      const occurrenceDate = toUtcDateKey(cursor);
+      if (routineRunsOn(routine.dayOfWeek, cursor.getUTCDay())) {
+        const key = `${routine.id}:${occurrenceDate}`;
+        if (!existingKeys.has(key)) {
+          values.push({
+            title: routine.title,
+            description: routine.description || null,
+            categoryId: routine.categoryId,
+            dueDate: `${occurrenceDate} ${routine.timeStr}`,
+            priority: routine.priority,
+            status: "Dalam Proses",
+            staffId: routine.staffId,
+            staffName: routine.staffName,
+            isRecurring: 1,
+            recurringTaskId: routine.id,
+            recurrenceDate: occurrenceDate,
+          });
+          existingKeys.add(key);
+        }
+      }
+      cursor = addDays(cursor, 1);
+    }
+  }
+  if (values.length) await db.insert(tasks).values(values);
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -1036,6 +1114,16 @@ export const appRouter = router({
       return await db.select().from(taskCategories).orderBy(desc(taskCategories.createdAt));
     }),
 
+    updateCategory: protectedProcedure
+      .input(z.object({ id: z.number().int().positive(), categoryName: z.string().trim().min(1), subCategoryName: z.string().trim().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.update(taskCategories).set({ categoryName: input.categoryName, subCategoryName: input.subCategoryName }).where(eq(taskCategories.id, input.id));
+        return { success: true };
+      }),
+
     addCategory: protectedProcedure
       .input(z.object({ categoryName: z.string().min(1), subCategoryName: z.string().min(1) }))
       .mutation(async ({ input, ctx }) => {
@@ -1062,14 +1150,40 @@ export const appRouter = router({
       }),
 
     // Tasks
-    listTasks: protectedProcedure.query(async ({ ctx }) => {
+    listTasks: protectedProcedure
+      .input(z.object({ startDate: z.string().optional(), endDate: z.string().optional(), staffId: z.string().optional() }).optional())
+      .query(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const startDate = input?.startDate || toUtcDateKey(new Date());
+        const endDate = input?.endDate || startDate;
+        await materializeRecurringTasks(db, startDate, endDate);
+        const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+        const allowedStaffId = ctx.user.role === "admin" ? input?.staffId : String(ctx.user.id);
+        return list.filter((task) => {
+          const taskDate = task.dueDate.slice(0, 10);
+          const inRange = (!input?.startDate || taskDate >= startDate) && (!input?.endDate || taskDate <= endDate);
+          const assigned = !allowedStaffId || task.staffId === allowedStaffId;
+          return inRange && assigned;
+        });
+      }),
+
+    calendarTasks: protectedProcedure
+      .input(z.object({ startDate: z.string(), endDate: z.string(), staffId: z.string().optional() }))
+      .query(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) return [];
+        await materializeRecurringTasks(db, input.startDate, input.endDate);
+        const list = await db.select().from(tasks).orderBy(tasks.dueDate);
+        return list.filter((task) => task.dueDate.slice(0, 10) >= input.startDate && task.dueDate.slice(0, 10) <= input.endDate && (!input.staffId || task.staffId === input.staffId));
+      }),
+
+    listRecurringTasks: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
       const db = await getDb();
       if (!db) return [];
-      const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
-      if (ctx.user.role === 'admin') {
-        return list;
-      }
-      return list.filter(t => t.staffId === String(ctx.user.id));
+      return db.select().from(recurringTasks).orderBy(desc(recurringTasks.createdAt));
     }),
 
     createTask: protectedProcedure
@@ -1114,6 +1228,64 @@ export const appRouter = router({
         if (!db) throw new Error("Database tidak tersedia");
 
         await db.delete(tasks).where(eq(tasks.id, input.id));
+        return { success: true };
+      }),
+
+    createRecurringTask: protectedProcedure
+      .input(z.object({
+        title: z.string().trim().min(1),
+        description: z.string().optional(),
+        categoryId: z.number().int().positive(),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
+        staffId: z.string().min(1),
+        staffName: z.string().min(1),
+        dayOfWeek: z.string().min(1),
+        timeStr: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.insert(recurringTasks).values({
+          title: input.title,
+          description: input.description || null,
+          categoryId: input.categoryId,
+          priority: input.priority,
+          staffId: input.staffId,
+          staffName: input.staffName,
+          dayOfWeek: input.dayOfWeek,
+          timeStr: input.timeStr,
+        });
+        return { success: true };
+      }),
+
+    updateRecurringTask: protectedProcedure
+      .input(z.object({
+        id: z.number().int().positive(),
+        title: z.string().trim().min(1),
+        description: z.string().optional(),
+        categoryId: z.number().int().positive(),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]),
+        staffId: z.string().min(1),
+        staffName: z.string().min(1),
+        dayOfWeek: z.string().min(1),
+        timeStr: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.update(recurringTasks).set({ title: input.title, description: input.description || null, categoryId: input.categoryId, priority: input.priority, staffId: input.staffId, staffName: input.staffName, dayOfWeek: input.dayOfWeek, timeStr: input.timeStr }).where(eq(recurringTasks.id, input.id));
+        return { success: true };
+      }),
+
+    deleteRecurringTask: protectedProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.delete(recurringTasks).where(eq(recurringTasks.id, input.id));
         return { success: true };
       }),
 
