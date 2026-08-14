@@ -17,7 +17,8 @@ describe("attendance router contract", () => {
       "requestLeave",
       "updateLeaveStatus",
       "listStaffProfiles",
-      "upsertStaffProfile",
+      "addStaff",
+      "updateStaffDetails",
       "setAnnualLeaveBalance",
       "getAdminAnalytics",
     ]));

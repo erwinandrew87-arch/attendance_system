@@ -49,6 +49,12 @@ const weeklyBars = [
   { day: "Jum", height: "74%", label: "8j 05m" },
 ];
 
+const picLogoSrc = "/manus-storage/pic-white_b70fd3db.png";
+
+function PicLogo({ dark = false, className = "" }: { dark?: boolean; className?: string }) {
+  return <img src={picLogoSrc} alt="PIC Puri Intergen Church" className={`${dark ? "brightness-0 opacity-80" : ""} object-contain ${className}`} />;
+}
+
 function PreviewRibbon({ active, live = false }: { active: "login" | "portal"; live?: boolean }) {
   return (
     <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-200/80 bg-[#fff9ed]/95 px-4 py-2 text-xs text-slate-600 shadow-sm backdrop-blur-md">
@@ -117,11 +123,12 @@ function LoginMockup() {
             <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-amber-200/20" />
             <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full border border-amber-200/20" />
             <div className="absolute left-1/2 top-1/2 h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-100/10" />
-            <div className="relative z-10 flex items-center gap-3">
-              <SacredMark />
-              <div>
-                <p className="text-xs uppercase tracking-[0.28em] text-amber-200">Sacred Geometry</p>
-                <p className="text-lg font-semibold tracking-wide">Sistem Absensi</p>
+            <div className="relative z-10 flex items-center gap-4">
+              <PicLogo className="h-16 w-40" />
+              <div className="border-l border-amber-200/30 pl-4">
+                <p className="text-xs uppercase tracking-[0.24em] text-amber-200">PORTAL KARYAWAN</p>
+                <p className="mt-1 text-sm font-semibold tracking-wide text-white">Puri Intergen Church</p>
+                <p className="mt-1 text-xs text-slate-300">Fulltimer Attendance System</p>
               </div>
             </div>
             <div className="relative z-10 max-w-md">
@@ -141,11 +148,12 @@ function LoginMockup() {
 
           <section className="flex min-h-[680px] flex-col justify-center p-6 sm:p-10 lg:p-14">
             <div className="mb-10 lg:hidden">
-              <div className="mb-5 flex items-center gap-3">
-                <SacredMark compact />
+              <div className="mb-5 flex flex-col items-start gap-3">
+                <PicLogo dark className="h-12 w-48" />
                 <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-amber-700">Sacred Geometry</p>
-                  <p className="font-semibold text-slate-900">Sistem Absensi</p>
+                  <p className="text-xs uppercase tracking-[0.25em] text-amber-700">PORTAL KARYAWAN</p>
+                  <p className="mt-1 font-semibold text-slate-900">Puri Intergen Church</p>
+                  <p className="mt-1 text-xs text-slate-500">Fulltimer Attendance System</p>
                 </div>
               </div>
               <p className="text-sm leading-6 text-slate-600">Portal pribadi untuk absensi dan pengajuan cuti.</p>
@@ -328,11 +336,12 @@ function StaffPortalDashboard() {
       <PreviewRibbon active="portal" live={isLive} />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[1440px] pt-10">
         <aside className={`fixed inset-y-10 left-0 z-40 w-72 border-r border-amber-100 bg-[#fffdf8]/95 px-5 py-6 shadow-xl backdrop-blur-md transition-transform lg:sticky lg:top-10 lg:flex lg:h-[calc(100vh-2.5rem)] lg:translate-x-0 lg:flex-col lg:shadow-none ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
-          <div className="mb-10 flex items-center gap-3 px-3">
-            <SacredMark compact />
+          <div className="mb-10 flex flex-col items-start gap-3 px-3">
+            <PicLogo dark className="h-10 w-44" />
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-amber-700">Precision Portal</p>
-              <p className="font-semibold text-slate-900">Sistem Absensi</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-amber-700">PORTAL KARYAWAN</p>
+              <p className="font-semibold text-slate-900">Puri Intergen Church</p>
+              <p className="text-xs text-slate-500">Fulltimer Attendance System</p>
             </div>
           </div>
           <div className="mb-7 rounded-2xl bg-[#17233d] p-4 text-white">

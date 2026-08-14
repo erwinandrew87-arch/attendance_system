@@ -2820,21 +2820,29 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Item Permintaan Barang & Upload Admin
-- [ ] Tambahkan tabel database `item_requests` untuk menyimpan pengajuan barang (nama, deskripsi, cabang: Puri / HOB LOT, ruangan, kuantitas, harga, status, pemohon).
-- [ ] Tambahkan prosedur tRPC untuk staf mengajukan barang dan melihat status.
-- [ ] Tambahkan prosedur tRPC untuk admin yang ditunjuk menyetujui atau menolak permintaan barang.
-- [ ] Integrasikan menu "Upload CSV Absensi" di Portal Admin dengan pratinjau format Excel seperti contoh (NAMA di baris 1, TANGGAL & CHECK IN/OUT di baris berikutnya dengan header pink).
-- [ ] Integrasikan menu "Pengajuan Barang" di Portal Staff dan "Persetujuan Barang" di Portal Admin.
-- [ ] Uji fungsionalitas dan pastikan seluruh test Vitest serta type-check lulus.
+- [x] Tambahkan tabel database `item_requests` untuk menyimpan pengajuan barang (nama, deskripsi, cabang: Puri / HOB LOT, ruangan, kuantitas, harga, status, pemohon).
+- [x] Tambahkan prosedur tRPC untuk staf mengajukan barang dan melihat status.
+- [x] Tambahkan prosedur tRPC untuk admin yang ditunjuk menyetujui atau menolak permintaan barang.
+- [x] Integrasikan menu "Upload CSV Absensi" di Portal Admin dengan pratinjau format Excel seperti contoh (NAMA di baris 1, TANGGAL & CHECK IN/OUT di baris berikutnya dengan header pink).
+- [x] Integrasikan menu "Pengajuan Barang" di Portal Staff dan "Persetujuan Barang" di Portal Admin.
+- [x] Uji fungsionalitas dan pastikan seluruh test Vitest serta type-check lulus.
 
 
 ## Perbaikan Alur Routing & Portal Admin/HR
-- [ ] Buat halaman landing utama (Home.tsx) sebagai pilihan masuk (Portal Staff / Portal Admin & HR) atau login langsung.
-- [ ] Jadikan `/admin` sebagai rute Dashboard Admin lengkap dengan navigasi Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa Karyawan, dan Riwayat Laporan.
-- [ ] Hubungkan rute `/staff` dan `/mockup/staff` dengan Portal Staff.
+- [x] Buat halaman landing utama (Home.tsx) sebagai pilihan masuk (Portal Staff / Portal Admin & HR) atau login langsung.
+- [x] Jadikan `/admin` sebagai rute Dashboard Admin lengkap dengan navigasi Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa Karyawan, dan Riwayat Laporan.
+- [x] Hubungkan rute `/staff` dan `/mockup/staff` dengan Portal Staff.
 
 
 ## Revisi Permintaan Pengguna (Admin & Staff)
-- [ ] Tambahkan menu dan tabel Manajemen Karyawan / Hak Akses di Portal Admin (termasuk tombol Tambah Karyawan, Edit, Status Aktif/Terminate, dan Hak Akses khusus seperti "Boleh kelola Permesanan Ruangan").
-- [ ] Perbaiki pilihan cabang pada modul Pengajuan Barang menjadi: Puri, HOB, dan LOT.
-- [ ] Lengkapi tampilan Pengajuan Cuti dan status pengajuannya di Portal Staff secara interaktif.
+- [x] Tambahkan menu dan tabel Manajemen Karyawan / Hak Akses di Portal Admin (termasuk tombol Tambah Karyawan, Edit, Status Aktif/Terminate, dan Hak Akses khusus seperti "Boleh kelola Permesanan Ruangan").
+- [x] Perbaiki pilihan cabang pada modul Pengajuan Barang menjadi: Puri, HOB, dan LOT.
+- [x] Lengkapi tampilan Pengajuan Cuti dan status pengajuannya di Portal Staff secara interaktif.
+
+
+## Branding Puri Intergen Church
+- [x] Upload logo PIC Puri Intergen Church ke storage
+- [x] Perbarui LoginMockup.tsx dengan teks PORTAL KARYAWAN, Puri Intergen Church, dan Fulltimer Attendance System
+- [x] Perbarui StaffPortalMockup.tsx dengan branding baru
+- [x] Uji tampilan branding desktop/mobile
+- [x] Simpan checkpoint dan publikasikan
