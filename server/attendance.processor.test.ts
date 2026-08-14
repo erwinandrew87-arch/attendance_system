@@ -55,4 +55,10 @@ describe("AttendanceProcessor", () => {
   it("rejects a date range with no matching attendance rows", () => {
     expect(() => new AttendanceProcessor(csv, "2026-08-01", "2026-08-02")).toThrow(/Tidak ada data absensi/);
   });
+
+  it("rejects a start date that is later than the end date", () => {
+    expect(() => new AttendanceProcessor(csv, "2026-07-03", "2026-07-01")).toThrow(
+      /Tanggal mulai \(2026-07-03\) tidak boleh lebih besar dari tanggal akhir \(2026-07-01\)/,
+    );
+  });
 });

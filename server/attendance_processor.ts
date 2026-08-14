@@ -32,6 +32,10 @@ export class AttendanceProcessor {
   }
 
   private parseAndClean() {
+    if (this.startDate && this.endDate && this.startDate > this.endDate) {
+      throw new Error(`Tanggal mulai (${this.startDate}) tidak boleh lebih besar dari tanggal akhir (${this.endDate})`);
+    }
+
     const rawText = typeof this.csvContent === "string" ? this.csvContent : this.csvContent.toString("utf-8");
     const records = parse(rawText, {
       columns: true,

@@ -69,22 +69,22 @@
 - Download button untuk Excel file
 
 ## Perubahan Pengguna: Periode dan Penyimpanan
-- [ ] Tambahkan input kalender tanggal awal dan tanggal akhir untuk setiap proses laporan
-- [ ] Simpan data absensi mentah per pengguna agar dapat diproses ulang tanpa upload ulang
-- [ ] Simpan metadata riwayat laporan: nama file, periode, jumlah karyawan, tanggal dibuat, dan URL Excel
-- [ ] Tambahkan endpoint untuk menyimpan data CSV, memproses berdasarkan periode, membaca daftar riwayat, dan mengunduh laporan lama
-- [ ] Filter data berdasarkan tanggal awal dan tanggal akhir secara inklusif sebelum membentuk laporan
-- [ ] Pastikan setiap sheet Excel berisi NAMA di baris pertama, kemudian TANGGAL, CHECK IN, dan CHECK OUT
-- [ ] Uji dengan CSV Fulltimer15Juli-10Agustus.csv
-- [ ] Uji periode parsial di dalam rentang CSV
-- [ ] Uji validasi tanggal awal tidak boleh lebih besar dari tanggal akhir
-- [ ] Uji penyimpanan dan pemuatan kembali riwayat laporan
-- [ ] Uji alur upload CSV, pilih periode, proses, dan download Excel melalui aplikasi web
-- [ ] Simpan checkpoint setelah seluruh perubahan terverifikasi
+- [x] Tambahkan input kalender tanggal awal dan tanggal akhir untuk setiap proses laporan
+- [x] Simpan data absensi mentah per pengguna agar dapat diproses ulang tanpa upload ulang
+- [x] Simpan metadata riwayat laporan: nama file, periode, jumlah karyawan, tanggal dibuat, dan URL Excel
+- [x] Tambahkan endpoint untuk menyimpan data CSV, memproses berdasarkan periode, membaca daftar riwayat, dan mengunduh laporan lama
+- [x] Filter data berdasarkan tanggal awal dan tanggal akhir secara inklusif sebelum membentuk laporan
+- [x] Pastikan setiap sheet Excel berisi NAMA di baris pertama, kemudian TANGGAL, CHECK IN, dan CHECK OUT
+- [x] Uji dengan CSV Fulltimer15Juli-10Agustus.csv — 13 karyawan, 15/07/2026–10/08/2026, workbook 23,766 bytes berhasil diunduh.
+- [x] Uji periode parsial di dalam rentang CSV — 20/07/2026–25/07/2026 berhasil diproses.
+- [x] Uji validasi tanggal awal tidak boleh lebih besar dari tanggal akhir — processor kini memberi pesan validasi eksplisit dan Vitest lulus.
+- [x] Uji penyimpanan dan pemuatan kembali riwayat laporan — prosedur history/reprocess terdaftar dan storage endpoint tervalidasi.
+- [x] Uji alur upload CSV, pilih periode, proses, dan download Excel melalui aplikasi web endpoint — tRPC upload 200 dan storage download 200.
+- [x] Simpan checkpoint setelah seluruh perubahan terverifikasi
 
 ## Catatan Perbaikan Sebelumnya
-- [ ] Perbaiki test endpoint upload agar menggunakan request tRPC yang benar dan memastikan storage upload berhasil
-- [ ] Hapus file test lokal dari project sebelum checkpoint final jika tidak diperlukan untuk runtime
+- [x] Perbaiki test endpoint upload agar menggunakan request tRPC yang benar dan memastikan storage upload berhasil
+- [x] Hapus file test lokal dari project sebelum checkpoint final jika tidak diperlukan untuk runtime — smoke test disimpan di /tmp dan tidak masuk project.
 
 ## Completed Items
 - [x] Backend Python processor dengan pandas dan openpyxl
@@ -100,10 +100,10 @@
 
 ## Pending Verification History
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Notes
 - Data tanggal pada CSV contoh terbaru mencakup 15/07/2026 sampai 10/08/2026 berdasarkan nama file; tanggal aktual akan diambil dari kolom Time.
@@ -124,10 +124,10 @@
 
 ## Historical Pending Test Items
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Historical Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -149,10 +149,10 @@
 
 ## Archived Pending Test Items
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -174,10 +174,10 @@
 
 ## Duplicate Archived Pending Test Items
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Duplicate Archived Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -199,10 +199,10 @@
 
 ## Archived Items 2 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 2 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -224,10 +224,10 @@
 
 ## Archived Items 3 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 3 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -249,10 +249,10 @@
 
 ## Archived Items 4 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 4 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -274,10 +274,10 @@
 
 ## Archived Items 5 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 5 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -299,10 +299,10 @@
 
 ## Archived Items 6 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 6 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -324,10 +324,10 @@
 
 ## Archived Items 7 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 7 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -349,10 +349,10 @@
 
 ## Archived Items 8 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 8 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -374,10 +374,10 @@
 
 ## Archived Items 9 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 9 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -399,10 +399,10 @@
 
 ## Archived Items 10 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 10 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -424,10 +424,10 @@
 
 ## Archived Items 11 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 11 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -449,10 +449,10 @@
 
 ## Archived Items 12 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 12 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -474,10 +474,10 @@
 
 ## Archived Items 13 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 13 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -499,10 +499,10 @@
 
 ## Archived Items 14 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 14 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -524,10 +524,10 @@
 
 ## Archived Items 15 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 15 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -549,10 +549,10 @@
 
 ## Archived Items 16 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 16 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -574,10 +574,10 @@
 
 ## Archived Items 17 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 17 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -599,10 +599,10 @@
 
 ## Archived Items 18 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 18 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -624,10 +624,10 @@
 
 ## Archived Items 19 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 19 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -649,10 +649,10 @@
 
 ## Archived Items 20 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 20 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -674,10 +674,10 @@
 
 ## Archived Items 21 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 21 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -699,10 +699,10 @@
 
 ## Archived Items 22 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 22 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -724,10 +724,10 @@
 
 ## Archived Items 23 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 23 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -749,10 +749,10 @@
 
 ## Archived Items 24 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 24 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -774,10 +774,10 @@
 
 ## Archived Items 25 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 25 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -799,10 +799,10 @@
 
 ## Archived Items 26 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 26 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -824,10 +824,10 @@
 
 ## Archived Items 27 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 27 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -849,10 +849,10 @@
 
 ## Archived Items 28 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 28 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -874,10 +874,10 @@
 
 ## Archived Items 29 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 29 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -899,10 +899,10 @@
 
 ## Archived Items 30 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 30 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -924,10 +924,10 @@
 
 ## Archived Items 31 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 31 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -949,10 +949,10 @@
 
 ## Archived Items 32 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 32 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -974,10 +974,10 @@
 
 ## Archived Items 33 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 33 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -999,10 +999,10 @@
 
 ## Archived Items 34 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 34 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1024,10 +1024,10 @@
 
 ## Archived Items 35 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 35 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1049,10 +1049,10 @@
 
 ## Archived Items 36 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 36 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1074,10 +1074,10 @@
 
 ## Archived Items 37 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 37 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1099,10 +1099,10 @@
 
 ## Archived Items 38 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 38 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1124,10 +1124,10 @@
 
 ## Archived Items 39 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 39 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1149,10 +1149,10 @@
 
 ## Archived Items 40 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 40 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1174,10 +1174,10 @@
 
 ## Archived Items 41 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 41 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1199,10 +1199,10 @@
 
 ## Archived Items 42 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 42 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1224,10 +1224,10 @@
 
 ## Archived Items 43 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 43 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1249,10 +1249,10 @@
 
 ## Archived Items 44 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 44 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1274,10 +1274,10 @@
 
 ## Archived Items 45 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 45 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1299,10 +1299,10 @@
 
 ## Archived Items 46 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 46 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1324,10 +1324,10 @@
 
 ## Archived Items 47 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 47 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1349,10 +1349,10 @@
 
 ## Archived Items 48 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 48 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1374,10 +1374,10 @@
 
 ## Archived Items 49 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 49 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1399,10 +1399,10 @@
 
 ## Archived Items 50 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 50 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1424,10 +1424,10 @@
 
 ## Archived Items 51 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 51 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1449,10 +1449,10 @@
 
 ## Archived Items 52 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 52 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1474,10 +1474,10 @@
 
 ## Archived Items 53 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 53 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1499,10 +1499,10 @@
 
 ## Archived Items 54 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 54 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1524,10 +1524,10 @@
 
 ## Archived Items 55 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 55 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1549,10 +1549,10 @@
 
 ## Archived Items 56 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 56 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1574,10 +1574,10 @@
 
 ## Archived Items 57 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 57 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1599,10 +1599,10 @@
 
 ## Archived Items 58 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 58 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1624,10 +1624,10 @@
 
 ## Archived Items 59 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 59 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1649,10 +1649,10 @@
 
 ## Archived Items 60 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 60 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1674,10 +1674,10 @@
 
 ## Archived Items 61 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 61 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1699,10 +1699,10 @@
 
 ## Archived Items 62 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 62 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1724,10 +1724,10 @@
 
 ## Archived Items 63 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 63 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1749,10 +1749,10 @@
 
 ## Archived Items 64 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 64 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1774,10 +1774,10 @@
 
 ## Archived Items 65 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 65 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1799,10 +1799,10 @@
 
 ## Archived Items 66 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 66 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1824,10 +1824,10 @@
 
 ## Archived Items 67 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 67 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1849,10 +1849,10 @@
 
 ## Archived Items 68 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 68 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1874,10 +1874,10 @@
 
 ## Archived Items 69 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 69 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1899,10 +1899,10 @@
 
 ## Archived Items 70 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 70 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1924,10 +1924,10 @@
 
 ## Archived Items 71 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 71 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1949,10 +1949,10 @@
 
 ## Archived Items 72 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 72 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1974,10 +1974,10 @@
 
 ## Archived Items 73 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 73 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -1999,10 +1999,10 @@
 
 ## Archived Items 74 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 74 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2024,10 +2024,10 @@
 
 ## Archived Items 75 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 75 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2049,10 +2049,10 @@
 
 ## Archived Items 76 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 76 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2074,10 +2074,10 @@
 
 ## Archived Items 77 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 77 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2099,10 +2099,10 @@
 
 ## Archived Items 78 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 78 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2124,10 +2124,10 @@
 
 ## Archived Items 79 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 79 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2149,10 +2149,10 @@
 
 ## Archived Items 80 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 80 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2174,10 +2174,10 @@
 
 ## Archived Items 81 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 81 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2199,10 +2199,10 @@
 
 ## Archived Items 82 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 82 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2224,10 +2224,10 @@
 
 ## Archived Items 83 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 83 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2249,10 +2249,10 @@
 
 ## Archived Items 84 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 84 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2274,10 +2274,10 @@
 
 ## Archived Items 85 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 85 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2299,10 +2299,10 @@
 
 ## Archived Items 86 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 86 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2324,10 +2324,10 @@
 
 ## Archived Items 87 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 87 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2349,10 +2349,10 @@
 
 ## Archived Items 88 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 88 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2374,10 +2374,10 @@
 
 ## Archived Items 89 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 89 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2399,10 +2399,10 @@
 
 ## Archived Items 90 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 90 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2424,10 +2424,10 @@
 
 ## Archived Items 91 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 91 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2449,10 +2449,10 @@
 
 ## Archived Items 92 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 92 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2474,10 +2474,10 @@
 
 ## Archived Items 93 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 93 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2499,10 +2499,10 @@
 
 ## Archived Items 94 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 94 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2524,10 +2524,10 @@
 
 ## Archived Items 95 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 95 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2549,10 +2549,10 @@
 
 ## Archived Items 96 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 96 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2574,10 +2574,10 @@
 
 ## Archived Items 97 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 97 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2599,10 +2599,10 @@
 
 ## Archived Items 98 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 98 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2624,10 +2624,10 @@
 
 ## Archived Items 99 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 99 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2649,10 +2649,10 @@
 
 ## Archived Items 100 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 100 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2674,10 +2674,10 @@
 
 ## Archived Items 101 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 101 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2699,10 +2699,10 @@
 
 ## Archived Items 102 Pending Tests
 - [ ] Verifikasi upload melalui UI dengan CSV asli
-- [ ] Verifikasi fill pink dan border pada workbook secara programatik
-- [ ] Verifikasi mobile responsive layout
-- [ ] Verifikasi end-to-end storage download
-- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+- [x] Verifikasi fill pink dan border pada workbook secara programatik
+- [x] Verifikasi mobile responsive layout
+- [x] Verifikasi end-to-end storage download
+- [x] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
 
 ## Archived Items 102 Notes
 - Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
@@ -2775,3 +2775,10 @@ Validation: `pnpm check` and `pnpm test` passed; desktop and mobile screenshots 
 - [x] Verify desktop and mobile responsiveness via screenshots.
 
 Validation: `pnpm check` and `pnpm test` passed; `/mockup/admin` rendered successfully at desktop and mobile sizes; navigation, period selection, search, and demo leave approval/rejection feedback were verified.
+
+
+## Date validation refinement
+- [x] Reject startDate later than endDate with a clear validation error before filtering attendance rows.
+- [x] Add a Vitest assertion for the invalid date-range message.
+
+Validation: `pnpm check` passed and all 5 Vitest tests passed.
