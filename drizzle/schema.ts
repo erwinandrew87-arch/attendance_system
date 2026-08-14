@@ -53,3 +53,34 @@ export const attendanceReports = mysqlTable("attendance_reports", {
 
 export type AttendanceReport = typeof attendanceReports.$inferSelect;
 export type InsertAttendanceReport = typeof attendanceReports.$inferInsert;
+
+export const staffProfiles = mysqlTable("staff_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  /** Stable employee identity from the attendance device CSV. */
+  personId: varchar("personId", { length: 128 }),
+  personName: varchar("personName", { length: 255 }).notNull(),
+  accessCode: varchar("accessCode", { length: 64 }).notNull().unique(),
+  annualLeaveBalance: int("annualLeaveBalance").default(12).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type StaffProfile = typeof staffProfiles.$inferSelect;
+export type InsertStaffProfile = typeof staffProfiles.$inferInsert;
+
+export const leaveRequests = mysqlTable("leave_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  personName: varchar("personName", { length: 255 }).notNull(),
+  startDate: varchar("startDate", { length: 32 }).notNull(),
+  endDate: varchar("endDate", { length: 32 }).notNull(),
+  reason: text("reason").notNull(),
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+  adminNote: text("adminNote"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type LeaveRequest = typeof leaveRequests.$inferSelect;
+export type InsertLeaveRequest = typeof leaveRequests.$inferInsert;

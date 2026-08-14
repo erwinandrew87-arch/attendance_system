@@ -15,6 +15,20 @@
       "when": 1786682279571,
       "tag": "0001_good_starjammers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1786694134962,
+      "tag": "0002_absent_wilson_fisk",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1786694940003,
+      "tag": "0003_harsh_nick_fury",
+      "breakpoints": true
     }
   ]
 }

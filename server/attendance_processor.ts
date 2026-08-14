@@ -14,6 +14,7 @@ export class AttendanceProcessor {
   private endDate?: string;
   private records: Array<{
     name: string;
+    personId: string;
     date: string;
     time: string;
     fullTime: Date;
@@ -59,6 +60,7 @@ export class AttendanceProcessor {
     const sample = cleanedRecords[0];
     const keys = Object.keys(sample);
     const nameKey = keys.find((key) => /name|nama/i.test(key));
+    const personIdKey = keys.find((key) => /person\s*id|employee\s*id/i.test(key));
     const timeKey = keys.find((key) => /time|waktu|tanggal/i.test(key));
     const statusKey = keys.find((key) => /status/i.test(key));
 
@@ -72,6 +74,7 @@ export class AttendanceProcessor {
 
     for (const row of cleanedRecords) {
       const name = row[nameKey]?.trim() ?? "";
+      const personId = personIdKey ? (row[personIdKey]?.trim() ?? "") : "";
       const rawTime = row[timeKey]?.trim() ?? "";
       const status = statusKey ? (row[statusKey]?.trim().toLowerCase() ?? "") : "";
       if (!name || !rawTime) continue;
@@ -87,7 +90,7 @@ export class AttendanceProcessor {
 
       if (dateStr < minD) minD = dateStr;
       if (dateStr > maxD) maxD = dateStr;
-      parsed.push({ name, date: dateStr, time: timeStr, fullTime: dt, status });
+      parsed.push({ name, personId, date: dateStr, time: timeStr, fullTime: dt, status });
     }
 
     if (!parsed.length) throw new Error("Tidak ada data absensi valid yang dapat diproses");
@@ -121,6 +124,45 @@ export class AttendanceProcessor {
       total_days: this.dateRange.length,
       employees_list: this.employees,
     };
+  }
+
+  public get_person_attendance(personId: string) {
+    const names = Array.from(new Set(this.records.filter((record) => record.personId === personId).map((record) => record.name)));
+    const map = this.get_employees_map();
+    return {
+      personName: names.length === 1 ? names[0] : "",
+      attendance: names.flatMap((name) => map[name] ?? []),
+    };
+  }
+
+  public get_employees_map() {
+    const result: Record<string, Array<{ date: string; check_in: string; check_out: string }>> = {};
+    for (const employee of this.employees) {
+      const employeeRecords = this.records.filter((record) => record.name === employee);
+      const days = [];
+      for (const dateStr of this.dateRange) {
+        const dayRows = employeeRecords
+          .filter((record) => record.date === dateStr)
+          .sort((a, b) => a.fullTime.getTime() - b.fullTime.getTime());
+        let check_in = "-";
+        let check_out = "-";
+
+        if (dayRows.length) {
+          const checkinRows = dayRows.filter((row) => /check[- ]?in|\bin\b/i.test(row.status));
+          const checkoutRows = dayRows.filter((row) => /check[- ]?out|\bout\b/i.test(row.status));
+          check_in = (checkinRows[0] ?? dayRows[0]).time;
+          check_out = (checkoutRows.at(-1) ?? (dayRows.length > 1 ? dayRows.at(-1) : undefined))?.time ?? "-";
+          if (check_in === check_out) check_out = "-";
+        }
+        days.push({
+          date: this.formatDateID(dateStr),
+          check_in,
+          check_out,
+        });
+      }
+      result[employee] = days;
+    }
+    return result;
   }
 
   private formatDateID(dateStr: string) {

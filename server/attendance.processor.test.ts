@@ -61,4 +61,16 @@ describe("AttendanceProcessor", () => {
       /Tanggal mulai \(2026-07-03\) tidak boleh lebih besar dari tanggal akhir \(2026-07-01\)/,
     );
   });
+
+  it("returns attendance for an exact Person ID only", () => {
+    const processor = new AttendanceProcessor(csv, "2026-07-01", "2026-07-03");
+    const alice = processor.get_person_attendance("1");
+    const unknown = processor.get_person_attendance("999");
+
+    expect(alice.personName).toBe("Alice");
+    expect(alice.attendance).toHaveLength(3);
+    expect(alice.attendance[0]).toMatchObject({ date: "01/07/2026", check_in: "08:30", check_out: "17:30" });
+    expect(unknown.personName).toBe("");
+    expect(unknown.attendance).toEqual([]);
+  });
 });

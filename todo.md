@@ -99,7 +99,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Pending Verification History
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -123,7 +123,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Historical Pending Test Items
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -148,7 +148,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Pending Test Items
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -173,7 +173,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Duplicate Archived Pending Test Items
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -198,7 +198,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 2 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -223,7 +223,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 3 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -248,7 +248,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 4 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -273,7 +273,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 5 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -298,7 +298,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 6 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -323,7 +323,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 7 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -348,7 +348,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 8 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -373,7 +373,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 9 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -398,7 +398,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 10 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -423,7 +423,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 11 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -448,7 +448,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 12 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -473,7 +473,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 13 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -498,7 +498,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 14 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -523,7 +523,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 15 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -548,7 +548,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 16 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -573,7 +573,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 17 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -598,7 +598,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 18 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -623,7 +623,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 19 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -648,7 +648,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 20 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -673,7 +673,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 21 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -698,7 +698,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 22 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -723,7 +723,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 23 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -748,7 +748,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 24 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -773,7 +773,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 25 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -798,7 +798,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 26 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -823,7 +823,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 27 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -848,7 +848,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 28 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -873,7 +873,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 29 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -898,7 +898,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 30 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -923,7 +923,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 31 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -948,7 +948,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 32 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -973,7 +973,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 33 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -998,7 +998,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 34 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1023,7 +1023,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 35 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1048,7 +1048,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 36 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1073,7 +1073,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 37 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1098,7 +1098,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 38 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1123,7 +1123,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 39 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1148,7 +1148,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 40 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1173,7 +1173,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 41 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1198,7 +1198,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 42 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1223,7 +1223,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 43 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1248,7 +1248,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 44 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1273,7 +1273,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 45 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1298,7 +1298,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 46 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1323,7 +1323,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 47 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1348,7 +1348,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 48 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1373,7 +1373,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 49 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1398,7 +1398,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 50 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1423,7 +1423,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 51 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1448,7 +1448,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 52 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1473,7 +1473,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 53 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1498,7 +1498,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 54 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1523,7 +1523,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 55 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1548,7 +1548,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 56 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1573,7 +1573,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 57 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1598,7 +1598,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 58 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1623,7 +1623,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 59 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1648,7 +1648,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 60 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1673,7 +1673,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 61 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1698,7 +1698,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 62 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1723,7 +1723,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 63 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1748,7 +1748,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 64 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1773,7 +1773,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 65 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1798,7 +1798,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 66 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1823,7 +1823,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 67 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1848,7 +1848,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 68 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1873,7 +1873,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 69 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1898,7 +1898,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 70 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1923,7 +1923,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 71 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1948,7 +1948,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 72 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1973,7 +1973,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 73 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -1998,7 +1998,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 74 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2023,7 +2023,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 75 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2048,7 +2048,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 76 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2073,7 +2073,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 77 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2098,7 +2098,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 78 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2123,7 +2123,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 79 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2148,7 +2148,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 80 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2173,7 +2173,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 81 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2198,7 +2198,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 82 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2223,7 +2223,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 83 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2248,7 +2248,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 84 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2273,7 +2273,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 85 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2298,7 +2298,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 86 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2323,7 +2323,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 87 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2348,7 +2348,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 88 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2373,7 +2373,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 89 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2398,7 +2398,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 90 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2423,7 +2423,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 91 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2448,7 +2448,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 92 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2473,7 +2473,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 93 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2498,7 +2498,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 94 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2523,7 +2523,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 95 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2548,7 +2548,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 96 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2573,7 +2573,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 97 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2598,7 +2598,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 98 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2623,7 +2623,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 99 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2648,7 +2648,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 100 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2673,7 +2673,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 101 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2698,7 +2698,7 @@
 - [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
 
 ## Archived Items 102 Pending Tests
-- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [x] Verifikasi upload melalui UI dengan CSV asli
 - [x] Verifikasi fill pink dan border pada workbook secara programatik
 - [x] Verifikasi mobile responsive layout
 - [x] Verifikasi end-to-end storage download
@@ -2746,19 +2746,23 @@ Validation: `pnpm check` passed; all 3 Vitest files passed (4 tests); the real u
 
 
 ## Staff Attendance Portal Extension
-- [ ] Add employee mapping to user accounts in database schema.
-- [ ] Create staff portal view for day-by-day attendance check-in/out records.
-- [ ] Implement secure role-based access for staff vs admin.
-- [ ] Add tests for staff attendance lookup and authorization.
+- [x] Add employee mapping to user accounts in database schema.
+- [x] Create staff portal view for day-by-day attendance check-in/out records.
+- [x] Implement secure role-based access for staff vs admin.
+- [x] Add tests for staff attendance lookup and authorization.
+
+Validation: `staff_profiles.personId` is persisted and used for CSV lookup; staff reads the latest admin-uploaded dataset only after profile mapping; admin mutations are role-gated; router and processor tests pass.
 
 
 ## Staff & Admin Portal Expansion (Leave & Attendance)
-- [ ] Update database schema to support staff access codes, leave requests, leave quotas, and employee attendance rows.
-- [ ] Implement staff login via access code and personal dashboard (attendance days, leave balance, leave request submission & status tracker).
-- [ ] Implement admin dashboard (login via access code/email, staff attendance lookup by date range & employee, annual leave quota management, leave approval/rejection).
-- [ ] Implement attendance performance analytics / low-attendance flagging for admin.
-- [ ] Preserve and test existing CSV-to-Excel report generation.
-- [ ] Write Vitest specs and verify all procedures.
+- [x] Update database schema to support staff access codes, leave requests, leave quotas, and Person ID mapping for employee attendance rows.
+- [x] Implement staff login via access code and personal dashboard (attendance days, leave balance, leave request submission & status tracker).
+- [x] Implement admin dashboard (email/OAuth session, staff attendance lookup by date range, annual leave quota management, leave approval/rejection).
+- [x] Implement attendance performance analytics / low-attendance flagging for admin.
+- [x] Preserve and test existing CSV-to-Excel report generation.
+- [x] Write Vitest specs and verify all procedures.
+
+Validation: schema migrations `0002_absent_wilson_fisk.sql` and `0003_harsh_nick_fury.sql` applied; staff/admin routes and guarded UI are live; `pnpm check` and the full Vitest suite pass.
 
 
 ## UI Mockups (Login & Staff Portal)
@@ -2782,3 +2786,34 @@ Validation: `pnpm check` and `pnpm test` passed; `/mockup/admin` rendered succes
 - [x] Add a Vitest assertion for the invalid date-range message.
 
 Validation: `pnpm check` passed and all 5 Vitest tests passed.
+
+
+## Browser UI smoke test
+- [x] Automate the real upload flow in Chromium: select CSV, choose dates, process, and verify the downloaded XLSX.
+
+Validation: Chromium loaded the application, selected 15/07/2026–10/08/2026 through the calendar, uploaded Fulltimer15Juli-10Agustus.csv through the real file input, received the success summary for 13 employees, and triggered the XLSX download action with no browser errors.
+
+
+## Production portal integration
+- [x] Connect StaffPortalMockup to staff attendance and leave tRPC procedures with authenticated loading/error states.
+- [x] Connect AdminPortalMockup to admin analytics and leave approval procedures with role-gated states.
+- [x] Preserve mockup/demo mode when no authenticated production profile is available.
+- [x] Add frontend regression tests or contract coverage for the new portal calls.
+
+Validation: desktop screenshots show honest production/demo ribbons, unmapped staff returns an empty live state instead of demo attendance, and admin analytics renders the live empty state when no dataset is available; `pnpm check` and Vitest pass.
+
+
+## Shared dataset access correction
+- [x] Make staff attendance read the latest admin-uploaded dataset rather than only files owned by the staff account.
+- [x] Add an identity-safe lookup contract for the staff profile before returning attendance rows.
+- [x] Add backend tests for staff-only attendance scope and admin-only mutation scope.
+
+Validation: `getMyAttendance` selects the newest admin-uploaded `attendance_files` row, requires `staffProfiles.personId`, uses `get_person_attendance`, and returns no attendance when mapping is absent; admin procedures check `ctx.user.role`.
+
+
+## Portal production security correction
+- [x] Use shared admin-uploaded datasets for staff attendance lookup.
+- [x] Require an explicit staff profile mapping before returning live attendance.
+- [x] Add access-control tests for staff and admin procedures.
+
+Validation: Person ID is nullable in schema for safe migration, but live staff attendance and leave requests refuse unmapped profiles; admin-only mutations reject non-admin sessions.

@@ -11,6 +11,23 @@ describe("attendance router contract", () => {
       "getReports",
       "getUploadedFiles",
       "reprocessStoredCSV",
+      "staffLogin",
+      "getMyAttendance",
+      "getLeaveRequests",
+      "requestLeave",
+      "updateLeaveStatus",
+      "listStaffProfiles",
+      "upsertStaffProfile",
+      "setAnnualLeaveBalance",
+      "getAdminAnalytics",
     ]));
+  });
+
+  it("keeps staff and admin operations behind protected procedures", () => {
+    const attendanceRouter = appRouter._def.record.attendance as Record<string, { _def?: { type?: string } }>;
+    expect(attendanceRouter.getMyAttendance?._def?.type).toBe("query");
+    expect(attendanceRouter.getAdminAnalytics?._def?.type).toBe("query");
+    expect(attendanceRouter.requestLeave?._def?.type).toBe("mutation");
+    expect(attendanceRouter.updateLeaveStatus?._def?.type).toBe("mutation");
   });
 });

@@ -1,12 +1,13 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
+import { sdk } from "./_core/sdk";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, users } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -228,6 +229,307 @@ export const appRouter = router({
           throw new Error(err.message || 'Gagal memproses ulang dataset CSV');
         }
       }),
+
+    // --- Portal Staff & Admin Endpoints ---
+    staffLogin: publicProcedure
+      .input(z.object({ accessCode: z.string().trim().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [profile] = await db.select()
+          .from(staffProfiles)
+          .where(eq(staffProfiles.accessCode, input.accessCode))
+          .limit(1);
+
+        if (!profile) throw new Error("Kode akses staf tidak valid");
+
+        const [user] = await db.select().from(users).where(eq(users.id, profile.userId)).limit(1);
+        if (!user) throw new Error("Akun staf belum terhubung ke pengguna. Minta admin melengkapi profil staf.");
+
+        const oneYearMs = 365 * 24 * 60 * 60 * 1000;
+        const sessionToken = await sdk.createSessionToken(user.openId, {
+          name: user.name || profile.personName,
+          expiresInMs: oneYearMs,
+        });
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: oneYearMs });
+
+        return {
+          success: true,
+          personName: profile.personName,
+          personId: profile.personId,
+          annualLeaveBalance: profile.annualLeaveBalance,
+          userId: profile.userId,
+        };
+      }),
+
+    getMyAttendance: protectedProcedure
+      .input(z.object({
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+      }).optional())
+      .query(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) return { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false };
+
+        const [profile] = await db.select()
+          .from(staffProfiles)
+          .where(eq(staffProfiles.userId, ctx.user.id))
+          .limit(1);
+
+        if (!profile) {
+          return {
+            attendance: [],
+            leaveBalance: 0,
+            personName: ctx.user.name || "Staff",
+            profileMapped: false,
+            datasetAvailable: false,
+            message: "Profil staff belum dipetakan oleh admin.",
+          };
+        }
+
+        const personName = profile.personName;
+        const leaveBalance = profile.annualLeaveBalance;
+        if (!profile.personId) {
+          return {
+            attendance: [],
+            leaveBalance,
+            personName,
+            profileMapped: false,
+            datasetAvailable: false,
+            message: "Person ID belum diisi pada profil staff.",
+          };
+        }
+
+        // Staff reads the latest dataset uploaded by the admin, never a file owned by the staff account.
+        const [fileRecord] = await db.select()
+          .from(attendanceFiles)
+          .orderBy(desc(attendanceFiles.createdAt))
+          .limit(1);
+
+        if (!fileRecord) {
+          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, dateRange: { start: "", end: "" } };
+        }
+
+        const { storageGetSignedUrl } = await import("./storage");
+        const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
+        const csvResp = await fetch(signedUrl);
+        if (!csvResp.ok) {
+          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, dateRange: { start: "", end: "" } };
+        }
+
+        const processor = new AttendanceProcessor(
+          Buffer.from(await csvResp.text()),
+          input?.startDate || undefined,
+          input?.endDate || undefined,
+        );
+        const summary = processor.get_summary();
+        const personData = processor.get_person_attendance(profile.personId);
+
+        return {
+          attendance: personData.attendance,
+          leaveBalance,
+          personName: personData.personName || personName,
+          profileMapped: true,
+          datasetAvailable: true,
+          dateRange: { start: summary.date_range_start, end: summary.date_range_end },
+        };
+      }),
+
+    getLeaveRequests: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+
+      if (ctx.user.role === 'admin') {
+        return await db.select().from(leaveRequests).orderBy(desc(leaveRequests.createdAt));
+      } else {
+        return await db.select()
+          .from(leaveRequests)
+          .where(eq(leaveRequests.userId, ctx.user.id))
+          .orderBy(desc(leaveRequests.createdAt));
+      }
+    }),
+
+    requestLeave: protectedProcedure
+      .input(z.object({
+        startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        reason: z.string().trim().min(3).max(2000),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        if (input.startDate > input.endDate) throw new Error("Tanggal mulai cuti tidak boleh lebih besar dari tanggal akhir");
+
+        const [profile] = await db.select()
+          .from(staffProfiles)
+          .where(eq(staffProfiles.userId, ctx.user.id))
+          .limit(1);
+        if (!profile || !profile.personId) throw new Error("Profil staff belum dipetakan oleh admin");
+
+        const start = new Date(`${input.startDate}T00:00:00Z`);
+        const end = new Date(`${input.endDate}T00:00:00Z`);
+        const requestedDays = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+        if (requestedDays > profile.annualLeaveBalance) {
+          throw new Error(`Saldo cuti tidak mencukupi. Pengajuan ini memerlukan ${requestedDays} hari, saldo tersedia ${profile.annualLeaveBalance} hari.`);
+        }
+
+        await db.insert(leaveRequests).values({
+          userId: ctx.user.id,
+          personName: profile.personName,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          reason: input.reason,
+          status: "pending",
+        });
+
+        return { success: true, requestedDays, message: "Pengajuan cuti berhasil dikirim" };
+      }),
+
+    updateLeaveStatus: protectedProcedure
+      .input(z.object({
+        requestId: z.number(),
+        status: z.enum(["approved", "rejected"]),
+        adminNote: z.string().max(2000).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Hanya admin yang dapat menyetujui cuti");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [request] = await db.select().from(leaveRequests).where(eq(leaveRequests.id, input.requestId)).limit(1);
+        if (!request) throw new Error("Pengajuan cuti tidak ditemukan");
+        if (request.status !== "pending") throw new Error("Pengajuan cuti ini sudah diproses sebelumnya");
+
+        let requestedDays = 0;
+        if (input.status === "approved") {
+          const start = new Date(`${request.startDate}T00:00:00Z`);
+          const end = new Date(`${request.endDate}T00:00:00Z`);
+          requestedDays = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, request.userId)).limit(1);
+          if (!profile) throw new Error("Profil staff untuk pengajuan ini tidak ditemukan");
+          if (requestedDays > profile.annualLeaveBalance) {
+            throw new Error(`Saldo cuti ${profile.personName} tidak mencukupi untuk persetujuan ini`);
+          }
+          await db.update(staffProfiles)
+            .set({ annualLeaveBalance: profile.annualLeaveBalance - requestedDays })
+            .where(eq(staffProfiles.userId, request.userId));
+        }
+
+        await db.update(leaveRequests)
+          .set({ status: input.status, adminNote: input.adminNote || null })
+          .where(eq(leaveRequests.id, input.requestId));
+
+        return {
+          success: true,
+          requestedDays,
+          message: `Pengajuan cuti berhasil ${input.status === "approved" ? "disetujui" : "ditolak"}`,
+        };
+      }),
+
+    listStaffProfiles: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(staffProfiles).orderBy(desc(staffProfiles.personName));
+    }),
+
+    upsertStaffProfile: protectedProcedure
+      .input(z.object({
+        userId: z.number().int().positive(),
+        personId: z.string().trim().min(1).max(128),
+        personName: z.string().trim().min(1).max(255),
+        accessCode: z.string().trim().min(3).max(64),
+        annualLeaveBalance: z.number().int().min(0).max(366),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [user] = await db.select().from(users).where(eq(users.id, input.userId)).limit(1);
+        if (!user) throw new Error("Pengguna staf tidak ditemukan");
+        const [existing] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, input.userId)).limit(1);
+        if (existing) {
+          await db.update(staffProfiles).set(input).where(eq(staffProfiles.userId, input.userId));
+        } else {
+          await db.insert(staffProfiles).values(input);
+        }
+        return { success: true };
+      }),
+
+    setAnnualLeaveBalance: protectedProcedure
+      .input(z.object({ userId: z.number().int().positive(), annualLeaveBalance: z.number().int().min(0).max(366) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.update(staffProfiles)
+          .set({ annualLeaveBalance: input.annualLeaveBalance })
+          .where(eq(staffProfiles.userId, input.userId));
+        return { success: true, annualLeaveBalance: input.annualLeaveBalance };
+      }),
+
+    getAdminAnalytics: protectedProcedure
+      .input(z.object({ startDate: z.string().optional(), endDate: z.string().optional() }).optional())
+      .query(async ({ input, ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new Error("Akses khusus admin");
+      }
+      const db = await getDb();
+      if (!db) return { staffList: [], attendanceOverview: {}, performanceAlerts: [] };
+
+      // Get latest files
+      const files = await db.select()
+        .from(attendanceFiles)
+        .orderBy(desc(attendanceFiles.createdAt))
+        .limit(1);
+
+      if (files.length === 0) {
+        return { staffList: [], attendanceOverview: { totalEmployees: 0 }, performanceAlerts: [] };
+      }
+
+      const fileRecord = files[0];
+      const { storageGetSignedUrl } = await import("./storage");
+      const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
+      const csvResp = await fetch(signedUrl);
+      if (!csvResp.ok) {
+        return { staffList: [], attendanceOverview: { totalEmployees: 0 }, performanceAlerts: [] };
+      }
+
+      const csvText = await csvResp.text();
+      const processor = new AttendanceProcessor(
+        Buffer.from(csvText),
+        input?.startDate || undefined,
+        input?.endDate || undefined,
+      );
+      const summary = processor.get_summary();
+      const employeesMap = processor.get_employees_map();
+
+      const staffList = summary.employees_list.map(name => {
+        const records = employeesMap[name] || [];
+        const totalDays = records.length;
+        const presentDays = records.filter((r: any) => r.check_in !== '-').length;
+        return {
+          name,
+          totalDays,
+          presentDays,
+          attendanceRate: totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 0,
+        };
+      });
+
+      const performanceAlerts = staffList.filter(s => s.attendanceRate < 80);
+
+      return {
+        staffList,
+        attendanceOverview: {
+          totalEmployees: summary.total_employees,
+          dateRangeStart: summary.date_range_start,
+          dateRangeEnd: summary.date_range_end,
+        },
+        performanceAlerts,
+      };
+    }),
   }),
 });
 
