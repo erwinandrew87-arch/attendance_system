@@ -3026,3 +3026,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Tampilkan halaman login atau status verifikasi saat sesi email belum tersedia.
 - [ ] Pastikan hanya Owner atau email yang ada di Admin Whitelist dapat melihat dashboard Admin.
 - [ ] Tambahkan test guard autentikasi Admin dan verifikasi visual.
+
+# Revisi Laporan Kehadiran Admin
+- [ ] Ubah filter tanggal Laporan Kehadiran menjadi pemilih kalender range tanggal mulai dan tanggal akhir.
+- [ ] Pastikan export laporan menghasilkan file Excel `.xlsx` dengan satu sheet per karyawan.
+- [ ] Format setiap sheet: header nama karyawan, kolom TANGGAL, CHECK IN, CHECK OUT, dan seluruh tanggal dalam range.
+- [ ] Tambahkan style Excel yang menyerupai contoh laporan: header navy, subheader merah muda, format tanggal dan jam.
+- [ ] Tambahkan test untuk filter range dan generator workbook laporan kehadiran.
+- [ ] Verifikasi UI dan hasil file Excel sebelum checkpoint.

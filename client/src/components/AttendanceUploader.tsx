@@ -189,13 +189,21 @@ export default function AttendanceUploader() {
         </CardHeader>
         <CardContent className="p-6 space-y-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-amber-100 bg-amber-50/40 p-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               <div className="rounded-lg bg-amber-100 p-2.5 text-amber-800">
                 <CalendarDays className="h-5 w-5" />
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-800">Filter Periode Laporan (Opsional)</p>
-                <p className="text-xs text-slate-500">{formatPeriod(dateRange)}</p>
+                <p className="text-xs text-slate-500">Pilih tanggal mulai dan tanggal akhir dari kalender.</p>
+                <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-medium">
+                  <span className="rounded-full bg-white px-2.5 py-1 text-slate-600 ring-1 ring-amber-200">
+                    Mulai: {dateRange?.from ? format(dateRange.from, "dd/MM/yyyy") : "—"}
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-1 text-slate-600 ring-1 ring-amber-200">
+                    Akhir: {dateRange?.to ? format(dateRange.to, "dd/MM/yyyy") : "Pilih tanggal akhir"}
+                  </span>
+                </div>
               </div>
             </div>
             <Popover>
@@ -209,6 +217,7 @@ export default function AttendanceUploader() {
                   mode="range"
                   selected={dateRange}
                   onSelect={setDateRange}
+                  numberOfMonths={2}
                   initialFocus
                 />
               </PopoverContent>
@@ -272,7 +281,10 @@ export default function AttendanceUploader() {
               <div className="flex items-center gap-3">
                 <Button
                   type="button"
-                  onClick={() => handleDownload(result.downloadUrl, "Laporan_Absensi_Final.xlsx")}
+                  onClick={() => handleDownload(
+                    result.downloadUrl,
+                    `Laporan_Absensi_${dateRange?.from ? format(dateRange.from, "yyyyMMdd") : "SemuaTanggal"}${dateRange?.to ? `_${format(dateRange.to, "yyyyMMdd")}` : ""}.xlsx`,
+                  )}
                   className="bg-[#17233d] text-white hover:bg-[#223252] shadow-md"
                 >
                   <Download className="mr-2 h-4 w-4" />
