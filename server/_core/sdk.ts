@@ -6,7 +6,6 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import { adminWhitelist } from "../../drizzle/schema";
-import { eq } from "drizzle-orm";
 import * as db from "../db";
 import { ENV } from "./env";
 import type {
@@ -313,20 +312,29 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    // Check admin whitelist authorization
-    if (user.role === 'admin' && user.email) {
-      const isOwner = user.email === ENV.ownerEmail || user.openId === ENV.ownerOpenId;
-      if (!isOwner) {
-        const mysqlDb = await db.getDb();
-        if (mysqlDb) {
-          const whitelisted = await mysqlDb.select().from(adminWhitelist).where(eq(adminWhitelist.email, user.email));
-          if (whitelisted.length === 0) {
-            // Demote back to user if not whitelisted
-            await db.upsertUser({ openId: user.openId, role: 'user' });
-            user.role = 'user';
-          }
-        }
-      }
+    // Enforce the Admin whitelist in both directions: promote the configured
+    // Owner/whitelisted email after OAuth login, and demote stale admins that
+    // are no longer authorized. This prevents the UI from falling back to a
+    // demo identity when a legitimate Owner is still stored as a regular user.
+    const normalizedUserEmail = user.email?.trim().toLowerCase();
+    const normalizedOwnerEmail = ENV.ownerEmail?.trim().toLowerCase();
+    const isOwner = Boolean(
+      (normalizedUserEmail && normalizedOwnerEmail && normalizedUserEmail === normalizedOwnerEmail) ||
+      user.openId === ENV.ownerOpenId,
+    );
+    let isWhitelisted = false;
+    const mysqlDb = user.email ? await db.getDb() : null;
+    if (!isOwner && mysqlDb && normalizedUserEmail) {
+      const whitelisted = await mysqlDb.select().from(adminWhitelist);
+      isWhitelisted = whitelisted.some((entry) => entry.email.trim().toLowerCase() === normalizedUserEmail);
+    }
+
+    if ((isOwner || isWhitelisted) && user.role !== "admin") {
+      await db.upsertUser({ openId: user.openId, role: "admin" });
+      user.role = "admin";
+    } else if (!isOwner && !isWhitelisted && user.role === "admin") {
+      await db.upsertUser({ openId: user.openId, role: "user" });
+      user.role = "user";
     }
 
     await db.upsertUser({

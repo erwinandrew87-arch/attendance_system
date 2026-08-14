@@ -3020,3 +3020,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Ganti navigasi tombol Portal Admin dari `/mockup/admin` ke route Admin production yang bersih.
 - [x] Pertahankan kompatibilitas route lama tanpa menampilkan label mockup pada akses baru.
 - [x] Verifikasi navigasi Home ke Admin dan autentikasi live.
+
+# Bugfix Verifikasi Email Portal Admin
+- [ ] Hentikan fallback akun demo Nadia Hartono pada route `/admin`.
+- [ ] Tampilkan halaman login atau status verifikasi saat sesi email belum tersedia.
+- [ ] Pastikan hanya Owner atau email yang ada di Admin Whitelist dapat melihat dashboard Admin.
+- [ ] Tambahkan test guard autentikasi Admin dan verifikasi visual.
