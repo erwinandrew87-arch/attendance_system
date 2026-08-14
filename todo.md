@@ -2953,11 +2953,43 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Sempurnakan menu Chat Portal Staff agar terhubung ke prosedur tRPC listChatMessages dan sendChatMessage (forum umum & chat pribadi) dengan feedback submit tugas/aktivitas yang konsisten.
 
 ## Admin Task Management & Task Alert Update
-- [ ] Ganti alert pengiriman tugas Staff menjadi "Selamat, tugas Anda telah berhasil dikirim."
-- [ ] Perluas Portal Admin untuk mengelola, menyaring, dan meninjau pekerjaan Staff
-
-- [ ] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)
+- [x] Ganti alert pengiriman tugas Staff menjadi "Selamat, tugas Anda telah berhasil dikirim."
+- [x] Perluas Portal Admin untuk mengelola, menyaring, dan meninjau pekerjaan Staff
 
 - [x] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)
 
-- [ ] Ganti alert "Modal tambah aktivitas dibuka" pada tombol Tambah Aktivitas menjadi modal form nyata untuk mengisi Tanggal, Judul Aktivitas, dan Catatan, lalu simpan ke database melalui prosedur tRPC.
+- [x] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)
+
+- [x] Ganti alert "Modal tambah aktivitas dibuka" pada tombol Tambah Aktivitas menjadi modal form nyata untuk mengisi Tanggal, Judul Aktivitas, dan Catatan, lalu simpan ke database melalui prosedur tRPC.
+
+# Portal Admin — Revisi Prioritas dan Modul Lengkap
+
+- [x] Susun dashboard Admin dengan prioritas KPI, kemudian kehadiran, lalu ringkasan operasional.
+- [x] Tampilkan alert permintaan staff di bagian paling atas untuk permintaan cuti, review tugas, dan pengajuan barang.
+- [x] Lengkapi menu Kelola Karyawan: tambah, edit, hapus, divisi, jabatan, dan kode akses.
+- [x] Lengkapi Laporan Kehadiran: upload CSV, proses laporan, dan download Excel.
+- [x] Lengkapi Laporan Tugas: daftar tugas, filter karyawan/status/terlambat, dan grid/list view.
+- [x] Lengkapi review tugas Admin dengan verifikasi foto, penyelesaian, KPI, pengembalian tugas, catatan, dan estimasi Admin.
+- [x] Lengkapi menu Absensi: detail kehadiran seluruh karyawan dan penanda perlu perhatian.
+- [x] Lengkapi persetujuan cuti: antrean pending, persetujuan/penolakan dengan keterangan, histori respons, dan pengaturan saldo tahunan.
+- [x] Lengkapi Inventaris Admin: tambah barang, foto kamera/galeri, kode inventaris per cabang/tahun, edit, hapus, dan pencarian.
+- [x] Lengkapi assign akses Inventaris kepada karyawan tanpa hak hapus di Portal Staff.
+- [x] Lengkapi Pengajuan Barang Admin dengan badge jumlah pending dan aksi setuju/tolak.
+- [x] Tambahkan Vitest untuk prosedur atau alur Admin yang berubah.
+- [x] Jalankan type-check, test, dan verifikasi visual seluruh Portal Admin.
+
+# Portal Admin — Revisi Prioritas dan Modul Lengkap
+
+- [x] Susun dashboard Admin dengan prioritas KPI, kemudian kehadiran, lalu ringkasan operasional.
+- [x] Tampilkan alert permintaan staff di bagian paling atas untuk permintaan cuti, review tugas, dan pengajuan barang.
+- [x] Lengkapi menu Kelola Karyawan: tambah, edit, hapus, divisi, jabatan, dan kode akses.
+- [x] Lengkapi Laporan Kehadiran: upload CSV, proses laporan, dan download Excel.
+- [x] Lengkapi Laporan Tugas: daftar tugas, filter karyawan/status/terlambat, dan grid/list view.
+- [x] Lengkapi review tugas Admin dengan verifikasi foto, penyelesaian, KPI, pengembalian tugas, catatan, dan estimasi Admin.
+- [x] Lengkapi menu Absensi: detail kehadiran seluruh karyawan dan penanda perlu perhatian.
+- [x] Lengkapi persetujuan cuti: antrean pending, persetujuan/penolakan dengan keterangan, histori respons, dan pengaturan saldo tahunan.
+- [x] Lengkapi Inventaris Admin: tambah barang, foto kamera/galeri, kode inventaris per cabang/tahun, edit, hapus, dan pencarian.
+- [x] Lengkapi assign akses Inventaris kepada karyawan tanpa hak hapus di Portal Staff.
+- [x] Lengkapi Pengajuan Barang Admin dengan badge jumlah pending dan aksi setuju/tolak.
+- [x] Tambahkan Vitest untuk prosedur atau alur Admin yang berubah.
+- [x] Jalankan type-check, test, dan verifikasi visual seluruh Portal Admin.

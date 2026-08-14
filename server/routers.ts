@@ -568,6 +568,7 @@ export const appRouter = router({
         jabatan: z.string().trim().min(2).max(128).default("Staff"),
         accessCode: z.string().trim().min(3).max(64),
         canManageRoomBooking: z.boolean().default(false),
+        canManageInventory: z.boolean().default(false),
         status: z.enum(["Aktif", "Terminate"]).default("Aktif"),
         annualLeaveBalance: z.number().int().min(0).max(366).default(12),
       }))
@@ -592,6 +593,7 @@ export const appRouter = router({
           divisi: input.divisi,
           jabatan: input.jabatan,
           canManageRoomBooking: input.canManageRoomBooking,
+          canManageInventory: input.canManageInventory,
           status: input.status,
           annualLeaveBalance: input.annualLeaveBalance,
         });
@@ -605,7 +607,9 @@ export const appRouter = router({
         personName: z.string().trim().min(2).max(255),
         divisi: z.string().trim().min(2).max(255),
         jabatan: z.string().trim().min(2).max(128),
+        accessCode: z.string().trim().min(3).max(64).optional(),
         canManageRoomBooking: z.boolean(),
+        canManageInventory: z.boolean().default(false),
         status: z.enum(["Aktif", "Terminate"]),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -618,12 +622,36 @@ export const appRouter = router({
             personName: input.personName,
             divisi: input.divisi,
             jabatan: input.jabatan,
+            ...(input.accessCode ? { accessCode: input.accessCode } : {}),
             canManageRoomBooking: input.canManageRoomBooking,
+            canManageInventory: input.canManageInventory,
             status: input.status,
           })
           .where(eq(staffProfiles.id, input.staffId));
 
         return { success: true, message: "Data karyawan berhasil diperbarui" };
+      }),
+
+    deleteStaff: protectedProcedure
+      .input(z.object({ staffId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.id, input.staffId)).limit(1);
+        if (!profile) throw new Error("Data karyawan tidak ditemukan");
+        await db.delete(staffProfiles).where(eq(staffProfiles.id, input.staffId));
+        return { success: true, message: `Data karyawan ${profile.personName} berhasil dihapus` };
+      }),
+
+    setInventoryAccess: protectedProcedure
+      .input(z.object({ staffId: z.number().int().positive(), canManageInventory: z.boolean() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.update(staffProfiles).set({ canManageInventory: input.canManageInventory }).where(eq(staffProfiles.id, input.staffId));
+        return { success: true, canManageInventory: input.canManageInventory };
       }),
 
     setAnnualLeaveBalance: protectedProcedure
@@ -997,8 +1025,11 @@ export const appRouter = router({
         id: z.number().int(),
         hasCommunication: z.number().int(),
         hasCreativity: z.number().int(),
+        isAccurate: z.number().int(),
+        isOnTime: z.number().int(),
         isDelayedForOther: z.number().int(),
         adminReviewNotes: z.string().optional(),
+        adminEstimatedDueDate: z.string().optional(),
         kpiScore: z.string(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -1010,8 +1041,11 @@ export const appRouter = router({
           status: "Selesai",
           hasCommunication: input.hasCommunication,
           hasCreativity: input.hasCreativity,
+          isAccurate: input.isAccurate,
+          isOnTime: input.isOnTime,
           isDelayedForOther: input.isDelayedForOther,
           adminReviewNotes: input.adminReviewNotes || null,
+          adminEstimatedDueDate: input.adminEstimatedDueDate || null,
           kpiScore: input.kpiScore,
         }).where(eq(tasks.id, input.id));
 
@@ -1019,7 +1053,7 @@ export const appRouter = router({
       }),
 
     setTaskDelayed: protectedProcedure
-      .input(z.object({ id: z.number().int(), notes: z.string().optional() }))
+      .input(z.object({ id: z.number().int(), notes: z.string().optional(), estimatedDueDate: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
@@ -1029,9 +1063,22 @@ export const appRouter = router({
           status: "Tertunda",
           isDelayedForOther: 1,
           adminReviewNotes: input.notes || "Ditunda karena pihak/orang lain",
+          adminEstimatedDueDate: input.estimatedDueDate || null,
         }).where(eq(tasks.id, input.id));
 
         return { success: true };
+      }),
+
+    submitTaskProof: protectedProcedure
+      .input(z.object({ id: z.number().int().positive(), proofPhotoUrl: z.string().url() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        if (ctx.user.role !== "admin" && task.staffId !== String(ctx.user.id)) throw new Error("Anda tidak memiliki akses ke tugas ini");
+        await db.update(tasks).set({ proofPhotoUrl: input.proofPhotoUrl }).where(eq(tasks.id, input.id));
+        return { success: true, message: "Bukti foto tugas berhasil disimpan" };
       }),
 
     // Activities per task

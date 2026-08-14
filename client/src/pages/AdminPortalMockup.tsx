@@ -24,12 +24,18 @@ import {
   FileSpreadsheet,
   FileCheck2,
   FileText,
+  ImageIcon,
   LayoutDashboard,
   LogOut,
   Package,
   Menu,
   MoreHorizontal,
   Search,
+  AlertTriangle,
+  ClipboardList,
+  LayoutGrid,
+  List,
+  ChevronUp,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -68,17 +74,12 @@ const leaveRequests = [
   { id: 3, name: "Nadia Putri", initials: "NP", type: "Cuti sakit", period: "15 Agustus 2026", days: "1 hari", submitted: "15 Agu 2026", reason: "Pemulihan kesehatan." },
 ];
 
-const navItems = [
-  { label: "Overview", icon: LayoutDashboard },
-  { label: "Upload CSV Absensi", icon: FileSpreadsheet },
-  { label: "Manajemen Karyawan", icon: UsersRound },
-  { label: "Absensi Staff", icon: Clock3 },
-  { label: "Performa", icon: BarChart3 },
-  { label: "Persetujuan Cuti", icon: FileCheck2, count: 3 },
-  { label: "Persetujuan Barang", icon: FileText },
-  { label: "Review Tugas & KPI", icon: CheckCircle2 },
-  { label: "Inventaris", icon: Package },
-  { label: "Kelola Admin", icon: ShieldCheck },
+const navGroups = [
+  { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
+  { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
+  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }] },
+  { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
+  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }] },
 ];
 
 function PreviewRibbon({ isLive, accessDenied = false }: { isLive: boolean; accessDenied?: boolean }) {
@@ -152,16 +153,25 @@ export default function AdminPortalMockup() {
   const { user, loading: authLoading, logout } = useAuth();
   const isLiveAdmin = Boolean(user && user.role === "admin") && !authLoading;
   const accessDenied = Boolean(user && user.role !== "admin") && !authLoading;
-  const [activeNav, setActiveNav] = useState("Overview");
+  const [activeNav, setActiveNav] = useState("Ringkasan");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Laporan: true, Absensi: true, Operasional: true });
   const [period, setPeriod] = useState("11–15 Agustus 2026");
   const [query, setQuery] = useState("");
+  const [staffSearch, setStaffSearch] = useState("");
+  const [taskStatusFilter, setTaskStatusFilter] = useState("Semua status");
+  const [taskStaffFilter, setTaskStaffFilter] = useState("Semua karyawan");
+  const [taskViewMode, setTaskViewMode] = useState<"grid" | "list">("list");
+  const [annualLeaveDraft, setAnnualLeaveDraft] = useState<Record<number, string>>({});
+  const [taskReviewState, setTaskReviewState] = useState<Record<number, { hasCommunication: boolean; hasCreativity: boolean; isAccurate: boolean; isOnTime: boolean; isDelayed: boolean; notes: string; estimatedDueDate: string }>>({});
   const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
+  const [leaveNoteDraft, setLeaveNoteDraft] = useState<Record<number, string>>({});
+  const [itemNoteDraft, setItemNoteDraft] = useState<Record<number, string>>({});
   const [toast, setToast] = useState("");
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
-  const [demoStaffList, setDemoStaffList] = useState([
+  const [demoStaffList, setDemoStaffList] = useState<any[]>([
     { id: 1, name: "Florence Mareta", divisi: "Pastoral (Kids, Diakonia & Admin), General Affair", jabatan: "Staff", accessCode: "EMP-V7B9SZ", canManageRoomBooking: true, status: "Aktif" },
     { id: 2, name: "Michael Riady Paat", divisi: "Multimedia (Church Branding, Designer)", jabatan: "Staff", accessCode: "EMP-9YDYBV", canManageRoomBooking: false, status: "Aktif" },
     { id: 3, name: "Zakaria Immanuel", divisi: "Community (Admin), Pastoral (Teaching)", jabatan: "Staff", accessCode: "EMP-TV02IS", canManageRoomBooking: false, status: "Aktif" },
@@ -211,6 +221,8 @@ export default function AdminPortalMockup() {
   });
 
   const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
+  const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
   const [invSearchQuery, setInvSearchQuery] = useState("");
@@ -271,6 +283,34 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToast(""), 4000);
     }
   });
+  const addStaffMutation = trpc.attendance.addStaff.useMutation({
+    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const updateStaffMutation = trpc.attendance.updateStaffDetails.useMutation({
+    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowEditModal(false); setEditingStaff(null); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal memperbarui karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const deleteStaffMutation = trpc.attendance.deleteStaff.useMutation({
+    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menghapus karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const inventoryAccessMutation = trpc.attendance.setInventoryAccess.useMutation({
+    onSuccess: async () => { await staffProfilesQuery.refetch(); setToast("Akses inventaris karyawan diperbarui."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal memperbarui akses inventaris: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const annualLeaveMutation = trpc.attendance.setAnnualLeaveBalance.useMutation({
+    onSuccess: async () => { await staffProfilesQuery.refetch(); setToast("Saldo cuti tahunan diperbarui."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal memperbarui saldo cuti: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
+    onSuccess: async () => { await tasksQuery.refetch(); setToast("Tugas diselesaikan dan penilaian KPI tersimpan."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal menyimpan review tugas: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
+  const delayTaskMutation = trpc.tasks.setTaskDelayed.useMutation({
+    onSuccess: async () => { await tasksQuery.refetch(); setToast("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToast(""), 3000); },
+    onError: (err) => { setToast("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+  });
   const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
     name: staff.name,
     role: "Staff",
@@ -284,6 +324,15 @@ export default function AdminPortalMockup() {
     tone: staff.attendanceRate < 80 ? "rose" : staff.attendanceRate < 85 ? "amber" : "emerald",
   })), [analyticsQuery.data?.staffList]);
   const activeStaff = isLiveAdmin ? liveStaff : staffPerformance;
+  const visibleStaffProfiles = useMemo(() => isLiveAdmin ? (staffProfilesQuery.data ?? []) : demoStaffList, [isLiveAdmin, staffProfilesQuery.data, demoStaffList]);
+  const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
+  const liveTasks = tasksQuery.data ?? [];
+  const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasks.map((task) => task.staffName))), [liveTasks]);
+  const filteredTasks = useMemo(() => liveTasks.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasks, taskStatusFilter, taskStaffFilter]);
+  const averageKpi = useMemo(() => {
+    const scores = liveTasks.map((task) => Number.parseFloat(String(task.kpiScore ?? "").split("/")[0])).filter((score) => Number.isFinite(score));
+    return scores.length ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) : "—";
+  }, [liveTasks]);
   const liveRequests = useMemo(() => (leaveQuery.data ?? []).map((request) => ({
     id: request.id,
     name: request.personName,
@@ -293,13 +342,15 @@ export default function AdminPortalMockup() {
     days: `${Math.max(1, Math.floor((Date.parse(request.endDate) - Date.parse(request.startDate)) / 86400000) + 1)} hari`,
     submitted: new Date(request.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
     reason: request.reason,
+    userId: request.userId,
+    adminNote: request.adminNote,
     backendStatus: request.status,
   })), [leaveQuery.data]);
   const activeRequests = isLiveAdmin ? liveRequests : leaveRequests;
   
   const demoItemRequests = [
-    { id: 101, name: "Dimas Pratama", initials: "DP", itemName: "Kertas A4 80gsm (5 Rim)", branch: "Puri", room: "Ruang Admin", quantity: 5, price: "Rp 275.000", submitted: "14 Agu 2026", description: "Keperluan cetak laporan bulanan", backendStatus: "pending" },
-    { id: 102, name: "Alya Rahmawati", initials: "AR", itemName: "Toner Printer HP LaserJet", branch: "HOB LOT", room: "Ruang Kasir", quantity: 1, price: "Rp 850.000", submitted: "13 Agu 2026", description: "Toner habis untuk cetak nota pelanggan", backendStatus: "pending" },
+    { id: 101, name: "Dimas Pratama", initials: "DP", itemName: "Kertas A4 80gsm (5 Rim)", branch: "Puri", room: "Ruang Admin", quantity: 5, price: "Rp 275.000", submitted: "14 Agu 2026", description: "Keperluan cetak laporan bulanan", adminNote: undefined, backendStatus: "pending" },
+    { id: 102, name: "Alya Rahmawati", initials: "AR", itemName: "Toner Printer HP LaserJet", branch: "HOB LOT", room: "Ruang Kasir", quantity: 1, price: "Rp 850.000", submitted: "13 Agu 2026", description: "Toner habis untuk cetak nota pelanggan", adminNote: undefined, backendStatus: "pending" },
   ];
 
   const liveItemRequests = useMemo(() => (itemRequestsQuery.data ?? []).map((req) => ({
@@ -313,20 +364,24 @@ export default function AdminPortalMockup() {
     price: req.price,
     submitted: new Date(req.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
     description: req.description || "-",
+    adminNote: req.adminNote,
     backendStatus: req.status,
   })), [itemRequestsQuery.data]);
 
   const activeItemRequests = isLiveAdmin ? liveItemRequests : demoItemRequests;
-  const pendingCount = isLiveAdmin ? liveRequests.filter((request) => request.backendStatus === "pending").length : 3;
+  const pendingLeaveCount = isLiveAdmin ? liveRequests.filter((request) => request.backendStatus === "pending").length : 3;
+  const pendingItemCount = isLiveAdmin ? activeItemRequests.filter((request) => request.backendStatus === "pending").length : 2;
+  const pendingReviewCount = isLiveAdmin ? liveTasks.filter((task) => task.status === "Submit Done").length : 1;
+  const pendingCount = pendingLeaveCount;
   const filteredStaff = useMemo(() => activeStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [activeStaff, query]);
   const liveAverage = liveStaff.length ? Math.round(liveStaff.reduce((sum, staff) => sum + staff.attendanceRate, 0) / liveStaff.length) : 0;
   const displayTrend = isLiveAdmin ? [{ label: "Periode", value: liveAverage, present: `${liveStaff.reduce((sum, staff) => sum + staff.presentDays, 0)} hari hadir` }] : attendanceTrend;
   const attendanceRowsForView = isLiveAdmin ? liveStaff.map((staff) => ({ date: analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period, staff: staff.name, id: "Person ID terpetakan", in: `${staff.presentDays} hari hadir`, out: `${staff.presentDays + staff.incomplete} hari terukur`, status: staff.attendanceRate >= 85 ? "Hadir" : "Perlu perhatian" })) : attendanceRows;
   const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
 
-  const updateRequest = (id: number, status: "Disetujui" | "Ditolak") => {
+  const updateRequest = (id: number, status: "Disetujui" | "Ditolak", note = "") => {
     if (isLiveAdmin) {
-      updateLeaveMutation.mutate({ requestId: id, status: status === "Disetujui" ? "approved" : "rejected" });
+      updateLeaveMutation.mutate({ requestId: id, status: status === "Disetujui" ? "approved" : "rejected", adminNote: note || undefined });
       return;
     }
     setRequestStates((current) => ({ ...current, [id]: status }));
@@ -343,8 +398,15 @@ export default function AdminPortalMockup() {
           <div className="mb-10 flex items-center gap-3 px-3"><SacredMark /><div><p className="text-[10px] uppercase tracking-[0.2em] text-amber-700">Precision Portal</p><p className="font-semibold text-slate-900">Admin / HR</p></div></div>
           <div className="mb-8 rounded-2xl bg-[#17233d] p-4 text-white"><div className="flex items-center gap-3"><Avatar className="h-11 w-11 border border-amber-200/70 bg-amber-100"><AvatarFallback className="bg-amber-100 text-sm font-semibold text-[#17233d]">HR</AvatarFallback></Avatar><div><p className="text-sm font-semibold">Nadia Hartono</p><p className="text-xs text-slate-300">HR Administrator</p></div></div><div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-300"><span>Access level</span><span className="font-medium text-amber-200">Full access</span></div></div>
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Workspace</p>
-          <nav className="space-y-1">
-            {navItems.map(({ label, icon: Icon, count }) => <button key={label} type="button" onClick={() => { setActiveNav(label); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label ? "bg-amber-50 font-semibold text-amber-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className={`h-4 w-4 ${activeNav === label ? "text-amber-700" : "text-slate-400"}`} />{label}{count && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{count}</span>}</button>)}
+          <nav className="space-y-4">
+            {navGroups.map((group) => {
+              const isExpandable = group.items.length > 1;
+              const isOpen = openNavGroups[group.label] ?? true;
+              return <div key={group.label}>
+                {group.label !== "Utama" && <button type="button" onClick={() => isExpandable && setOpenNavGroups((current) => ({ ...current, [group.label]: !isOpen }))} className="mb-1 flex w-full items-center justify-between px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">{group.label}{isExpandable ? (isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />) : null}</button>}
+                {(group.label === "Utama" || isOpen) && <div className="space-y-1">{group.items.map(({ label, icon: Icon }) => <button key={label} type="button" onClick={() => { setActiveNav(label); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label ? "bg-amber-50 font-semibold text-amber-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className={`h-4 w-4 ${activeNav === label ? "text-amber-700" : "text-slate-400"}`} />{label}{label === "Persetujuan Cuti" && pendingCount > 0 && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{pendingCount}</span>}{label === "Pengajuan Barang" && activeItemRequests.filter((request) => request.backendStatus === "pending").length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{activeItemRequests.filter((request) => request.backendStatus === "pending").length}</span>}{label === "Laporan Tugas" && pendingReviewCount > 0 && <span className="ml-auto rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white">{pendingReviewCount}</span>}</button>)}</div>}
+              </div>;
+            })}
           </nav>
           <div className="mt-auto rounded-2xl border border-amber-100 bg-amber-50/60 p-4"><div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><ShieldCheck className="h-4 w-4 text-amber-700" />Data terkelola aman</div><p className="text-xs leading-5 text-slate-500">Perubahan persetujuan dan saldo cuti tercatat untuk audit HR.</p></div>
           <button type="button" onClick={() => { void logout(); }} className="mt-5 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"><LogOut className="h-4 w-4" />Keluar dari portal</button>
@@ -358,25 +420,24 @@ export default function AdminPortalMockup() {
 
           <section className="flex flex-col gap-4 py-7 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 text-sm font-medium text-amber-700">Ringkasan operasional</p><h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat pagi, Nadia</h2><p className="mt-2 text-sm text-slate-500">Pantau kehadiran, cuti, dan tindak lanjut tim dalam satu layar.</p></div><div className="flex items-center gap-2"><div className="relative"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-700" /><select value={period} onChange={(event) => setPeriod(event.target.value)} className="h-10 appearance-none rounded-xl border border-amber-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-700 shadow-sm outline-none focus:border-amber-400"><option>11–15 Agustus 2026</option><option>01–15 Agustus 2026</option><option>01–31 Juli 2026</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /></div><Button type="button" className="h-10 bg-[#17233d] text-white hover:bg-[#223252]"><FileBarChart className="mr-2 h-4 w-4" />Export laporan</Button></div></section>
 
-          {activeNav === "Overview" && <>
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "30"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Dari 32 akun terdaftar"} trend={isLiveAdmin ? undefined : "+2 bulan ini"} tone="gold" /><MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "27"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "90% dari total staff"} trend={isLiveAdmin ? undefined : "+4,2% vs kemarin"} tone="green" /><MetricCard icon={Clock3} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "5"} detail="Terlambat atau belum checkout" trend={isLiveAdmin ? undefined : "-2 dari kemarin"} tone="blue" /><MetricCard icon={WalletCards} label="Menunggu persetujuan" value={String(pendingCount)} detail="Pengajuan cuti aktif" tone="purple" /></section>
-            <section className="mt-5 grid gap-5 xl:grid-cols-[1.45fr_0.85fr]"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-row items-start justify-between space-y-0 border-b border-slate-100 pb-4"><div><CardTitle className="text-base">Tren kehadiran minggu ini</CardTitle><p className="mt-1 text-xs text-slate-500">Persentase staff yang hadir per hari</p></div><Badge className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">{isLiveAdmin ? `Rata-rata ${liveAverage}%` : "Rata-rata 89%"}</Badge></CardHeader><CardContent className="p-5"><div className="flex h-64 items-end gap-3 border-b border-l border-slate-200 px-3 pb-0 pt-6 sm:gap-6">{displayTrend.map((item) => <div key={item.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-medium text-slate-400">{item.value}%</span><div className="w-full max-w-12 rounded-t-xl bg-gradient-to-t from-amber-600 to-amber-300 shadow-[0_8px_15px_rgba(217,119,6,0.18)]" style={{ height: `${item.value * 0.72}%` }} /><span className="text-[10px] text-slate-500">{item.label}</span><span className="hidden text-[10px] text-slate-400 sm:inline">{item.present}</span></div>)}</div><div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>Periode: {displayedPeriod}</span><span className="flex items-center gap-1 font-medium text-emerald-700"><ArrowUpRight className="h-3.5 w-3.5" />+3,8% dari minggu lalu</span></div></CardContent></Card><Card className="border-[#17233d] bg-[#17233d] text-white shadow-[0_14px_35px_rgba(23,35,61,0.18)]"><CardHeader className="border-b border-white/10 pb-4"><CardTitle className="text-base text-white">Tindak lanjut hari ini</CardTitle><p className="mt-1 text-xs text-slate-300">Prioritas yang membutuhkan perhatian Admin.</p></CardHeader><CardContent className="space-y-3 p-5"><div className="rounded-xl border border-white/10 bg-white/5 p-4"><div className="flex items-center justify-between"><span className="text-sm font-medium">Belum checkout</span><span className="text-xl font-semibold text-amber-200">2</span></div><p className="mt-1 text-xs text-slate-300">Rafi Nugraha dan Sinta Maharani</p></div><div className="rounded-xl border border-white/10 bg-white/5 p-4"><div className="flex items-center justify-between"><span className="text-sm font-medium">Pengajuan cuti</span><span className="text-xl font-semibold text-amber-200">{pendingCount}</span></div><p className="mt-1 text-xs text-slate-300">Menunggu pemeriksaan HR</p></div><div className="rounded-xl border border-white/10 bg-white/5 p-4"><div className="flex items-center justify-between"><span className="text-sm font-medium">Kehadiran rendah</span><span className="text-xl font-semibold text-amber-200">2</span></div><p className="mt-1 text-xs text-slate-300">Di bawah ambang 85% bulan ini</p></div><button type="button" onClick={() => setActiveNav("Performa")} className="flex w-full items-center justify-between pt-2 text-sm font-medium text-amber-200 hover:text-white">Buka analitik performa <ChevronRight className="h-4 w-4" /></button></CardContent></Card></section>
-            <section className="mt-5 grid gap-5 xl:grid-cols-[1.25fr_1fr]"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-4"><div><CardTitle className="text-base">Staff yang perlu ditinjau</CardTitle><p className="mt-1 text-xs text-slate-500">Berdasarkan kehadiran periode aktif.</p></div><Button type="button" variant="ghost" onClick={() => setActiveNav("Performa")} className="text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800">Lihat semua <ChevronRight className="ml-1 h-3.5 w-3.5" /></Button></CardHeader><CardContent className="p-0"><div className="divide-y divide-slate-100">{activeStaff.slice(2).map((staff) => <div key={staff.name} className="flex items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-500">{staff.role} · {staff.late} kali terlambat</p></div></div><div className="text-right"><p className="text-sm font-semibold text-rose-700">{staff.attendance}</p><p className="text-[10px] text-slate-400">kehadiran</p></div></div>)}</div></CardContent></Card><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-4"><div><CardTitle className="text-base">Pengajuan cuti terbaru</CardTitle><p className="mt-1 text-xs text-slate-500">Perlu keputusan Admin.</p></div><Badge className="border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50">{pendingCount} pending</Badge></CardHeader><CardContent className="space-y-3 p-5">{activeRequests.slice(0, 2).map((request) => <div key={request.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="flex min-w-0 items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{request.initials}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{request.name}</p><p className="text-xs text-slate-500">{request.type} · {request.days}</p></div></div><Button type="button" size="sm" variant="outline" onClick={() => setActiveNav("Persetujuan Cuti")} className="shrink-0 border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Tinjau</Button></div>)}</CardContent></Card></section>
+          {activeNav === "Ringkasan" && <>
+            <section className="mb-5 rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-700" /><div><p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p><p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p></div></div><div className="grid gap-3 md:grid-cols-3"><button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span><FileCheck2 className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Laporan Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span><ClipboardList className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span><Package className="h-5 w-5 text-amber-700" /></button></div></section>
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "4,3/5"} detail="Prioritas evaluasi kinerja" trend={isLiveAdmin ? undefined : "+0,4 bulan ini"} tone="gold" />
+              <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "27"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "90% dari total staff"} trend={isLiveAdmin ? undefined : "+4,2% vs kemarin"} tone="green" />
+              <MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "30"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Dari 32 akun terdaftar"} trend={isLiveAdmin ? undefined : "+2 bulan ini"} tone="blue" />
+              <MetricCard icon={AlertTriangle} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "5"} detail="Kehadiran atau tugas yang perlu ditindaklanjuti" trend={isLiveAdmin ? undefined : "-2 dari kemarin"} tone="purple" />
+            </section>
           </>}
 
-          {activeNav === "Upload CSV Absensi" && (
-            <section className="space-y-5">
-              <AttendanceUploader />
-            </section>
-          )}
-
-          {activeNav === "Manajemen Karyawan" && (
+          {activeNav === "Kelola Karyawan" && (
             <section className="space-y-5">
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base">Manajemen Karyawan & Hak Akses</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Kelola daftar staff, kode akses, divisi, jabatan, dan hak akses khusus persetujuan ruangan.</p>
+                    <p className="mt-1 text-xs text-slate-500">Kelola nama, divisi, jabatan, kode akses, saldo cuti, dan izin menu Inventaris setiap karyawan.</p>
+                    <div className="relative mt-3 w-full max-w-md"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={staffSearch} onChange={(event) => setStaffSearch(event.target.value)} placeholder="Cari nama, divisi, atau kode akses" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div>
                   </div>
                   <Button type="button" onClick={() => setShowAddStaffModal(true)} className="bg-[#17233d] text-white hover:bg-[#223252]">
                     <UsersRound className="mr-2 h-4 w-4" /> Tambah Karyawan
@@ -391,14 +452,16 @@ export default function AdminPortalMockup() {
                         <th className="px-5 py-4 font-medium">Jabatan</th>
                         <th className="px-5 py-4 font-medium">Kode Akses</th>
                         <th className="px-5 py-4 font-medium">Hak Akses Ruangan</th>
+                        <th className="px-5 py-4 font-medium">Inventaris</th>
+                        <th className="px-5 py-4 font-medium">Cuti Tahunan</th>
                         <th className="px-5 py-4 font-medium">Status</th>
                         <th className="px-5 py-4 font-medium text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {demoStaffList.map((st) => (
+                      {filteredStaffProfiles.map((st: any) => (
                         <tr key={st.id} className="hover:bg-amber-50/30">
-                          <td className="px-5 py-4 font-medium text-slate-900">{st.name}</td>
+                          <td className="px-5 py-4 font-medium text-slate-900">{st.personName ?? st.name}</td>
                           <td className="px-5 py-4 text-slate-600">{st.divisi}</td>
                           <td className="px-5 py-4 text-slate-600">{st.jabatan}</td>
                           <td className="px-5 py-4 font-mono text-xs text-amber-800">{st.accessCode}</td>
@@ -409,6 +472,8 @@ export default function AdminPortalMockup() {
                               <span className="text-xs text-slate-400">Standar</span>
                             )}
                           </td>
+                          <td className="px-5 py-4"><label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={Boolean(st.canManageInventory)} onChange={(event) => { if (isLiveAdmin) inventoryAccessMutation.mutate({ staffId: st.id, canManageInventory: event.target.checked }); else setDemoStaffList((current) => current.map((item) => item.id === st.id ? { ...item, canManageInventory: event.target.checked } : item)); }} className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" /><span>{st.canManageInventory ? "Aktif" : "Nonaktif"}</span></label></td>
+                          <td className="px-5 py-4"><div className="flex items-center gap-2"><input type="number" min="0" max="366" value={annualLeaveDraft[st.id] ?? String(st.annualLeaveBalance ?? 12)} onChange={(event) => setAnnualLeaveDraft((current) => ({ ...current, [st.id]: event.target.value }))} className="h-9 w-20 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-amber-400" /><Button type="button" size="sm" variant="ghost" onClick={() => annualLeaveMutation.mutate({ userId: st.userId, annualLeaveBalance: Number(annualLeaveDraft[st.id] ?? st.annualLeaveBalance ?? 12) })} className="text-xs text-amber-700 hover:bg-amber-50">Simpan</Button></div></td>
                           <td className="px-5 py-4">
                             <Badge className={st.status === "Aktif" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
                               {st.status}
@@ -420,12 +485,13 @@ export default function AdminPortalMockup() {
                                 Edit
                               </Button>
                               <Button type="button" size="sm" variant="outline" onClick={() => {
-                                setDemoStaffList(demoStaffList.map(item => item.id === st.id ? { ...item, status: item.status === "Aktif" ? "Terminate" : "Aktif" } : item));
-                                setToast(`Status ${st.name} diubah.`);
-                                window.setTimeout(() => setToast(""), 3000);
+                                const nextStatus = st.status === "Aktif" ? "Terminate" : "Aktif";
+                                if (isLiveAdmin) updateStaffMutation.mutate({ staffId: st.id, personName: st.personName, divisi: st.divisi, jabatan: st.jabatan, canManageRoomBooking: Boolean(st.canManageRoomBooking), canManageInventory: Boolean(st.canManageInventory), status: nextStatus });
+                                else setDemoStaffList((current) => current.map((item) => item.id === st.id ? { ...item, status: nextStatus } : item));
                               }} className={st.status === "Aktif" ? "border-rose-200 text-xs text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50"}>
                                 {st.status === "Aktif" ? "Terminate" : "Aktifkan"}
                               </Button>
+                              <Button type="button" size="sm" variant="outline" onClick={() => { if (window.confirm(`Hapus data ${st.personName ?? st.name}?`)) { if (isLiveAdmin) deleteStaffMutation.mutate({ staffId: st.id }); else setDemoStaffList((current) => current.filter((item) => item.id !== st.id)); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                             </div>
                           </td>
                         </tr>
@@ -437,13 +503,25 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Absensi Staff" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Absensi seluruh staff</CardTitle><p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Data berasal dari CSV terakhir yang diunggah.</p></div><div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Tanggal</th><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Check-in</th><th className="px-5 py-4 font-medium">Check-out</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{attendanceRowsForView.filter((row) => `${row.staff} ${row.id}`.toLowerCase().includes(query.toLowerCase())).map((row) => <tr key={`${row.date}-${row.id}`} className="hover:bg-amber-50/30"><td className="px-5 py-4 text-slate-600">{row.date}</td><td className="px-5 py-4"><p className="font-medium text-slate-800">{row.staff}</p><p className="text-xs text-slate-400">{row.id}</p></td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4"><Button type="button" size="sm" variant="ghost" className="text-xs text-amber-700 hover:bg-amber-50">Detail</Button></td></tr>)}</tbody></table></CardContent></Card></section>}
+          {activeNav === "Laporan Kehadiran" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Laporan Kehadiran dari CSV</CardTitle><p className="mt-1 text-xs text-slate-500">Upload data mentah absensi, pilih rentang periode, lalu proses menjadi laporan Excel per karyawan.</p></CardHeader><CardContent className="p-5"><AttendanceUploader /></CardContent></Card>
+            </section>
+          )}
 
-          {activeNav === "Performa" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Analitik performa kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Gunakan metrik ini sebagai sinyal tindak lanjut, bukan penilaian tunggal.</p></div><Badge className="w-fit border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Ambang perhatian &lt; 85%</Badge></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Kehadiran</th><th className="px-5 py-4 font-medium">Terlambat</th><th className="px-5 py-4 font-medium">Tidak lengkap</th><th className="px-5 py-4 font-medium">Tren</th><th className="px-5 py-4 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredStaff.map((staff) => <tr key={staff.name} className="hover:bg-amber-50/30"><td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-400">{staff.role}</p></div></div></td><td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span><div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} /></div></div></td><td className="px-5 py-4 text-slate-600">{staff.late} kali</td><td className="px-5 py-4 text-slate-600">{staff.incomplete} hari</td><td className="px-5 py-4">{staff.trend === "up" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-rose-600" />}</td><td className="px-5 py-4"><Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>{staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}</Badge></td></tr>)}</tbody></table></CardContent></Card></section>}
+          {activeNav === "Absensi Detail" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Absensi seluruh staff</CardTitle><p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Data berasal dari CSV terakhir yang diunggah.</p></div><div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Tanggal</th><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Check-in</th><th className="px-5 py-4 font-medium">Check-out</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Keterangan</th><th className="px-5 py-4 font-medium">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{attendanceRowsForView.filter((row) => `${row.staff} ${row.id}`.toLowerCase().includes(query.toLowerCase())).map((row) => <tr key={`${row.date}-${row.id}`} className="hover:bg-amber-50/30"><td className="px-5 py-4 text-slate-600">{row.date}</td><td className="px-5 py-4"><p className="font-medium text-slate-800">{row.staff}</p><p className="text-xs text-slate-400">{row.id}</p></td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4 text-xs font-medium"><span className={row.status === "Belum checkout" || row.status === "Tidak hadir" || row.status === "Perlu perhatian" ? "text-rose-700" : "text-slate-400"}>{row.status === "Belum checkout" ? "Perlu perhatian: belum checkout" : row.status === "Tidak hadir" ? "Perlu perhatian: tidak ada rekaman" : row.status === "Terlambat" ? "Perlu perhatian: datang terlambat" : "Tidak ada catatan"}</span></td><td className="px-5 py-4"><Button type="button" size="sm" variant="ghost" className="text-xs text-amber-700 hover:bg-amber-50">Detail</Button></td></tr>)}</tbody></table></CardContent></Card></section>}
 
-          {activeNav === "Persetujuan Cuti" && <section className="space-y-5"><div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Disetujui bulan ini" value={isLiveAdmin ? "—" : "14"} detail={isLiveAdmin ? "Belum dihitung dari periode aktif" : "Dari 18 pengajuan"} trend={isLiveAdmin ? undefined : "+16% bulan lalu"} tone="green" /><MetricCard icon={WalletCards} label="Sisa kuota tim" value={isLiveAdmin ? "—" : "78 hari"} detail={isLiveAdmin ? "Tersedia setelah profil dimuat" : "Akumulasi staff aktif"} tone="gold" /></div><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, dan saldo sebelum mengambil keputusan.</p></CardHeader><CardContent className="divide-y divide-slate-100 p-0">{activeRequests.map((request) => { const status = requestStates[request.id] ?? ("backendStatus" in request ? (request.backendStatus === "approved" ? "Disetujui" : request.backendStatus === "rejected" ? "Ditolak" : "Menunggu") : "Menunggu"); return <div key={request.id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between"><div className="flex min-w-0 items-start gap-3"><Avatar className="h-10 w-10 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{request.initials}</AvatarFallback></Avatar><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-medium text-slate-800">{request.name}</p><Badge className="border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50">{request.type}</Badge></div><p className="mt-1 text-sm text-slate-600">{request.period} <span className="text-slate-400">· {request.days}</span></p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p></div></div><div className="flex items-center gap-2 lg:shrink-0"><Badge className={status === "Menunggu" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50"}>{status}</Badge>{status === "Menunggu" && <><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui")} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => updateRequest(request.id, "Ditolak")} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></>}</div></div>; })}</CardContent></Card></section>}
+          {activeNav === "Kinerja Kehadiran" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Analitik performa kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Gunakan metrik ini sebagai sinyal tindak lanjut, bukan penilaian tunggal.</p></div><Badge className="w-fit border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Ambang perhatian &lt; 85%</Badge></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Kehadiran</th><th className="px-5 py-4 font-medium">Terlambat</th><th className="px-5 py-4 font-medium">Tidak lengkap</th><th className="px-5 py-4 font-medium">Tren</th><th className="px-5 py-4 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredStaff.map((staff) => <tr key={staff.name} className="hover:bg-amber-50/30"><td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-400">{staff.role}</p></div></div></td><td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span><div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} /></div></div></td><td className="px-5 py-4 text-slate-600">{staff.late} kali</td><td className="px-5 py-4 text-slate-600">{staff.incomplete} hari</td><td className="px-5 py-4">{staff.trend === "up" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-rose-600" />}</td><td className="px-5 py-4"><Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>{staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}</Badge></td></tr>)}</tbody></table></CardContent></Card></section>}
 
-          {activeNav === "Persetujuan Barang" && (
+          {activeNav === "Persetujuan Cuti" && (
+            <section className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingLeaveCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Sudah direspons" value={String(activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").length)} detail="Disetujui atau ditolak" tone="green" /><MetricCard icon={WalletCards} label="Saldo cuti tim" value={isLiveAdmin ? `${(staffProfilesQuery.data ?? []).reduce((sum, profile) => sum + Number(profile.annualLeaveBalance ?? 0), 0)} hari` : "78 hari"} detail="Dapat diubah di Kelola Karyawan" tone="gold" /></div>
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, saldo, dan berikan keterangan sebelum mengambil keputusan.</p></CardHeader><CardContent className="space-y-4 p-5">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").map((request) => { const profile = (staffProfilesQuery.data ?? []).find((item) => item.userId === (request as any).userId); return <div key={request.id} className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-4"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-900">{request.name}</p><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{request.type}</Badge></div><p className="mt-2 text-sm text-slate-600">{request.period} · {request.days}</p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p>{profile && <p className="mt-2 text-xs font-medium text-emerald-700">Saldo tersedia: {profile.annualLeaveBalance} hari</p>}</div><div className="flex min-w-[230px] flex-col gap-2"><textarea value={leaveNoteDraft[request.id] ?? ""} onChange={(event) => setLeaveNoteDraft((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib diisi saat menolak)" className="h-20 rounded-xl border border-slate-200 bg-white p-3 text-xs outline-none focus:border-amber-400" /><div className="flex justify-end gap-2"><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui", leaveNoteDraft[request.id])} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (!leaveNoteDraft[request.id]?.trim()) { setToast("Keterangan wajib diisi untuk penolakan cuti."); window.setTimeout(() => setToast(""), 3000); return; } updateRequest(request.id, "Ditolak", leaveNoteDraft[request.id]); }} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></div></div></div></div>; })}{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").length === 0 && <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada pengajuan cuti yang menunggu keputusan.</div>}</CardContent></Card>
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Riwayat respons cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Pengajuan yang sudah disetujui atau ditolak ditampilkan di tabel histori.</p></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Karyawan</th><th className="px-5 py-4 font-medium">Periode</th><th className="px-5 py-4 font-medium">Keterangan Pengajuan</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Catatan Admin</th></tr></thead><tbody className="divide-y divide-slate-100">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").map((request) => { const status = requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "rejected" ? "Ditolak" : "Disetujui"); return <tr key={request.id}><td className="px-5 py-4 font-medium text-slate-800">{request.name}</td><td className="px-5 py-4 text-slate-600">{request.period} · {request.days}</td><td className="px-5 py-4 text-slate-600">{request.reason}</td><td className="px-5 py-4"><Badge className={status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50"}>{status}</Badge></td><td className="px-5 py-4 text-xs text-slate-500">{leaveNoteDraft[request.id] || (request as any).adminNote || "—"}</td></tr>; })}</tbody></table></CardContent></Card>
+            </section>
+          )}
+
+          {activeNav === "Pengajuan Barang" && (
             <section className="space-y-5">
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="border-b border-slate-100">
@@ -471,11 +549,11 @@ export default function AdminPortalMockup() {
                             </p>
                             <p className="mt-1 text-xs text-slate-500">
                               Pemohon: <span className="font-medium text-slate-700">{req.name}</span> ({req.submitted}) · Catatan: {req.description}
-                            </p>
+                            </p>{req.adminNote && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Keputusan Admin: {req.adminNote}</p>}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 lg:shrink-0">
-                          <Badge className={status === "Menunggu" ? "border-amber-200 bg-amber-50 text-amber-700" : status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
+                        <div className="flex min-w-[250px] flex-col gap-2 lg:shrink-0"><textarea value={itemNoteDraft[req.id] ?? ""} onChange={(event) => setItemNoteDraft((current) => ({ ...current, [req.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib saat menolak)" className="h-16 rounded-xl border border-slate-200 bg-white p-2.5 text-xs outline-none focus:border-amber-400" />
+                          <div className="flex items-center justify-end gap-2"><Badge className={status === "Menunggu" ? "border-amber-200 bg-amber-50 text-amber-700" : status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
                             {status}
                           </Badge>
                           {status === "Menunggu" && (
@@ -485,7 +563,7 @@ export default function AdminPortalMockup() {
                                 size="sm"
                                 onClick={() => {
                                   if (isLiveAdmin) {
-                                    updateItemMutation.mutate({ requestId: req.id, status: "approved" });
+                                    updateItemMutation.mutate({ requestId: req.id, status: "approved", adminNote: itemNoteDraft[req.id] || undefined });
                                   } else {
                                     setRequestStates((c) => ({ ...c, [statusKey]: "Disetujui" }));
                                     setToast("Pengajuan barang disetujui dalam mode demo.");
@@ -502,7 +580,8 @@ export default function AdminPortalMockup() {
                                 variant="outline"
                                 onClick={() => {
                                   if (isLiveAdmin) {
-                                    updateItemMutation.mutate({ requestId: req.id, status: "rejected" });
+                                    if (!itemNoteDraft[req.id]?.trim()) { setToast("Keterangan wajib diisi untuk penolakan pengajuan barang."); window.setTimeout(() => setToast(""), 3000); return; }
+                                    updateItemMutation.mutate({ requestId: req.id, status: "rejected", adminNote: itemNoteDraft[req.id] });
                                   } else {
                                     setRequestStates((c) => ({ ...c, [statusKey]: "Ditolak" }));
                                     setToast("Pengajuan barang ditolak dalam mode demo.");
@@ -515,6 +594,7 @@ export default function AdminPortalMockup() {
                               </Button>
                             </>
                           )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -627,86 +707,53 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Review Tugas & KPI" && (
-            <section className="space-y-6">
+          {activeNav === "Laporan Tugas" && (
+            <section className="space-y-5">
               <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="border-b border-slate-100 pb-4">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                     <div>
-                      <CardTitle className="text-lg">Review Tugas Staff & Penilaian KPI</CardTitle>
-                      <p className="mt-1 text-xs text-slate-500">Periksa tugas yang berstatus 'Submit Done', berikan checklist komunikasi & kreativitas, tandai penundaan pihak lain, dan selesaikan tugas.</p>
+                      <CardTitle className="text-lg">Laporan Tugas & Review Atasan</CardTitle>
+                      <p className="mt-1 text-xs text-slate-500">Filter tugas berdasarkan karyawan, status, atau deadline. Tugas yang dikirim untuk review dapat diverifikasi melalui foto sebelum diselesaikan.</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Total Poin Maksimal: 5</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select value={taskStaffFilter} onChange={(event) => setTaskStaffFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400"><option>Semua karyawan</option>{taskStaffOptions.map((staffName) => <option key={staffName}>{staffName}</option>)}</select>
+                      <select value={taskStatusFilter} onChange={(event) => setTaskStatusFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400"><option>Semua status</option><option>Dalam Proses</option><option>Submit Done</option><option>Tertunda</option><option>Selesai</option><option>Terlambat</option></select>
+                      <div className="flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => setTaskViewMode("list")} className={`rounded-lg p-2 ${taskViewMode === "list" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan daftar"><List className="h-4 w-4" /></button><button type="button" onClick={() => setTaskViewMode("grid")} className={`rounded-lg p-2 ${taskViewMode === "grid" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan grid"><LayoutGrid className="h-4 w-4" /></button></div>
                     </div>
                   </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{isLiveAdmin ? `${filteredTasks.length} tugas ditemukan` : "3 tugas contoh"}</Badge><Badge className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">Rata-rata KPI: {isLiveAdmin ? `${averageKpi}/5` : "4,3/5"}</Badge><Badge className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review pending: {pendingReviewCount}</Badge></div>
                 </CardHeader>
-                <CardContent className="p-6 space-y-6">
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {[
-                      { id: 101, staffName: "Rafi Nugraha", title: "Penyusunan Jadwal Ibadah Raya Minggu", category: "Media & Kreatif", subcategory: "Desain Visual", status: "Submit Done", deadline: "2026-08-15", hasComm: true, hasCreat: true, delayed: false, score: 5, grade: "A" },
-                      { id: 102, staffName: "Alya Rahmawati", title: "Rekonsiliasi Keuangan Bulanan Cabang Puri", category: "Administrasi", subcategory: "Laporan Keuangan", status: "Dalam Proses", deadline: "2026-08-18", hasComm: false, hasCreat: false, delayed: false, score: 3, grade: "C" },
-                      { id: 103, staffName: "Nadia Putri", title: "Maintenance Sound System Utama", category: "Operasional", subcategory: "Teknis Audio", status: "Selesai", deadline: "2026-08-12", hasComm: true, hasCreat: true, delayed: false, score: 5, grade: "A" },
-                    ].map((task) => (
-                      <div key={task.id} className="rounded-2xl border border-amber-200/75 bg-[#fffdf8] p-5 shadow-sm space-y-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{task.staffName}</span>
-                              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${task.status === "Submit Done" ? "bg-amber-500 text-white" : task.status === "Selesai" ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"}`}>{task.status}</span>
-                            </div>
-                            <h3 className="mt-2 text-base font-semibold text-slate-900">{task.title}</h3>
-                            <p className="text-xs text-slate-500">{task.category} &gt; {task.subcategory} · Deadline: {task.deadline}</p>
+                <CardContent className="p-5">
+                  <div className={taskViewMode === "grid" ? "grid gap-4 xl:grid-cols-2" : "space-y-4"}>
+                    {(isLiveAdmin ? filteredTasks : [
+                      { id: 101, staffName: "Rafi Nugraha", title: "Penyusunan Jadwal Ibadah Raya Minggu", description: "Menyusun jadwal dan materi pendukung ibadah.", status: "Submit Done", dueDate: "2026-08-15", priority: "Tinggi", proofPhotoUrl: "", kpiScore: null, adminReviewNotes: null, adminEstimatedDueDate: null },
+                      { id: 102, staffName: "Alya Rahmawati", title: "Rekonsiliasi Keuangan Bulanan Cabang Puri", description: "Rekonsiliasi transaksi dan laporan bulanan.", status: "Dalam Proses", dueDate: "2026-08-18", priority: "Sedang", proofPhotoUrl: "", kpiScore: "3/5", adminReviewNotes: null, adminEstimatedDueDate: null },
+                      { id: 103, staffName: "Nadia Putri", title: "Maintenance Sound System Utama", description: "Pemeriksaan perangkat audio utama.", status: "Terlambat", dueDate: "2026-08-12", priority: "Tinggi", proofPhotoUrl: "", kpiScore: "2/5", adminReviewNotes: "Menunggu koordinasi teknis.", adminEstimatedDueDate: "2026-08-19" },
+                    ]).map((task: any) => {
+                      const draft = taskReviewState[task.id] ?? { hasCommunication: Boolean(task.hasCommunication), hasCreativity: Boolean(task.hasCreativity), isAccurate: true, isOnTime: task.status !== "Terlambat", isDelayed: Boolean(task.isDelayedForOther), notes: task.adminReviewNotes ?? "", estimatedDueDate: task.adminEstimatedDueDate ?? task.dueDate ?? "" };
+                      const score = Number((Number(draft.hasCommunication) + Number(draft.hasCreativity) + Number(draft.isAccurate) * 2 + Number(draft.isOnTime)).toFixed(1));
+                      const isSubmitted = task.status === "Submit Done" || task.status === "Terlambat";
+                      const isLate = task.status === "Terlambat" || (task.dueDate && new Date(`${task.dueDate}T23:59:59`) < new Date() && task.status !== "Selesai");
+                      const updateDraft = (patch: Partial<typeof draft>) => setTaskReviewState((current) => ({ ...current, [task.id]: { ...draft, ...patch } }));
+                      return (
+                        <article key={task.id} className="rounded-2xl border border-amber-200/75 bg-[#fffdf8] p-5 shadow-sm">
+                          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge className="border-amber-200 bg-amber-100 text-amber-900 hover:bg-amber-100">{task.staffName}</Badge><Badge className={task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : task.status === "Submit Done" ? "border-amber-200 bg-amber-500 text-white hover:bg-amber-500" : isLate ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-50"}>{isLate && task.status !== "Selesai" ? "Terlambat" : task.status}</Badge><Badge className="border-slate-200 bg-white text-slate-600 hover:bg-white">Prioritas {task.priority ?? "Sedang"}</Badge></div><h3 className="mt-3 text-base font-semibold text-slate-950">{task.title}</h3><p className="mt-1 text-xs text-slate-500">Deadline: {task.dueDate ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("id-ID") : "Belum diatur"}{task.adminEstimatedDueDate ? ` · Estimasi Admin: ${new Date(`${task.adminEstimatedDueDate}T00:00:00`).toLocaleDateString("id-ID")}` : ""}</p><p className="mt-2 text-sm leading-6 text-slate-600">{task.description || "Tidak ada deskripsi pekerjaan."}</p></div>
+                            <div className="flex items-center gap-3 lg:shrink-0"><div className="text-right"><p className="text-[10px] uppercase tracking-wider text-slate-400">Nilai KPI</p><p className="text-2xl font-bold text-amber-700">{task.kpiScore ?? `${score}/5`}</p></div>{task.proofPhotoUrl ? <img src={task.proofPhotoUrl} alt={`Bukti ${task.title}`} className="h-16 w-16 rounded-xl border border-amber-200 object-cover" /> : <div className="flex h-16 w-16 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-400"><ImageIcon className="h-5 w-5" /><span className="mt-1 text-[9px]">Tanpa foto</span></div>}</div>
                           </div>
-                          <div className="text-right">
-                            <span className="text-2xl font-bold text-amber-700">Grade {task.grade}</span>
-                            <p className="text-[10px] text-slate-400">Poin: {task.score}/5</p>
+                          <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.1fr]">
+                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan</p>{task.proofPhotoUrl ? <a href={task.proofPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-medium text-amber-700 hover:underline">Buka foto bukti yang dikirim staff</a> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim foto bukti pekerjaan.</p>}{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
+                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI sebelum tugas diselesaikan</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.hasCommunication} onChange={(event) => updateDraft({ hasCommunication: event.target.checked })} className="rounded text-amber-600" />Komunikasi bidang terkait <span className="ml-auto text-slate-400">1 pt</span></label><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.hasCreativity} onChange={(event) => updateDraft({ hasCreativity: event.target.checked })} className="rounded text-amber-600" />Kreativitas & inovasi <span className="ml-auto text-slate-400">1 pt</span></label><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.isAccurate} onChange={(event) => updateDraft({ isAccurate: event.target.checked })} className="rounded text-amber-600" />Ketepatan hasil kerja <span className="ml-auto text-slate-400">2 pt</span></label><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.isOnTime} onChange={(event) => updateDraft({ isOnTime: event.target.checked })} className="rounded text-amber-600" />Tepat waktu <span className="ml-auto text-slate-400">1 pt</span></label></div><div className="mt-3 grid gap-3 sm:grid-cols-2"><textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau alasan pengembalian" className="h-20 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" /><input type="date" value={draft.estimatedDueDate} onChange={(event) => updateDraft({ estimatedDueDate: event.target.value })} className="h-10 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-amber-400" aria-label="Estimasi tanggal selesai dari Admin" /></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-slate-500">Grade sementara: <strong className="text-amber-700">{score >= 4.5 ? "A" : score >= 3.5 ? "B" : score >= 2.5 ? "C" : "D"}</strong> ({score}/5)</span><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => delayTaskMutation.mutate({ id: task.id, notes: draft.notes || "Mohon lengkapi pekerjaan sesuai catatan Admin.", estimatedDueDate: draft.estimatedDueDate || undefined })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan ke Staff</Button>{isSubmitted && <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, hasCommunication: draft.hasCommunication ? 1 : 0, hasCreativity: draft.hasCreativity ? 1 : 0, isAccurate: draft.isAccurate ? 1 : 0, isOnTime: draft.isOnTime ? 1 : 0, isDelayedForOther: draft.isDelayed ? 1 : 0, adminReviewNotes: draft.notes || undefined, adminEstimatedDueDate: draft.estimatedDueDate || undefined, kpiScore: `${score}/5` })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Selesaikan & Simpan KPI</Button>}</div></div></div>
                           </div>
-                        </div>
-
-                        <div className="rounded-xl border border-amber-100 bg-white p-4 space-y-3">
-                          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Form Review Atasan & KPI</p>
-                          <div className="grid grid-cols-2 gap-2 text-xs">
-                            <label className="flex items-center gap-2 cursor-pointer bg-slate-50 p-2 rounded-lg border border-slate-200">
-                              <input type="checkbox" defaultChecked={task.hasComm} className="rounded text-amber-600" />
-                              <span>Komunikasi Bidang Terkait</span>
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer bg-slate-50 p-2 rounded-lg border border-slate-200">
-                              <input type="checkbox" defaultChecked={task.hasCreat} className="rounded text-amber-600" />
-                              <span>Kreativitas & Inovasi</span>
-                            </label>
-                          </div>
-                          <div className="flex items-center justify-between pt-2">
-                            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                              <input type="checkbox" defaultChecked={task.delayed} className="rounded text-amber-600" />
-                              <span>Pekerjaan Ditunda (Pihak Lain)</span>
-                            </label>
-                            <Button size="sm" onClick={() => {
-                              setToast(`Review tugas ${task.title} berhasil disimpan & dinilai.`);
-                              window.setTimeout(() => setToast(""), 3000);
-                            }} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-9">
-                              Selesaikan & Nilai KPI
-                            </Button>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1 pt-1">
-                          <div className="flex justify-between text-[11px] text-slate-500">
-                            <span>Bobot Ketepatan & Tepat Waktu</span>
-                            <span className="font-semibold text-amber-800">88% (Sangat Baik)</span>
-                          </div>
-                          <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                            <div className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 rounded-full" style={{ width: '88%' }} />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                        </article>
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>
             </section>
           )}
-
           {activeNav === "Kelola Admin" && (
             <section className="space-y-5">
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
@@ -836,23 +883,25 @@ export default function AdminPortalMockup() {
             <form onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              const newSt = {
-                id: demoStaffList.length + 1,
-                name: String(fd.get("name") || "Staff Baru"),
-                divisi: String(fd.get("divisi") || "General"),
-                jabatan: String(fd.get("jabatan") || "Staff"),
-                accessCode: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-                canManageRoomBooking: fd.get("canManageRoomBooking") === "on",
-                status: "Aktif",
-              };
-              setDemoStaffList([newSt, ...demoStaffList]);
-              setShowAddStaffModal(false);
-              setToast(`Karyawan ${newSt.name} berhasil ditambahkan.`);
-              window.setTimeout(() => setToast(""), 3000);
+              const personName = String(fd.get("personName") || "Staff Baru");
+              const divisi = String(fd.get("divisi") || "General");
+              const jabatan = String(fd.get("jabatan") || "Staff");
+              const accessCode = String(fd.get("accessCode") || `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
+              const canManageRoomBooking = fd.get("canManageRoomBooking") === "on";
+              const canManageInventory = fd.get("canManageInventory") === "on";
+              const annualLeaveBalance = Number(fd.get("annualLeaveBalance") || 12);
+              if (isLiveAdmin) {
+                addStaffMutation.mutate({ personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
+              } else {
+                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
+                setShowAddStaffModal(false);
+                setToast(`Karyawan ${personName} berhasil ditambahkan.`);
+                window.setTimeout(() => setToast(""), 3000);
+              }
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama Karyawan</label>
-                <input required name="name" placeholder="Nama lengkap" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                <input required name="personName" placeholder="Nama lengkap" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
@@ -862,9 +911,21 @@ export default function AdminPortalMockup() {
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
                 <input required name="jabatan" defaultValue="Staff" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kode Akses</label>
+                <input required name="accessCode" placeholder="Contoh: EMP-0SZMI5" className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm uppercase outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Total Cuti Tahunan</label>
+                <input required type="number" min="0" max="366" name="annualLeaveBalance" defaultValue="12" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
               <div className="flex items-center gap-3 pt-2">
                 <input type="checkbox" id="canManageRoomBooking" name="canManageRoomBooking" className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
-                <label htmlFor="canManageRoomBooking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan (setujui / tolak / edit jam)</label>
+                <label htmlFor="canManageRoomBooking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan</label>
+              </div>
+              <div className="flex items-center gap-3">
+                <input type="checkbox" id="canManageInventory" name="canManageInventory" className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <label htmlFor="canManageInventory" className="text-sm font-medium text-slate-700">Izinkan menu Inventaris di Portal Staff</label>
               </div>
               <div className="flex justify-end gap-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => setShowAddStaffModal(false)}>Batal</Button>
@@ -978,29 +1039,32 @@ export default function AdminPortalMockup() {
               const personName = String(fd.get("personName") || "");
               const divisi = String(fd.get("divisi") || "");
               const jabatan = String(fd.get("jabatan") || "");
+              const accessCode = String(fd.get("accessCode") || editingStaff.accessCode || "");
               const canManageRoomBooking = fd.get("canManageRoomBooking") === "on";
+              const canManageInventory = fd.get("canManageInventory") === "on";
               const status = String(fd.get("status") || "Aktif") as "Aktif" | "Terminate";
 
-              setDemoStaffList(demoStaffList.map(st => st.id === editingStaff.id ? {
-                ...st,
-                name: personName,
-                divisi,
-                jabatan,
-                canManageRoomBooking,
-                status,
-              } : st));
-              setShowEditModal(false);
-              setEditingStaff(null);
-              setToast("Data karyawan berhasil diperbarui.");
-              window.setTimeout(() => setToast(""), 3000);
+              if (isLiveAdmin) {
+                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, status });
+              } else {
+                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, status } : st));
+                setShowEditModal(false);
+                setEditingStaff(null);
+                setToast("Data karyawan berhasil diperbarui.");
+                window.setTimeout(() => setToast(""), 3000);
+              }
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama</label>
-                <input required name="personName" defaultValue={editingStaff.name} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                <input required name="personName" defaultValue={editingStaff.personName ?? editingStaff.name} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
                 <input required name="divisi" defaultValue={editingStaff.divisi} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kode Akses</label>
+                <input required name="accessCode" defaultValue={editingStaff.accessCode} className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm uppercase outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
@@ -1015,7 +1079,11 @@ export default function AdminPortalMockup() {
               </div>
               <div className="flex items-center gap-2 pt-2">
                 <input type="checkbox" name="canManageRoomBooking" id="edit-room-booking" defaultChecked={editingStaff.canManageRoomBooking} className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
-                <label htmlFor="edit-room-booking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan (setujui / tolak / edit jam)</label>
+                <label htmlFor="edit-room-booking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan</label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="checkbox" name="canManageInventory" id="edit-inventory-access" defaultChecked={editingStaff.canManageInventory} className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <label htmlFor="edit-inventory-access" className="text-sm font-medium text-slate-700">Izinkan menu Inventaris di Portal Staff</label>
               </div>
               <div className="flex justify-end gap-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => { setShowEditModal(false); setEditingStaff(null); }}>Batal</Button>

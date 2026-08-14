@@ -24,6 +24,13 @@ describe("attendance router contract", () => {
     ]));
   });
 
+  it("exposes Admin task review procedures", () => {
+    const tasksRouter = appRouter._def.record.tasks as Record<string, { _def?: { type?: string } }>;
+    expect(tasksRouter.reviewAndCompleteTask?._def?.type).toBe("mutation");
+    expect(tasksRouter.setTaskDelayed?._def?.type).toBe("mutation");
+    expect(tasksRouter.submitTaskProof?._def?.type).toBe("mutation");
+  });
+
   it("keeps staff and admin operations behind protected procedures", () => {
     const attendanceRouter = appRouter._def.record.attendance as Record<string, { _def?: { type?: string } }>;
     expect(attendanceRouter.getMyAttendance?._def?.type).toBe("query");

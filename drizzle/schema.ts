@@ -63,6 +63,7 @@ export const staffProfiles = mysqlTable("staff_profiles", {
   divisi: text("divisi"),
   jabatan: varchar("jabatan", { length: 128 }).default("Staff"),
   canManageRoomBooking: boolean("canManageRoomBooking").default(false).notNull(),
+  canManageInventory: boolean("canManageInventory").default(false).notNull(),
   status: mysqlEnum("status", ["Aktif", "Terminate"]).default("Aktif").notNull(),
   annualLeaveBalance: int("annualLeaveBalance").default(12).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -160,9 +161,13 @@ export const tasks = mysqlTable("tasks", {
   // KPI & Review fields
   hasCommunication: int("hasCommunication").default(0), // 0 or 1
   hasCreativity: int("hasCreativity").default(0), // 0 or 1
+  isAccurate: int("isAccurate").default(0), // 0 or 1 — ketepatan hasil kerja
+  isOnTime: int("isOnTime").default(0), // 0 or 1 — selesai sesuai estimasi
   isDelayedForOther: int("isDelayedForOther").default(0), // 0 or 1 (ditunda karena pihak lain, excluded from KPI)
   kpiScore: varchar("kpiScore", { length: 64 }), // e.g. "5/5"
   adminReviewNotes: text("adminReviewNotes"),
+  proofPhotoUrl: text("proofPhotoUrl"),
+  adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
   isRecurring: int("isRecurring").default(0), // 1 if weekly recurring
   scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
