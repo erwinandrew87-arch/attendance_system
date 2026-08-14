@@ -2849,11 +2849,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Kelola Admin & Hak Akses Berbasis Email
-- [ ] Buat tabel database atau kolom role/admin whitelist untuk email Admin/HR
-- [ ] Tambahkan tRPC procedures `listAdmins`, `addAdminEmail`, dan `removeAdminEmail` (hanya dapat diakses Owner)
-- [ ] Integrasikan menu "Kelola Admin" di Portal Admin dengan form input email dan tabel daftar admin
-- [ ] Uji fungsionalitas penambahan dan pencabutan akses admin
-- [ ] Simpan checkpoint dan publikasikan
+- [x] Buat tabel database atau kolom role/admin whitelist untuk email Admin/HR
+- [x] Tambahkan tRPC procedures `listAdmins`, `addAdminEmail`, dan `removeAdminEmail` (hanya dapat diakses Owner)
+- [x] Integrasikan menu "Kelola Admin" di Portal Admin dengan form input email dan tabel daftar admin
+- [x] Uji fungsionalitas penambahan dan pencabutan akses admin
+- [x] Simpan checkpoint dan publikasikan
 
 
 ## Kelola Admin & Hak Akses Berbasis Email
@@ -2865,13 +2865,13 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Otorisasi Admin & Modul Inventaris
-- [ ] Batasi hak akses Admin hanya untuk email yang terdaftar di `admin_whitelist` (selain Owner).
-- [ ] Tambahkan pengaturan izin menu per admin (hanya Owner yang memiliki akses penuh ke semua menu).
-- [ ] Buat tabel database `inventory` untuk modul inventaris (nama barang, serial number, cabang Puri/HOB/LOT, ruangan, keterangan, foto, kode inventaris tahunan).
-- [ ] Implementasikan tRPC procedures untuk CRUD inventaris dan upload foto (kamera / galeri).
-- [ ] Buat UI menu Inventaris di Portal Admin dengan fitur tambah, edit, delete, dan filter berdasarkan cabang serta ruangan.
-- [ ] Uji fungsionalitas otorisasi admin dan modul inventaris, pastikan tes lulus.
-- [ ] Simpan checkpoint dan publikasikan.
+- [x] Batasi hak akses Admin hanya untuk email yang terdaftar di `admin_whitelist` (selain Owner).
+- [x] Tambahkan pengaturan izin menu per admin (hanya Owner yang memiliki akses penuh ke semua menu).
+- [x] Buat tabel database `inventory` untuk modul inventaris (nama barang, serial number, cabang Puri/HOB/LOT, ruangan, keterangan, foto, kode inventaris tahunan).
+- [x] Implementasikan tRPC procedures untuk CRUD inventaris dan upload foto (kamera / galeri).
+- [x] Buat UI menu Inventaris di Portal Admin dengan fitur tambah, edit, delete, dan filter berdasarkan cabang serta ruangan.
+- [x] Uji fungsionalitas otorisasi admin dan modul inventaris, pastikan tes lulus.
+- [x] Simpan checkpoint dan publikasikan.
 
 
 ## Otorisasi Admin & Modul Inventaris
@@ -2892,12 +2892,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Export Inventaris & Pengaturan Izin Menu Admin
-- [ ] Tambahkan kolom izin menu (JSON / boolean flags) pada tabel `admin_whitelist` untuk mengatur hak akses halaman per Admin/HR.
-- [ ] Tambahkan prosedur tRPC untuk mengupdate izin menu admin oleh Owner.
-- [ ] Tambahkan UI pengaturan izin menu di halaman Kelola Admin (dengan checklist menu: Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa, Manajemen Karyawan, Inventaris, Kelola Admin).
-- [ ] Tambahkan fitur Export Inventaris ke Excel (.xlsx) dan PDF dengan opsi filter cabang dan ruangan.
-- [ ] Uji fungsionalitas, pastikan tes Vitest serta type-check lulus.
-- [ ] Simpan checkpoint dan publikasikan.
+- [x] Tambahkan kolom izin menu (JSON / boolean flags) pada tabel `admin_whitelist` untuk mengatur hak akses halaman per Admin/HR.
+- [x] Tambahkan prosedur tRPC untuk mengupdate izin menu admin oleh Owner.
+- [x] Tambahkan UI pengaturan izin menu di halaman Kelola Admin (dengan checklist menu: Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa, Manajemen Karyawan, Inventaris, Kelola Admin).
+- [x] Tambahkan fitur Export Inventaris ke Excel (.xlsx) dan PDF dengan opsi filter cabang dan ruangan.
+- [x] Uji fungsionalitas, pastikan tes Vitest serta type-check lulus.
+- [x] Simpan checkpoint dan publikasikan.
 
 
 ## Export Inventaris & Pengaturan Izin Menu Admin
@@ -3000,11 +3000,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Verifikasi akses Owner/Admin dan tampilan login setelah perubahan.
 
 # Backup Google Drive dan Sheets
-- [ ] Normalisasi dan validasi JSON Service Account Google secara server-side.
-- [ ] Tambahkan prosedur Admin untuk backup snapshot seluruh tabel ke Google Drive dan/atau Google Sheets.
-- [ ] Hubungkan halaman Backup Google di Portal Admin dengan Folder ID dan Spreadsheet ID.
-- [ ] Tampilkan status hasil backup dan link tujuan tanpa mengekspos credentials.
-- [ ] Tambahkan test integrasi ringan untuk kredensial dan helper backup Google.
+- [x] Normalisasi dan validasi JSON Service Account Google secara server-side.
+- [x] Tambahkan prosedur Admin untuk backup snapshot seluruh tabel ke Google Drive dan/atau Google Sheets.
+- [x] Hubungkan halaman Backup Google di Portal Admin dengan Folder ID dan Spreadsheet ID.
+- [x] Tampilkan status hasil backup dan link tujuan tanpa mengekspos credentials.
+- [x] Tambahkan test integrasi ringan untuk kredensial dan helper backup Google.
 
 # Perbaikan Portal Staff
 - [x] Tambahkan menu Keluar pada Portal Staff.
@@ -3022,18 +3022,18 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Verifikasi navigasi Home ke Admin dan autentikasi live.
 
 # Bugfix Verifikasi Email Portal Admin
-- [ ] Hentikan fallback akun demo Nadia Hartono pada route `/admin`.
-- [ ] Tampilkan halaman login atau status verifikasi saat sesi email belum tersedia.
-- [ ] Pastikan hanya Owner atau email yang ada di Admin Whitelist dapat melihat dashboard Admin.
-- [ ] Tambahkan test guard autentikasi Admin dan verifikasi visual.
+- [x] Hentikan fallback akun demo Nadia Hartono pada route `/admin`.
+- [x] Tampilkan halaman login atau status verifikasi saat sesi email belum tersedia.
+- [x] Pastikan hanya Owner atau email yang ada di Admin Whitelist dapat melihat dashboard Admin.
+- [x] Tambahkan test guard autentikasi Admin dan verifikasi visual.
 
 # Revisi Laporan Kehadiran Admin
-- [ ] Ubah filter tanggal Laporan Kehadiran menjadi pemilih kalender range tanggal mulai dan tanggal akhir.
-- [ ] Pastikan export laporan menghasilkan file Excel `.xlsx` dengan satu sheet per karyawan.
-- [ ] Format setiap sheet: header nama karyawan, kolom TANGGAL, CHECK IN, CHECK OUT, dan seluruh tanggal dalam range.
-- [ ] Tambahkan style Excel yang menyerupai contoh laporan: header navy, subheader merah muda, format tanggal dan jam.
-- [ ] Tambahkan test untuk filter range dan generator workbook laporan kehadiran.
-- [ ] Verifikasi UI dan hasil file Excel sebelum checkpoint.
+- [x] Ubah filter tanggal Laporan Kehadiran menjadi pemilih kalender range tanggal mulai dan tanggal akhir.
+- [x] Pastikan export laporan menghasilkan file Excel `.xlsx` dengan satu sheet per karyawan.
+- [x] Format setiap sheet: header nama karyawan, kolom TANGGAL, CHECK IN, CHECK OUT, dan seluruh tanggal dalam range.
+- [x] Tambahkan style Excel yang menyerupai contoh laporan: header navy, subheader merah muda, format tanggal dan jam.
+- [x] Tambahkan test untuk filter range dan generator workbook laporan kehadiran.
+- [x] Verifikasi UI dan hasil file Excel sebelum checkpoint.
 
 # Bugfix Tambah Karyawan
 - [x] Perbaiki error insert `staff_profiles` saat Admin menambah karyawan.
