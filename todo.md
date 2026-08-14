@@ -2955,3 +2955,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 ## Admin Task Management & Task Alert Update
 - [ ] Ganti alert pengiriman tugas Staff menjadi "Selamat, tugas Anda telah berhasil dikirim."
 - [ ] Perluas Portal Admin untuk mengelola, menyaring, dan meninjau pekerjaan Staff
+
+- [ ] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)
+
+- [x] Fix React hook order error in StaffPortalDashboard (move conditional hook calls/return statements below all hooks)

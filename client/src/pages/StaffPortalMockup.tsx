@@ -318,6 +318,19 @@ function StaffPortalDashboard() {
   const liveProfileMapped = attendanceQuery.data?.profileMapped === true;
   const liveDatasetAvailable = attendanceQuery.data?.datasetAvailable === true;
 
+  const [chatTab, setChatTab] = useState<"general" | "private">("general");
+  const [chatInput, setChatInput] = useState("");
+  const chatQuery = trpc.tasks.listChatMessages.useQuery(
+    { isGeneral: chatTab === "general" ? 1 : 0 },
+    { enabled: isLive, refetchInterval: 3000 }
+  );
+  const sendChatMutation = trpc.tasks.sendChatMessage.useMutation({
+    onSuccess: async () => {
+      setChatInput("");
+      await utils.tasks.listChatMessages.invalidate();
+    },
+  });
+
   const submitLeave = () => {
     setLeaveError("");
     if (!leaveStart || !leaveEnd || leaveStart > leaveEnd) {
@@ -496,18 +509,6 @@ function StaffPortalDashboard() {
             )}
 
             {activeNav === "Chat" && (() => {
-              const [chatTab, setChatTab] = useState<"general" | "private">("general");
-              const [chatInput, setChatInput] = useState("");
-              const chatQuery = trpc.tasks.listChatMessages.useQuery(
-                { isGeneral: chatTab === "general" ? 1 : 0 },
-                { enabled: isLive, refetchInterval: 3000 }
-              );
-              const sendChatMutation = trpc.tasks.sendChatMessage.useMutation({
-                onSuccess: async () => {
-                  setChatInput("");
-                  await utils.tasks.listChatMessages.invalidate();
-                },
-              });
               const messages = isLive ? (chatQuery.data ?? []) : [
                 { id: 1, senderName: "Admin PIC", message: "Selamat pagi rekan-rekan, mohon update laporan mingguan sebelum hari Jumat ya.", createdAt: Date.now() - 3600000, isGeneral: 1 },
                 { id: 2, senderName: "Alya Rahmawati", message: "Baik, laporan sedang diproses.", createdAt: Date.now() - 1800000, isGeneral: 1 }
