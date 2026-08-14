@@ -541,6 +541,33 @@ export default function AdminPortalMockup() {
                       <option value="LOT">LOT</option>
                     </select>
                     <input type="text" placeholder="Cari ruangan..." value={invRoomFilter} onChange={(e) => setInvRoomFilter(e.target.value)} className="h-10 w-44 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    <Button type="button" onClick={() => {
+                      // Export Excel simulation / implementation
+                      const rows = (isLiveAdmin ? (inventoryQuery.data ?? []) : demoInventory).filter(item => {
+                        if (invBranchFilter !== "Semua" && item.branch !== invBranchFilter) return false;
+                        if (invRoomFilter && !item.room.toLowerCase().includes(invRoomFilter.toLowerCase())) return false;
+                        return true;
+                      });
+                      let csv = "Kode Inventaris,Nama Barang,Cabang,Ruangan,Serial Number,Keterangan\n";
+                      rows.forEach(r => {
+                        csv += `"${r.inventoryCode}","${r.itemName}","${r.branch}","${r.room}","${r.serialNumber || ""}","${r.description || ""}"\n`;
+                      });
+                      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `Laporan_Inventaris_${invBranchFilter}_${new Date().getFullYear()}.csv`;
+                      a.click();
+                      setToast("Export inventaris berhasil diunduh.");
+                      window.setTimeout(() => setToast(""), 3000);
+                    }} variant="outline" className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50">
+                      Export Excel / CSV
+                    </Button>
+                    <Button type="button" onClick={() => {
+                      window.print();
+                    }} variant="outline" className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50">
+                      Export PDF
+                    </Button>
                     <Button type="button" onClick={() => setShowAddInvModal(true)} className="h-10 bg-[#17233d] text-white hover:bg-[#223252]">
                       <Package className="mr-2 h-4 w-4" /> Tambah Barang
                     </Button>
@@ -628,34 +655,82 @@ export default function AdminPortalMockup() {
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
                         <th className="px-5 py-4 font-medium">Email Admin / HR</th>
+                        <th className="px-5 py-4 font-medium">Hak Akses Menu yang Diizinkan</th>
                         <th className="px-5 py-4 font-medium">Ditambahkan Oleh</th>
-                        <th className="px-5 py-4 font-medium">Tanggal Dibuat</th>
                         <th className="px-5 py-4 font-medium text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {(isLiveAdmin ? (adminsQuery.data ?? []) : [
-                        { id: 1, email: "nadia.hartono@puriintergen.org", addedBy: "Owner", createdAt: new Date() },
-                        { id: 2, email: "hr.support@puriintergen.org", addedBy: "Owner", createdAt: new Date() },
-                      ]).map((admin) => (
-                        <tr key={admin.id} className="hover:bg-amber-50/30">
-                          <td className="px-5 py-4 font-medium text-slate-900">{admin.email}</td>
-                          <td className="px-5 py-4 text-slate-600">{admin.addedBy || "Owner"}</td>
-                          <td className="px-5 py-4 text-slate-500">{new Date(admin.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</td>
-                          <td className="px-5 py-4 text-right">
-                            <Button type="button" size="sm" variant="outline" onClick={() => {
-                              if (isLiveAdmin) {
-                                removeAdminMutation.mutate({ id: admin.id });
-                              } else {
-                                setToast(`Admin ${admin.email} dihapus (mode demo).`);
-                                window.setTimeout(() => setToast(""), 3000);
-                              }
-                            }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">
-                              Cabut Akses
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
+                        { id: 1, email: "nadia.hartono@puriintergen.org", addedBy: "Owner", createdAt: new Date(), permissions: '["*"]' },
+                        { id: 2, email: "hr.support@puriintergen.org", addedBy: "Owner", createdAt: new Date(), permissions: '["Upload CSV Absensi", "Persetujuan Cuti"]' },
+                      ]).map((admin) => {
+                        const parsedPerms = (() => {
+                          try {
+                            return typeof admin.permissions === 'string' ? JSON.parse(admin.permissions) : (admin.permissions || ["*"]);
+                          } catch {
+                            return ["*"];
+                          }
+                        })();
+                        return (
+                          <tr key={admin.id} className="hover:bg-amber-50/30">
+                            <td className="px-5 py-4 font-medium text-slate-900">
+                              <div>{admin.email}</div>
+                              <div className="text-xs text-slate-400">Dibuat: {new Date(admin.createdAt).toLocaleDateString("id-ID")}</div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <div className="flex flex-wrap gap-1.5 max-w-xs">
+                                {["Upload CSV Absensi", "Persetujuan Barang", "Persetujuan Cuti", "Performa Karyawan", "Riwayat Laporan", "Manajemen Karyawan", "Kelola Admin", "Inventaris"].map(menu => {
+                                  const isChecked = parsedPerms.includes("*") || parsedPerms.includes(menu);
+                                  return (
+                                    <label key={menu} className="flex items-center gap-1 text-xs bg-slate-100 px-2 py-1 rounded-md text-slate-700 cursor-pointer hover:bg-amber-100">
+                                      <input type="checkbox" checked={isChecked} onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        let updated = [...parsedPerms];
+                                        if (updated.includes("*")) updated = ["Upload CSV Absensi", "Persetujuan Barang", "Persetujuan Cuti", "Performa Karyawan", "Riwayat Laporan", "Manajemen Karyawan", "Kelola Admin", "Inventaris"];
+                                        if (checked) {
+                                          if (!updated.includes(menu)) updated.push(menu);
+                                        } else {
+                                          updated = updated.filter(m => m !== menu);
+                                        }
+                                        if (isLiveAdmin) {
+                                          // Call mutation or save
+                                          fetch("/api/trpc/updateAdminPermissions", {
+                                            method: "POST",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ id: admin.id, permissions: updated })
+                                          }).then(() => {
+                                            setToast("Izin menu admin diperbarui.");
+                                            window.setTimeout(() => setToast(""), 3000);
+                                            adminsQuery.refetch();
+                                          });
+                                        } else {
+                                          setToast(`Izin menu ${menu} diubah (demo).`);
+                                          window.setTimeout(() => setToast(""), 3000);
+                                        }
+                                      }} className="rounded border-slate-300 text-amber-600" />
+                                      <span>{menu}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                            <td className="px-5 py-4 text-slate-600">{admin.addedBy || "Owner"}</td>
+                            <td className="px-5 py-4 text-right">
+                              <Button type="button" size="sm" variant="outline" onClick={() => {
+                                if (isLiveAdmin) {
+                                  removeAdminMutation.mutate({ id: admin.id });
+                                } else {
+                                  setToast(`Admin ${admin.email} dihapus (mode demo).`);
+                                  window.setTimeout(() => setToast(""), 3000);
+                                }
+                              }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">
+                                Cabut Akses
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </CardContent>

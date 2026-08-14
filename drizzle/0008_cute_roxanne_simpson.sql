@@ -1,0 +1,1 @@
+ALTER TABLE `admin_whitelist` ADD `permissions` text DEFAULT ('["*"]') NOT NULL;

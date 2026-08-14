@@ -2889,3 +2889,19 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki fitur Edit Data Karyawan di Portal Admin agar dialog edit terbuka dengan benar dan mutasi penyimpanan tersimpan ke database.
 - [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
 - [x] Simpan checkpoint dan publikasikan.
+
+
+## Export Inventaris & Pengaturan Izin Menu Admin
+- [ ] Tambahkan kolom izin menu (JSON / boolean flags) pada tabel `admin_whitelist` untuk mengatur hak akses halaman per Admin/HR.
+- [ ] Tambahkan prosedur tRPC untuk mengupdate izin menu admin oleh Owner.
+- [ ] Tambahkan UI pengaturan izin menu di halaman Kelola Admin (dengan checklist menu: Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa, Manajemen Karyawan, Inventaris, Kelola Admin).
+- [ ] Tambahkan fitur Export Inventaris ke Excel (.xlsx) dan PDF dengan opsi filter cabang dan ruangan.
+- [ ] Uji fungsionalitas, pastikan tes Vitest serta type-check lulus.
+- [ ] Simpan checkpoint dan publikasikan.
+
+
+## Export Inventaris & Pengaturan Izin Menu Admin
+- [x] Tambahkan tombol Export Excel/CSV dan PDF pada modul Inventaris dengan hasil filter cabang dan ruangan.
+- [x] Tambahkan konfigurasi checkbox izin halaman per admin pada halaman Kelola Admin sehingga Owner dapat membatasi menu yang dapat diakses oleh setiap Admin/HR (Owner tetap full akses).
+- [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
+- [x] Simpan checkpoint dan publikasikan.

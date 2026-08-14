@@ -700,6 +700,22 @@ export const appRouter = router({
         return { success: true, message: "Admin berhasil dihapus" };
       }),
 
+    updateAdminPermissions: protectedProcedure
+      .input(z.object({ id: z.number().int(), permissions: z.array(z.string()) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error("Akses khusus admin");
+        }
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(adminWhitelist)
+          .set({ permissions: JSON.stringify(input.permissions) })
+          .where(eq(adminWhitelist.id, input.id));
+
+        return { success: true, message: "Izin menu admin berhasil diperbarui" };
+      }),
+
     listInventory: protectedProcedure
       .input(z.object({ branch: z.string().optional(), room: z.string().optional() }))
       .query(async ({ input, ctx }) => {
