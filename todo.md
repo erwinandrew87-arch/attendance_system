@@ -2938,3 +2938,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
 
 - [x] Fix React warning: replace direct selected attribute on task priority option with select defaultValue/value
+
+## Collapsible Staff Navigation
+- [x] Ubah Tugas, Absensi, dan Operasional menjadi grup menu yang dapat dibuka/tutup
+- [x] Letakkan Riwayat sebagai menu utama di luar grup Operasional
+- [x] Sesuaikan halaman Kehadiran dengan check-in hari ini dan check-out terakhir/kemarin
+- [x] Tampilkan tabel status pengajuan cuti pada halaman Pengajuan Cuti

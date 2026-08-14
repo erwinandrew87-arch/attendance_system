@@ -249,6 +249,7 @@ function StaffPortalDashboard() {
   const isLive = Boolean(user) && !authLoading;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("Ringkasan");
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [showLeaveForm, setShowLeaveForm] = useState(false);
   const [leaveSubmitted, setLeaveSubmitted] = useState(false);
   const [leaveStart, setLeaveStart] = useState("2026-08-18");
@@ -297,6 +298,13 @@ function StaffPortalDashboard() {
     status: row.check_in === "-" ? "Tidak hadir" : row.check_out === "-" ? "Perlu perhatian" : "Hadir",
   })), [attendanceQuery.data?.attendance]);
   const currentAttendance = attendanceQuery.data?.attendance?.[0];
+  const currentCheckIn = isLive ? currentAttendance?.check_in || "-" : "08:01";
+  const latestCheckOut = isLive
+    ? currentAttendance?.check_out && currentAttendance.check_out !== "-"
+      ? currentAttendance.check_out
+      : attendanceQuery.data?.attendance?.find((row) => row.check_out && row.check_out !== "-")?.check_out || "-"
+    : "17:06";
+  const latestCheckOutLabel = isLive ? (latestCheckOut === "-" ? "Belum tercatat" : "Terakhir tercatat") : "Kemarin, 14 Agustus";
   const rows = isLive ? liveRows : attendanceRows;
   const displayName = isLive ? attendanceQuery.data?.personName || user?.name || "Staff" : "Alya Rahmawati";
   const leaveBalance = isLive ? attendanceQuery.data?.leaveBalance ?? 0 : 8;
@@ -330,8 +338,9 @@ function StaffPortalDashboard() {
   const navItems = [
     { label: "Ringkasan", icon: Home },
     { label: "Tugas", icon: FileText, children: ["Tambah Tugas", "Daftar Tugas", "Chat"] },
-    { label: "Absensi", icon: Clock3, children: ["Kehadiran Hari Ini", "Pulang Hari Ini", "Pengajuan Cuti", "Status Pengajuan"] },
-    { label: "Operasional", icon: FileCheck2, children: ["Inventaris", "Pengajuan Barang", "Riwayat"] },
+    { label: "Absensi", icon: Clock3, children: ["Kehadiran", "Pengajuan Cuti"] },
+    { label: "Operasional", icon: FileCheck2, children: ["Inventaris", "Pengajuan Barang"] },
+    { label: "Riwayat", icon: History },
   ];
 
   return (
@@ -365,24 +374,42 @@ function StaffPortalDashboard() {
           </div>
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Menu Saya</p>
           <nav className="space-y-2">
-            {navItems.map(({ label, icon: Icon, children }) => (
-              <div key={label} className="space-y-1">
-                <button type="button" onClick={() => setActiveNav(children ? children[0] : label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label || (children && children.includes(activeNav)) ? "bg-amber-50 font-semibold text-amber-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
-                  <Icon className={`h-4 w-4 ${activeNav === label || (children && children.includes(activeNav)) ? "text-amber-700" : "text-slate-400"}`} />
-                  {label}
-                  {label === "Absensi" && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">1</span>}
-                </button>
-                {children && (
-                  <div className="ml-7 space-y-1 border-l-2 border-amber-200/60 pl-3">
-                    {children.map((child) => (
-                      <button key={child} type="button" onClick={() => setActiveNav(child)} className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs transition ${activeNav === child ? "font-bold text-amber-900 bg-amber-100/50" : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"}`}>
-                        {child}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+            {navItems.map(({ label, icon: Icon, children }) => {
+              const isGroup = Boolean(children);
+              const isOpen = Boolean(openGroups[label]);
+              const isActive = activeNav === label || Boolean(children?.includes(activeNav));
+              return (
+                <div key={label} className="space-y-1">
+                  <button
+                    type="button"
+                    aria-expanded={isGroup ? isOpen : undefined}
+                    aria-controls={isGroup ? `staff-nav-${label.toLowerCase()}` : undefined}
+                    onClick={() => {
+                      if (children) {
+                        setOpenGroups((current) => ({ ...current, [label]: !current[label] }));
+                      } else {
+                        setActiveNav(label);
+                      }
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${isActive ? "bg-amber-50 font-semibold text-amber-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
+                  >
+                    <Icon className={`h-4 w-4 ${isActive ? "text-amber-700" : "text-slate-400"}`} />
+                    <span>{label}</span>
+                    {label === "Absensi" && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">1</span>}
+                    {children && <ChevronDown className={`ml-auto h-4 w-4 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />}
+                  </button>
+                  {children && isOpen && (
+                    <div id={`staff-nav-${label.toLowerCase()}`} className="ml-7 space-y-1 border-l-2 border-amber-200/60 pl-3">
+                      {children.map((child) => (
+                        <button key={child} type="button" onClick={() => setActiveNav(child)} className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs transition ${activeNav === child ? "bg-amber-100/50 font-bold text-amber-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>
+                          {child}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
           <div className="mt-auto rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><ShieldCheck className="h-4 w-4 text-amber-700" />Data personal terlindungi</div>
@@ -484,28 +511,30 @@ function StaffPortalDashboard() {
               </div>
             )}
 
-            {(activeNav === "Kehadiran Hari Ini" || activeNav === "Pulang Hari Ini") && (
+            {activeNav === "Kehadiran" && (
               <div className="space-y-6">
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                  <CardHeader><CardTitle className="text-base text-slate-900">{activeNav}</CardTitle><p className="mt-1 text-xs text-slate-500">Catatan waktu kehadiran dan status real-time.</p></CardHeader>
-                  <CardContent className="p-6">
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-center">
-                      <p className="text-sm text-slate-600">Status Anda hari ini</p>
-                      <h3 className="mt-1 text-2xl font-bold text-emerald-700">HADIR (Tepat Waktu)</h3>
-                      <p className="mt-2 text-xs text-slate-500">Check-in: 08:01 WIB · Lokasi: Cabang Puri</p>
+                  <CardHeader>
+                    <CardTitle className="text-base text-slate-900">Kehadiran</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Ringkasan check-in hari ini dan check-out terakhir yang tercatat.</p>
+                  </CardHeader>
+                  <CardContent className="grid gap-4 p-6 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-slate-600">Check-in hari ini</p>
+                        <LogIn className="h-5 w-5 text-emerald-600" />
+                      </div>
+                      <p className="mt-4 text-3xl font-semibold text-emerald-700">{currentCheckIn}</p>
+                      <p className="mt-1 text-xs text-slate-500">{currentCheckIn === "-" ? "Belum ada data check-in" : "Tercatat tepat waktu"}</p>
                     </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            {activeNav === "Status Pengajuan" && (
-              <div className="space-y-6">
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                  <CardHeader><CardTitle className="text-base text-slate-900">Status Pengajuan Cuti & Barang</CardTitle><p className="mt-1 text-xs text-slate-500">Pantau seluruh status pengajuan yang telah Anda kirimkan.</p></CardHeader>
-                  <CardContent className="p-5 space-y-4">
-                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4"><div><p className="font-semibold text-slate-800">Cuti Tahunan (18–19 Agu)</p><p className="text-xs text-slate-500">Keperluan keluarga</p></div><Badge className="bg-amber-50 text-amber-700">Menunggu Review</Badge></div>
-                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4"><div><p className="font-semibold text-slate-800">Pengajuan Kertas A4 (Puri)</p><p className="text-xs text-slate-500">5 Unit · Rp 275.000</p></div><Badge className="bg-emerald-50 text-emerald-700">Disetujui</Badge></div>
+                    <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-slate-600">Check-out terakhir</p>
+                        <LogOut className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <p className="mt-4 text-3xl font-semibold text-blue-700">{latestCheckOut}</p>
+                      <p className="mt-1 text-xs text-slate-500">{latestCheckOutLabel}</p>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -536,38 +565,41 @@ function StaffPortalDashboard() {
                     </Button>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <div className="divide-y divide-slate-100">
-                      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-semibold text-slate-800">{requestReason}</p>
-                            <Badge className="border-amber-200 bg-amber-50 text-amber-800">Cuti Tahunan</Badge>
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">Periode: {requestPeriod} (3 hari)</p>
-                        </div>
-                        <Badge className="border-amber-200 bg-amber-50 text-amber-700">
-                          {requestStatusLabel}
-                        </Badge>
-                      </div>
-                      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-semibold text-slate-800">Keperluan Keluarga</p>
-                            <Badge className="border-amber-200 bg-amber-50 text-amber-800">Cuti Tahunan</Badge>
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">Periode: 10–11 Juli 2026 (2 hari)</p>
-                        </div>
-                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
-                          Disetujui Admin
-                        </Badge>
-                      </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[680px] text-left text-sm">
+                        <thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
+                          <tr>
+                            <th className="px-5 py-3 font-semibold">Periode</th>
+                            <th className="px-5 py-3 font-semibold">Keperluan</th>
+                            <th className="px-5 py-3 font-semibold">Jenis</th>
+                            <th className="px-5 py-3 font-semibold">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          <tr>
+                            <td className="px-5 py-4 text-slate-700">{requestPeriod}</td>
+                            <td className="px-5 py-4 font-medium text-slate-800">{requestReason}</td>
+                            <td className="px-5 py-4 text-slate-600">Cuti Tahunan</td>
+                            <td className="px-5 py-4"><Badge className="border-amber-200 bg-amber-50 text-amber-700">{requestStatusLabel}</Badge></td>
+                          </tr>
+                          <tr>
+                            <td className="px-5 py-4 text-slate-700">10–11 Juli 2026</td>
+                            <td className="px-5 py-4 font-medium text-slate-800">Keperluan Keluarga</td>
+                            <td className="px-5 py-4 text-slate-600">Cuti Tahunan</td>
+                            <td className="px-5 py-4"><Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">Disetujui Admin</Badge></td>
+                          </tr>
+                          {isLive && liveRequests.length === 0 && (
+                            <tr><td colSpan={4} className="px-5 py-8 text-center text-sm text-slate-500">Belum ada pengajuan cuti lain.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
                     </div>
                   </CardContent>
                 </Card>
               </div>
             )}
 
-            {(activeNav === "Ringkasan" || activeNav === "Absensi Saya") && (
+            {activeNav === "Ringkasan" && (
               <>
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                   <div>
@@ -578,8 +610,8 @@ function StaffPortalDashboard() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{isLive ? currentAttendance?.check_in || "-" : "08:01"}</p><p className="mt-1 text-xs text-emerald-600">Tepat waktu</p></CardContent></Card>
-                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-out terakhir</span><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><LogOut className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{isLive ? currentAttendance?.check_out || "-" : "17:06"}</p><p className="mt-1 text-xs text-slate-500">Kemarin, 14 Agustus</p></CardContent></Card>
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{currentCheckIn}</p><p className="mt-1 text-xs text-emerald-600">Tepat waktu</p></CardContent></Card>
+                  <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-out terakhir</span><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><LogOut className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{latestCheckOut}</p><p className="mt-1 text-xs text-slate-500">{latestCheckOutLabel}</p></CardContent></Card>
                   <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Sisa cuti tahunan</span><span className="rounded-xl bg-amber-50 p-2 text-amber-700"><WalletCards className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{leaveBalance} <span className="text-sm font-normal text-slate-500">hari</span></p><p className="mt-1 text-xs text-slate-500">Dari total 12 hari</p></CardContent></Card>
                   <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Pengajuan aktif</span><span className="rounded-xl bg-violet-50 p-2 text-violet-600"><FileText className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{pendingCount}</p><p className="mt-1 text-xs text-violet-600">{isLive ? "Dari akun Anda" : "Menunggu persetujuan"}</p></CardContent></Card>
                 </div>
@@ -620,7 +652,7 @@ function StaffPortalDashboard() {
               </>
             )}
 
-            {(activeNav === "Ringkasan" || activeNav === "Absensi Saya" || activeNav === "Riwayat") && (
+            {(activeNav === "Ringkasan" || activeNav === "Riwayat") && (
               <Card className="mt-6 border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base text-slate-900">Riwayat absensi</CardTitle><p className="mt-1 text-xs text-slate-500">{isLive ? "Rentang data dari backend akun Anda" : "Catatan dari CSV terakhir yang diunggah Admin"}</p></div><div className="flex w-full flex-wrap items-center gap-2 sm:w-auto"><Input aria-label="Tanggal mulai absensi" type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} className="h-9 w-[135px] border-slate-200 text-xs" /><span className="text-xs text-slate-400">s/d</span><Input aria-label="Tanggal akhir absensi" type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} className="h-9 w-[135px] border-slate-200 text-xs" /></div></CardHeader>
                 <CardContent className="p-0">
