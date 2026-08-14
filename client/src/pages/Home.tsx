@@ -47,7 +47,7 @@ export default function Home() {
                   </li>
                   <li className="flex items-center gap-2">
                     <ClipboardList className="h-4 w-4 text-amber-600" />
-                    <span>Persetujuan Permintaan Barang Operasional (Puri & HOB LOT)</span>
+                    <span>Persetujuan Permintaan Barang Operasional (Puri & HOB)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CalendarCheck2 className="h-4 w-4 text-amber-600" />
@@ -87,7 +87,7 @@ export default function Home() {
                   </li>
                   <li className="flex items-center gap-2">
                     <ClipboardList className="h-4 w-4 text-amber-600" />
-                    <span>Pengajuan Barang (Puri/HOB LOT) & Pengajuan Cuti</span>
+                    <span>Pengajuan Barang (Puri/HOB/LOT) & Pengajuan Cuti</span>
                   </li>
                 </ul>
                 <div className="pt-4">

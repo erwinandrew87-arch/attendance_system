@@ -2832,3 +2832,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Buat halaman landing utama (Home.tsx) sebagai pilihan masuk (Portal Staff / Portal Admin & HR) atau login langsung.
 - [ ] Jadikan `/admin` sebagai rute Dashboard Admin lengkap dengan navigasi Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa Karyawan, dan Riwayat Laporan.
 - [ ] Hubungkan rute `/staff` dan `/mockup/staff` dengan Portal Staff.
+
+
+## Revisi Permintaan Pengguna (Admin & Staff)
+- [ ] Tambahkan menu dan tabel Manajemen Karyawan / Hak Akses di Portal Admin (termasuk tombol Tambah Karyawan, Edit, Status Aktif/Terminate, dan Hak Akses khusus seperti "Boleh kelola Permesanan Ruangan").
+- [ ] Perbaiki pilihan cabang pada modul Pengajuan Barang menjadi: Puri, HOB, dan LOT.
+- [ ] Lengkapi tampilan Pengajuan Cuti dan status pengajuannya di Portal Staff secara interaktif.

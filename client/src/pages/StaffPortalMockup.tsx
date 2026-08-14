@@ -254,7 +254,7 @@ function StaffPortalDashboard() {
 
   const [itemName, setItemName] = useState("");
   const [itemDesc, setItemDesc] = useState("");
-  const [branch, setBranch] = useState<"Puri" | "HOB LOT">("Puri");
+  const [branch, setBranch] = useState<"Puri" | "HOB" | "LOT">("Puri");
   const [room, setRoom] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [price, setPrice] = useState("");
@@ -391,6 +391,50 @@ function StaffPortalDashboard() {
             {isLive && !attendanceQuery.isLoading && !attendanceQuery.error && !liveProfileMapped && <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-900">Akun Anda sudah masuk, tetapi belum dipetakan Admin ke <strong>Person ID</strong> pada CSV. Data contoh tidak ditampilkan sebagai data produksi.</div>}
             {isLive && !attendanceQuery.isLoading && !attendanceQuery.error && liveProfileMapped && !liveDatasetAvailable && <div className="mb-6 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-600">Profil Anda sudah terhubung, tetapi belum ada dataset CSV admin yang tersedia.</div>}
             
+            {activeNav === "Pengajuan Cuti" && (
+              <div className="space-y-6">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                      <CardTitle className="text-base text-slate-900">Status & Riwayat Pengajuan Cuti</CardTitle>
+                      <p className="mt-1 text-xs text-slate-500">Pantau status persetujuan cuti Anda atau ajukan cuti baru.</p>
+                    </div>
+                    <Button type="button" onClick={() => setShowLeaveForm(true)} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                      <FileText className="mr-2 h-4 w-4" /> Ajukan Cuti Baru
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="divide-y divide-slate-100">
+                      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-slate-800">{requestReason}</p>
+                            <Badge className="border-amber-200 bg-amber-50 text-amber-800">Cuti Tahunan</Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">Periode: {requestPeriod} (3 hari)</p>
+                        </div>
+                        <Badge className="border-amber-200 bg-amber-50 text-amber-700">
+                          {requestStatusLabel}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-slate-800">Keperluan Keluarga</p>
+                            <Badge className="border-amber-200 bg-amber-50 text-amber-800">Cuti Tahunan</Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">Periode: 10–11 Juli 2026 (2 hari)</p>
+                        </div>
+                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                          Disetujui Admin
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
             {(activeNav === "Ringkasan" || activeNav === "Absensi Saya") && (
               <>
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -463,7 +507,7 @@ function StaffPortalDashboard() {
                 <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-4">
                   <div>
                     <CardTitle className="text-base text-slate-900">Form Pengajuan Barang (Pengajuan Barang)</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Ajukan kebutuhan barang operasional untuk cabang Puri atau HOB LOT.</p>
+                    <p className="mt-1 text-xs text-slate-500">Ajukan kebutuhan barang operasional untuk cabang Puri atau HOB.</p>
                   </div>
                   <Button type="button" onClick={() => {
                     setItemError("");
@@ -508,9 +552,10 @@ function StaffPortalDashboard() {
                       </div>
                       <div className="space-y-2">
                         <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Cabang</label>
-                        <select value={branch} onChange={(e) => setBranch(e.target.value as "Puri" | "HOB LOT")} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400">
+                        <select value={branch} onChange={(e) => setBranch(e.target.value as "Puri" | "HOB" | "LOT")} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400">
                           <option value="Puri">Puri</option>
-                          <option value="HOB LOT">HOB LOT</option>
+                          <option value="HOB">HOB</option>
+                          <option value="LOT">LOT</option>
                         </select>
                       </div>
                       <div className="space-y-2">

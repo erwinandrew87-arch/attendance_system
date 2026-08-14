@@ -70,6 +70,7 @@ const leaveRequests = [
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Upload CSV Absensi", icon: FileSpreadsheet },
+  { label: "Manajemen Karyawan", icon: UsersRound },
   { label: "Absensi Staff", icon: Clock3 },
   { label: "Performa", icon: BarChart3 },
   { label: "Persetujuan Cuti", icon: FileCheck2, count: 3 },
@@ -153,6 +154,19 @@ export default function AdminPortalMockup() {
   const [query, setQuery] = useState("");
   const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
   const [toast, setToast] = useState("");
+  const [showAddStaffModal, setShowAddStaffModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<any>(null);
+  const [demoStaffList, setDemoStaffList] = useState([
+    { id: 1, name: "Florence Mareta", divisi: "Pastoral (Kids, Diakonia & Admin), General Affair", jabatan: "Staff", accessCode: "EMP-V7B9SZ", canManageRoomBooking: true, status: "Aktif" },
+    { id: 2, name: "Michael Riady Paat", divisi: "Multimedia (Church Branding, Designer)", jabatan: "Staff", accessCode: "EMP-9YDYBV", canManageRoomBooking: false, status: "Aktif" },
+    { id: 3, name: "Zakaria Immanuel", divisi: "Community (Admin), Pastoral (Teaching)", jabatan: "Staff", accessCode: "EMP-TV02IS", canManageRoomBooking: false, status: "Aktif" },
+    { id: 4, name: "Reynhart Reflando", divisi: "Multimedia (Editor)", jabatan: "Staff", accessCode: "EMP-6E402B", canManageRoomBooking: true, status: "Aktif" },
+    { id: 5, name: "Idawanti Grace Purba", divisi: "Pastoral (Kids), Operation (Admin, Purchasing)", jabatan: "Staff", accessCode: "EMP-4N1WXT", canManageRoomBooking: true, status: "Aktif" },
+    { id: 6, name: "Liena Setyowati", divisi: "Pastoral (Admin)", jabatan: "Staff", accessCode: "EMP-7MR1MA", canManageRoomBooking: false, status: "Aktif" },
+    { id: 7, name: "Setiawan", divisi: "Operation (GA), Humas, Pastoral (Kedukaan)", jabatan: "Staff", accessCode: "EMP-SYX7AU", canManageRoomBooking: false, status: "Aktif" },
+    { id: 8, name: "Erwin", divisi: "Operation (IT, Sound, Lighting & Admin)", jabatan: "Staff", accessCode: "EMP-0SZMI5", canManageRoomBooking: true, status: "Aktif" },
+  ]);
   const utils = trpc.useUtils();
   const periodInput = useMemo(() => {
     const ranges: Record<string, { startDate: string; endDate: string }> = {
@@ -290,6 +304,73 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
+          {activeNav === "Manajemen Karyawan" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base">Manajemen Karyawan & Hak Akses</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Kelola daftar staff, kode akses, divisi, jabatan, dan hak akses khusus persetujuan ruangan.</p>
+                  </div>
+                  <Button type="button" onClick={() => setShowAddStaffModal(true)} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                    <UsersRound className="mr-2 h-4 w-4" /> Tambah Karyawan
+                  </Button>
+                </CardHeader>
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full min-w-[880px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4 font-medium">Nama</th>
+                        <th className="px-5 py-4 font-medium">Divisi</th>
+                        <th className="px-5 py-4 font-medium">Jabatan</th>
+                        <th className="px-5 py-4 font-medium">Kode Akses</th>
+                        <th className="px-5 py-4 font-medium">Hak Akses Ruangan</th>
+                        <th className="px-5 py-4 font-medium">Status</th>
+                        <th className="px-5 py-4 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {demoStaffList.map((st) => (
+                        <tr key={st.id} className="hover:bg-amber-50/30">
+                          <td className="px-5 py-4 font-medium text-slate-900">{st.name}</td>
+                          <td className="px-5 py-4 text-slate-600">{st.divisi}</td>
+                          <td className="px-5 py-4 text-slate-600">{st.jabatan}</td>
+                          <td className="px-5 py-4 font-mono text-xs text-amber-800">{st.accessCode}</td>
+                          <td className="px-5 py-4">
+                            {st.canManageRoomBooking ? (
+                              <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">Boleh kelola</Badge>
+                            ) : (
+                              <span className="text-xs text-slate-400">Standar</span>
+                            )}
+                          </td>
+                          <td className="px-5 py-4">
+                            <Badge className={st.status === "Aktif" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
+                              {st.status}
+                            </Badge>
+                          </td>
+                          <td className="px-5 py-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button type="button" size="sm" variant="outline" onClick={() => { setEditingStaff(st); setShowEditModal(true); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">
+                                Edit
+                              </Button>
+                              <Button type="button" size="sm" variant="outline" onClick={() => {
+                                setDemoStaffList(demoStaffList.map(item => item.id === st.id ? { ...item, status: item.status === "Aktif" ? "Terminate" : "Aktif" } : item));
+                                setToast(`Status ${st.name} diubah.`);
+                                window.setTimeout(() => setToast(""), 3000);
+                              }} className={st.status === "Aktif" ? "border-rose-200 text-xs text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50"}>
+                                {st.status === "Aktif" ? "Terminate" : "Aktifkan"}
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
           {activeNav === "Absensi Staff" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Absensi seluruh staff</CardTitle><p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Data berasal dari CSV terakhir yang diunggah.</p></div><div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Tanggal</th><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Check-in</th><th className="px-5 py-4 font-medium">Check-out</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{attendanceRowsForView.filter((row) => `${row.staff} ${row.id}`.toLowerCase().includes(query.toLowerCase())).map((row) => <tr key={`${row.date}-${row.id}`} className="hover:bg-amber-50/30"><td className="px-5 py-4 text-slate-600">{row.date}</td><td className="px-5 py-4"><p className="font-medium text-slate-800">{row.staff}</p><p className="text-xs text-slate-400">{row.id}</p></td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4"><Button type="button" size="sm" variant="ghost" className="text-xs text-amber-700 hover:bg-amber-50">Detail</Button></td></tr>)}</tbody></table></CardContent></Card></section>}
 
           {activeNav === "Performa" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Analitik performa kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Gunakan metrik ini sebagai sinyal tindak lanjut, bukan penilaian tunggal.</p></div><Badge className="w-fit border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Ambang perhatian &lt; 85%</Badge></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Kehadiran</th><th className="px-5 py-4 font-medium">Terlambat</th><th className="px-5 py-4 font-medium">Tidak lengkap</th><th className="px-5 py-4 font-medium">Tren</th><th className="px-5 py-4 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredStaff.map((staff) => <tr key={staff.name} className="hover:bg-amber-50/30"><td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-400">{staff.role}</p></div></div></td><td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span><div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} /></div></div></td><td className="px-5 py-4 text-slate-600">{staff.late} kali</td><td className="px-5 py-4 text-slate-600">{staff.incomplete} hari</td><td className="px-5 py-4">{staff.trend === "up" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-rose-600" />}</td><td className="px-5 py-4"><Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>{staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}</Badge></td></tr>)}</tbody></table></CardContent></Card></section>}
@@ -384,6 +465,55 @@ export default function AdminPortalMockup() {
         </main>
       </div>
       {toast && <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#17233d] px-4 py-3 text-sm text-white shadow-xl"><CheckCircle2 className="h-4 w-4 text-emerald-300" />{toast}</div>}
+
+      {showAddStaffModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-amber-100 pb-4">
+              <h2 className="text-xl font-semibold text-slate-900">Tambah Data Karyawan & Hak Akses</h2>
+              <button type="button" onClick={() => setShowAddStaffModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const newSt = {
+                id: demoStaffList.length + 1,
+                name: String(fd.get("name") || "Staff Baru"),
+                divisi: String(fd.get("divisi") || "General"),
+                jabatan: String(fd.get("jabatan") || "Staff"),
+                accessCode: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+                canManageRoomBooking: fd.get("canManageRoomBooking") === "on",
+                status: "Aktif",
+              };
+              setDemoStaffList([newSt, ...demoStaffList]);
+              setShowAddStaffModal(false);
+              setToast(`Karyawan ${newSt.name} berhasil ditambahkan.`);
+              window.setTimeout(() => setToast(""), 3000);
+            }} className="mt-5 space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama Karyawan</label>
+                <input required name="name" placeholder="Nama lengkap" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
+                <input required name="divisi" placeholder="Contoh: Pastoral, Multimedia, Operation" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
+                <input required name="jabatan" defaultValue="Staff" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="flex items-center gap-3 pt-2">
+                <input type="checkbox" id="canManageRoomBooking" name="canManageRoomBooking" className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <label htmlFor="canManageRoomBooking" className="text-sm font-medium text-slate-700">Boleh kelola Pemesanan Ruangan (setujui / tolak / edit jam)</label>
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setShowAddStaffModal(false)}>Batal</Button>
+                <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Karyawan</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

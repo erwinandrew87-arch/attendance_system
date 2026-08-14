@@ -446,7 +446,7 @@ export const appRouter = router({
       .input(z.object({
         itemName: z.string().trim().min(2).max(255),
         description: z.string().max(2000).optional(),
-        branch: z.enum(["Puri", "HOB LOT"]),
+        branch: z.enum(["Puri", "HOB", "LOT"]),
         room: z.string().trim().min(1).max(128),
         quantity: z.number().int().positive().max(100000),
         price: z.string().trim().min(1).max(64),
@@ -509,27 +509,69 @@ export const appRouter = router({
       return db.select().from(staffProfiles).orderBy(desc(staffProfiles.personName));
     }),
 
-    upsertStaffProfile: protectedProcedure
+    addStaff: protectedProcedure
       .input(z.object({
-        userId: z.number().int().positive(),
-        personId: z.string().trim().min(1).max(128),
-        personName: z.string().trim().min(1).max(255),
+        personName: z.string().trim().min(2).max(255),
+        divisi: z.string().trim().min(2).max(255),
+        jabatan: z.string().trim().min(2).max(128).default("Staff"),
         accessCode: z.string().trim().min(3).max(64),
-        annualLeaveBalance: z.number().int().min(0).max(366),
+        canManageRoomBooking: z.boolean().default(false),
+        status: z.enum(["Aktif", "Terminate"]).default("Aktif"),
+        annualLeaveBalance: z.number().int().min(0).max(366).default(12),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-        const [user] = await db.select().from(users).where(eq(users.id, input.userId)).limit(1);
-        if (!user) throw new Error("Pengguna staf tidak ditemukan");
-        const [existing] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, input.userId)).limit(1);
-        if (existing) {
-          await db.update(staffProfiles).set(input).where(eq(staffProfiles.userId, input.userId));
-        } else {
-          await db.insert(staffProfiles).values(input);
-        }
-        return { success: true };
+
+        // Buat juga user record placeholder jika belum ada, atau simpan langsung di staffProfiles
+        const [newUser] = await db.insert(users).values({
+          openId: `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: input.personName,
+          email: `${input.accessCode.toLowerCase()}@attendance.internal`,
+          role: "user",
+        });
+
+        await db.insert(staffProfiles).values({
+          userId: Number(newUser.insertId),
+          personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+          personName: input.personName,
+          accessCode: input.accessCode,
+          divisi: input.divisi,
+          jabatan: input.jabatan,
+          canManageRoomBooking: input.canManageRoomBooking,
+          status: input.status,
+          annualLeaveBalance: input.annualLeaveBalance,
+        });
+
+        return { success: true, message: "Karyawan baru berhasil ditambahkan" };
+      }),
+
+    updateStaffDetails: protectedProcedure
+      .input(z.object({
+        staffId: z.number().int().positive(),
+        personName: z.string().trim().min(2).max(255),
+        divisi: z.string().trim().min(2).max(255),
+        jabatan: z.string().trim().min(2).max(128),
+        canManageRoomBooking: z.boolean(),
+        status: z.enum(["Aktif", "Terminate"]),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(staffProfiles)
+          .set({
+            personName: input.personName,
+            divisi: input.divisi,
+            jabatan: input.jabatan,
+            canManageRoomBooking: input.canManageRoomBooking,
+            status: input.status,
+          })
+          .where(eq(staffProfiles.id, input.staffId));
+
+        return { success: true, message: "Data karyawan berhasil diperbarui" };
       }),
 
     setAnnualLeaveBalance: protectedProcedure

@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -56,11 +56,14 @@ export type InsertAttendanceReport = typeof attendanceReports.$inferInsert;
 
 export const staffProfiles = mysqlTable("staff_profiles", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().unique(),
-  /** Stable employee identity from the attendance device CSV. */
+  userId: int("userId").notNull(),
   personId: varchar("personId", { length: 128 }),
   personName: varchar("personName", { length: 255 }).notNull(),
   accessCode: varchar("accessCode", { length: 64 }).notNull().unique(),
+  divisi: text("divisi"),
+  jabatan: varchar("jabatan", { length: 128 }).default("Staff"),
+  canManageRoomBooking: boolean("canManageRoomBooking").default(false).notNull(),
+  status: mysqlEnum("status", ["Aktif", "Terminate"]).default("Aktif").notNull(),
   annualLeaveBalance: int("annualLeaveBalance").default(12).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -91,7 +94,7 @@ export const itemRequests = mysqlTable("item_requests", {
   personName: varchar("personName", { length: 255 }).notNull(),
   itemName: varchar("itemName", { length: 255 }).notNull(),
   description: text("description"),
-  branch: mysqlEnum("branch", ["Puri", "HOB LOT"]).notNull(),
+  branch: mysqlEnum("branch", ["Puri", "HOB", "LOT"]).notNull(),
   room: varchar("room", { length: 128 }).notNull(),
   quantity: int("quantity").notNull(),
   price: varchar("price", { length: 64 }).notNull(), // Disimpan sebagai string/decimal untuk presisi harga
