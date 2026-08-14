@@ -8,7 +8,7 @@ import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
 import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, recurringTasks } from "../drizzle/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, isNull } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
@@ -1107,44 +1107,82 @@ export const appRouter = router({
 
   // Modul Task Management & Categories
   tasks: router({
-    // Categories
-    listCategories: protectedProcedure.query(async ({ ctx }) => {
+    // Categories and sub-categories are separate records. A root category has parentId = null.
+    listCategories: protectedProcedure.query(async () => {
       const db = await getDb();
       if (!db) return [];
       return await db.select().from(taskCategories).orderBy(desc(taskCategories.createdAt));
     }),
 
-    updateCategory: protectedProcedure
-      .input(z.object({ id: z.number().int().positive(), categoryName: z.string().trim().min(1), subCategoryName: z.string().trim().min(1) }))
+    addCategory: protectedProcedure
+      .input(z.object({ categoryName: z.string().trim().min(1) }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-        await db.update(taskCategories).set({ categoryName: input.categoryName, subCategoryName: input.subCategoryName }).where(eq(taskCategories.id, input.id));
+        const existing = await db.select({ id: taskCategories.id }).from(taskCategories).where(and(eq(taskCategories.categoryName, input.categoryName), isNull(taskCategories.parentId), isNull(taskCategories.subCategoryName))).limit(1);
+        if (existing.length) throw new Error("Kategori utama tersebut sudah ada.");
+        await db.insert(taskCategories).values({ categoryName: input.categoryName, parentId: null, subCategoryName: null });
         return { success: true };
       }),
 
-    addCategory: protectedProcedure
-      .input(z.object({ categoryName: z.string().min(1), subCategoryName: z.string().min(1) }))
+    updateCategory: protectedProcedure
+      .input(z.object({ id: z.number().int().positive(), categoryName: z.string().trim().min(1) }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-
-        await db.insert(taskCategories).values({
-          categoryName: input.categoryName,
-          subCategoryName: input.subCategoryName,
-        });
+        const parent = await db.select().from(taskCategories).where(eq(taskCategories.id, input.id)).limit(1);
+        if (!parent[0] || parent[0].parentId !== null || parent[0].subCategoryName) throw new Error("Hanya kategori utama yang dapat diubah di sini.");
+        await db.update(taskCategories).set({ categoryName: input.categoryName }).where(eq(taskCategories.id, input.id));
+        await db.update(taskCategories).set({ categoryName: input.categoryName }).where(eq(taskCategories.parentId, input.id));
         return { success: true };
       }),
 
     deleteCategory: protectedProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+        const children = await db.select({ id: taskCategories.id }).from(taskCategories).where(eq(taskCategories.parentId, input.id)).limit(1);
+        if (children.length) throw new Error("Hapus seluruh subkategori terlebih dahulu.");
+        await db.delete(taskCategories).where(eq(taskCategories.id, input.id));
+        return { success: true };
+      }),
 
+    addSubcategory: protectedProcedure
+      .input(z.object({ parentId: z.number().int().positive(), subCategoryName: z.string().trim().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const parent = await db.select().from(taskCategories).where(eq(taskCategories.id, input.parentId)).limit(1);
+        if (!parent[0] || parent[0].parentId !== null || parent[0].subCategoryName) throw new Error("Pilih kategori utama yang valid.");
+        const existing = await db.select({ id: taskCategories.id }).from(taskCategories).where(and(eq(taskCategories.parentId, input.parentId), eq(taskCategories.subCategoryName, input.subCategoryName))).limit(1);
+        if (existing.length) throw new Error("Subkategori tersebut sudah ada di kategori ini.");
+        await db.insert(taskCategories).values({ categoryName: parent[0].categoryName, parentId: input.parentId, subCategoryName: input.subCategoryName });
+        return { success: true };
+      }),
+
+    updateSubcategory: protectedProcedure
+      .input(z.object({ id: z.number().int().positive(), parentId: z.number().int().positive(), subCategoryName: z.string().trim().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const parent = await db.select().from(taskCategories).where(eq(taskCategories.id, input.parentId)).limit(1);
+        if (!parent[0] || parent[0].parentId !== null || parent[0].subCategoryName) throw new Error("Pilih kategori utama yang valid.");
+        await db.update(taskCategories).set({ categoryName: parent[0].categoryName, parentId: input.parentId, subCategoryName: input.subCategoryName }).where(eq(taskCategories.id, input.id));
+        return { success: true };
+      }),
+
+    deleteSubcategory: protectedProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
         await db.delete(taskCategories).where(eq(taskCategories.id, input.id));
         return { success: true };
       }),

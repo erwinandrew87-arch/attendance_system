@@ -3066,3 +3066,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pastikan type-check, 17 test, dan production build lulus setelah modul tugas Admin/Staff diintegrasikan.
 
 > Catatan implementasi: tugas rutin dimaterialisasi secara idempoten saat rentang kalender/daftar tugas dibaca, sehingga tidak memerlukan timer in-process dan tetap aman dari duplikasi occurrence.
+
+- [x] Pisahkan menu/form manajemen Kategori dan Subkategori tugas di Portal Admin (buat kategori utama dulu, lalu tambahkan subkategori di bawah kategori yang dipilih).
+- [x] Perbarui prosedur tRPC kategori/subkategori dan form tugas Admin/Staff agar sesuai dengan hierarki terpisah.
