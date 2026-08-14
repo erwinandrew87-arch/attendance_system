@@ -294,6 +294,9 @@ function StaffPortalDashboard() {
     setOpenGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
   };
 
+  const canManageInventory = isLive ? (attendanceQuery.data as any)?.canManageInventory === true : true;
+  const operationalItems = canManageInventory ? ["Inventaris", "Pengajuan Barang"] : ["Pengajuan Barang"];
+
   const navGroups = [
     {
       group: "Tugas",
@@ -305,7 +308,7 @@ function StaffPortalDashboard() {
     },
     {
       group: "Operasional",
-      items: ["Inventaris", "Pengajuan Barang"]
+      items: operationalItems
     }
   ];
 
