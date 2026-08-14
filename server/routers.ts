@@ -7,7 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -646,6 +646,59 @@ export const appRouter = router({
         performanceAlerts,
       };
     }),
+
+    listAdmins: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new Error("Akses khusus admin");
+      }
+      const db = await getDb();
+      if (!db) return [];
+      const admins = await db.select().from(adminWhitelist).orderBy(desc(adminWhitelist.createdAt));
+      return admins;
+    }),
+
+    addAdminEmail: protectedProcedure
+      .input(z.object({ email: z.string().email().trim() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error("Akses khusus admin");
+        }
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const existing = await db.select().from(adminWhitelist).where(eq(adminWhitelist.email, input.email));
+        if (existing.length > 0) {
+          return { success: true, message: "Email admin sudah terdaftar" };
+        }
+
+        await db.insert(adminWhitelist).values({
+          email: input.email,
+          addedBy: ctx.user.email || ctx.user.name || "Owner",
+        });
+
+        await db.update(users).set({ role: 'admin' }).where(eq(users.email, input.email));
+
+        return { success: true, message: "Admin berhasil ditambahkan" };
+      }),
+
+    removeAdminEmail: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error("Akses khusus admin");
+        }
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const record = await db.select().from(adminWhitelist).where(eq(adminWhitelist.id, input.id));
+        if (record.length > 0) {
+          const targetEmail = record[0].email;
+          await db.delete(adminWhitelist).where(eq(adminWhitelist.id, input.id));
+          await db.update(users).set({ role: 'user' }).where(eq(users.email, targetEmail));
+        }
+
+        return { success: true, message: "Admin berhasil dihapus" };
+      }),
   }),
 });
 

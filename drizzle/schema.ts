@@ -106,3 +106,14 @@ export const itemRequests = mysqlTable("item_requests", {
 
 export type ItemRequest = typeof itemRequests.$inferSelect;
 export type InsertItemRequest = typeof itemRequests.$inferInsert;
+
+
+export const adminWhitelist = mysqlTable("admin_whitelist", {
+  id: int("id").primaryKey().autoincrement(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  addedBy: varchar("addedBy", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AdminWhitelist = typeof adminWhitelist.$inferSelect;
+export type InsertAdminWhitelist = typeof adminWhitelist.$inferInsert;

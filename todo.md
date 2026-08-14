@@ -2846,3 +2846,19 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbarui StaffPortalMockup.tsx dengan branding baru
 - [x] Uji tampilan branding desktop/mobile
 - [x] Simpan checkpoint dan publikasikan
+
+
+## Kelola Admin & Hak Akses Berbasis Email
+- [ ] Buat tabel database atau kolom role/admin whitelist untuk email Admin/HR
+- [ ] Tambahkan tRPC procedures `listAdmins`, `addAdminEmail`, dan `removeAdminEmail` (hanya dapat diakses Owner)
+- [ ] Integrasikan menu "Kelola Admin" di Portal Admin dengan form input email dan tabel daftar admin
+- [ ] Uji fungsionalitas penambahan dan pencabutan akses admin
+- [ ] Simpan checkpoint dan publikasikan
+
+
+## Kelola Admin & Hak Akses Berbasis Email
+- [x] Tambahkan tabel database `admin_whitelist` untuk menyimpan email admin / HR yang diizinkan.
+- [x] Tambahkan prosedur tRPC (`listAdmins`, `addAdminEmail`, `removeAdminEmail`) di server.
+- [x] Tambahkan menu "Kelola Admin" di Portal Admin agar Owner dapat menambah atau mencabut akses admin berdasarkan email.
+- [x] Uji fungsionalitas dan pastikan tes Vitest serta type-check lulus.
+- [x] Simpan checkpoint dan publikasikan.

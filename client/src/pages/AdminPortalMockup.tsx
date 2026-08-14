@@ -75,6 +75,7 @@ const navItems = [
   { label: "Performa", icon: BarChart3 },
   { label: "Persetujuan Cuti", icon: FileCheck2, count: 3 },
   { label: "Persetujuan Barang", icon: FileText },
+  { label: "Kelola Admin", icon: ShieldCheck },
 ];
 
 function PreviewRibbon({ isLive, accessDenied = false }: { isLive: boolean; accessDenied?: boolean }) {
@@ -204,6 +205,30 @@ export default function AdminPortalMockup() {
       setToast(error.message);
       window.setTimeout(() => setToast(""), 4000);
     },
+  });
+
+  const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
+  const addAdminMutation = trpc.attendance.addAdminEmail.useMutation({
+    onSuccess: () => {
+      adminsQuery.refetch();
+      setToast("Email admin berhasil ditambahkan.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => {
+      setToast("Gagal menambah admin: " + err.message);
+      window.setTimeout(() => setToast(""), 4000);
+    }
+  });
+  const removeAdminMutation = trpc.attendance.removeAdminEmail.useMutation({
+    onSuccess: () => {
+      adminsQuery.refetch();
+      setToast("Akses admin berhasil dicabut.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => {
+      setToast("Gagal mencabut akses: " + err.message);
+      window.setTimeout(() => setToast(""), 4000);
+    }
   });
   const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
     name: staff.name,
@@ -456,6 +481,72 @@ export default function AdminPortalMockup() {
                   {!activeItemRequests.length && (
                     <div className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan barang dari staff.</div>
                   )}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Kelola Admin" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base">Kelola Daftar Admin / HR</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Owner dapat mendaftarkan email baru untuk memberikan hak akses Admin / HR ke sistem.</p>
+                  </div>
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const input = form.elements.namedItem("adminEmail") as HTMLInputElement;
+                    if (!input || !input.value) return;
+                    const email = input.value.trim();
+                    if (isLiveAdmin) {
+                      addAdminMutation.mutate({ email });
+                    } else {
+                      setToast(`Email ${email} ditambahkan sebagai Admin (mode demo).`);
+                      window.setTimeout(() => setToast(""), 3000);
+                    }
+                    form.reset();
+                  }} className="flex items-center gap-2">
+                    <input required name="adminEmail" type="email" placeholder="email@church.org" className="h-10 w-64 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    <Button type="submit" className="h-10 bg-[#17233d] text-white hover:bg-[#223252]">Tambah Admin</Button>
+                  </form>
+                </CardHeader>
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4 font-medium">Email Admin / HR</th>
+                        <th className="px-5 py-4 font-medium">Ditambahkan Oleh</th>
+                        <th className="px-5 py-4 font-medium">Tanggal Dibuat</th>
+                        <th className="px-5 py-4 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(isLiveAdmin ? (adminsQuery.data ?? []) : [
+                        { id: 1, email: "nadia.hartono@puriintergen.org", addedBy: "Owner", createdAt: new Date() },
+                        { id: 2, email: "hr.support@puriintergen.org", addedBy: "Owner", createdAt: new Date() },
+                      ]).map((admin) => (
+                        <tr key={admin.id} className="hover:bg-amber-50/30">
+                          <td className="px-5 py-4 font-medium text-slate-900">{admin.email}</td>
+                          <td className="px-5 py-4 text-slate-600">{admin.addedBy || "Owner"}</td>
+                          <td className="px-5 py-4 text-slate-500">{new Date(admin.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                          <td className="px-5 py-4 text-right">
+                            <Button type="button" size="sm" variant="outline" onClick={() => {
+                              if (isLiveAdmin) {
+                                removeAdminMutation.mutate({ id: admin.id });
+                              } else {
+                                setToast(`Admin ${admin.email} dihapus (mode demo).`);
+                                window.setTimeout(() => setToast(""), 3000);
+                              }
+                            }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">
+                              Cabut Akses
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </CardContent>
               </Card>
             </section>
