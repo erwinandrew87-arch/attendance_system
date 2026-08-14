@@ -25,4 +25,31 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+export const attendanceFiles = mysqlTable("attendance_files", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  storageKey: text("storageKey").notNull(),
+  minDate: varchar("minDate", { length: 32 }),
+  maxDate: varchar("maxDate", { length: 32 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AttendanceFile = typeof attendanceFiles.$inferSelect;
+export type InsertAttendanceFile = typeof attendanceFiles.$inferInsert;
+
+export const attendanceReports = mysqlTable("attendance_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  fileId: int("fileId"),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  startDate: varchar("startDate", { length: 32 }).notNull(),
+  endDate: varchar("endDate", { length: 32 }).notNull(),
+  employeeCount: int("employeeCount").notNull(),
+  downloadUrl: text("downloadUrl").notNull(),
+  storageKey: text("storageKey").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AttendanceReport = typeof attendanceReports.$inferSelect;
+export type InsertAttendanceReport = typeof attendanceReports.$inferInsert;

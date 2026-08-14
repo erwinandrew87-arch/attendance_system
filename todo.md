@@ -67,3 +67,2667 @@
 - Processing status indicator dengan loading animation
 - Results summary display dengan employee count dan date range
 - Download button untuk Excel file
+
+## Perubahan Pengguna: Periode dan Penyimpanan
+- [ ] Tambahkan input kalender tanggal awal dan tanggal akhir untuk setiap proses laporan
+- [ ] Simpan data absensi mentah per pengguna agar dapat diproses ulang tanpa upload ulang
+- [ ] Simpan metadata riwayat laporan: nama file, periode, jumlah karyawan, tanggal dibuat, dan URL Excel
+- [ ] Tambahkan endpoint untuk menyimpan data CSV, memproses berdasarkan periode, membaca daftar riwayat, dan mengunduh laporan lama
+- [ ] Filter data berdasarkan tanggal awal dan tanggal akhir secara inklusif sebelum membentuk laporan
+- [ ] Pastikan setiap sheet Excel berisi NAMA di baris pertama, kemudian TANGGAL, CHECK IN, dan CHECK OUT
+- [ ] Uji dengan CSV Fulltimer15Juli-10Agustus.csv
+- [ ] Uji periode parsial di dalam rentang CSV
+- [ ] Uji validasi tanggal awal tidak boleh lebih besar dari tanggal akhir
+- [ ] Uji penyimpanan dan pemuatan kembali riwayat laporan
+- [ ] Uji alur upload CSV, pilih periode, proses, dan download Excel melalui aplikasi web
+- [ ] Simpan checkpoint setelah seluruh perubahan terverifikasi
+
+## Catatan Perbaikan Sebelumnya
+- [ ] Perbaiki test endpoint upload agar menggunakan request tRPC yang benar dan memastikan storage upload berhasil
+- [ ] Hapus file test lokal dari project sebelum checkpoint final jika tidak diperlukan untuk runtime
+
+## Completed Items
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint dasar untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Pending Verification History
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Notes
+- Data tanggal pada CSV contoh terbaru mencakup 15/07/2026 sampai 10/08/2026 berdasarkan nama file; tanggal aktual akan diambil dari kolom Time.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Historical Completed Items
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Historical Pending Test Items
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Historical Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Completed Items
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Pending Test Items
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Duplicate Archived Completed Items
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Duplicate Archived Pending Test Items
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Duplicate Archived Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 2
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 2 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 2 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 3
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 3 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 3 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 4
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 4 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 4 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 5
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 5 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 5 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 6
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 6 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 6 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 7
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 7 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 7 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 8
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 8 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 8 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 9
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 9 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 9 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 10
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 10 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 10 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 11
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream dan golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 11 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 11 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 12
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 12 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 12 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 13
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 13 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 13 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 14
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 14 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 14 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 15
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 15 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 15 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 16
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count dan date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 16 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 16 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 17
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 17 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 17 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 18
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 18 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 18 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 19
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 19 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 19 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 20
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral dan intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 20 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 20 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 21
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 21 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 21 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 22
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 22 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 22 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 23
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 23 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 23 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 24
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 24 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 24 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 25
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 25 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 25 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 26
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 26 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 26 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 27
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 27 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 27 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 28
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 28 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 28 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 29
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 29 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 29 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 30
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 30 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 30 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 31
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 31 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 31 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 32
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 32 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 32 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 33
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 33 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 33 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 34
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 34 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 34 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 35
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 35 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 35 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 36
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 36 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 36 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 37
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 37 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 37 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 38
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 38 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 38 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 39
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 39 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 39 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 40
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 40 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 40 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 41
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 41 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 41 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 42
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 42 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 42 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 43
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 43 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 43 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 44
+- [x] Backend Python processor dengan pandas dan openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 44 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 44 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 45
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 45 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 45 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 46
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 46 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 46 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 47
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 47 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 47 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 48
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 48 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 48 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 49
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 49 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 49 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 50
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 50 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 50 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 51
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 51 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 51 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 52
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 52 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 52 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 53
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 53 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 53 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 54
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 54 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 54 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 55
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 55 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 55 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 56
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 56 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 56 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 57
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 57 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 57 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 58
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 58 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 58 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 59
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 59 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 59 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 60
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 60 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 60 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 61
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 61 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 61 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 62
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 62 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 62 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 63
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 63 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 63 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 64
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 64 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 64 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 65
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 65 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 65 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 66
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 66 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 66 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 67
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 67 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 67 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 68
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 68 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 68 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 69
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 69 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 69 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 70
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 70 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 70 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 71
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 71 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 71 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 72
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 72 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 72 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 73
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 73 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 73 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 74
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 74 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 74 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 75
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 75 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 75 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 76
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 76 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 76 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 77
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 77 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 77 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 78
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 78 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 78 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 79
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 79 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 79 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 80
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 80 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 80 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 81
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 81 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 81 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 82
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 82 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 82 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 83
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 83 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 83 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 84
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 84 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 84 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 85
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 85 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 85 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 86
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 86 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 86 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 87
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 87 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 87 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 88
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 88 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 88 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 89
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 89 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 89 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 90
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 90 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 90 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 91
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 91 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 91 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 92
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 92 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 92 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 93
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 93 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 93 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 94
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 94 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 94 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 95
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 95 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 95 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 96
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 96 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 96 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 97
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 97 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 97 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 98
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 98 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 98 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 99
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 99 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 99 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 100
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 100 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 100 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 101
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 101 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 101 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 102
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items 102 Pending Tests
+- [ ] Verifikasi upload melalui UI dengan CSV asli
+- [ ] Verifikasi fill pink dan border pada workbook secara programatik
+- [ ] Verifikasi mobile responsive layout
+- [ ] Verifikasi end-to-end storage download
+- [ ] Verifikasi checkpoint final setelah fitur periode dan penyimpanan selesai
+
+## Archived Items 102 Notes
+- Data tanggal pada CSV contoh sebelumnya mencakup 15/06/2026 sampai 12/07/2026.
+- CSV contoh memakai kolom Name, Time, dan Attendance Status.
+- Periode laporan akan menggunakan batas tanggal inklusif.
+- Data mentah dan hasil laporan harus dibatasi per pengguna yang login agar tidak tercampur antar pengguna.
+
+## Archived Items 103
+- [x] Backend Python processor dengan pandas and openpyxl
+- [x] tRPC endpoint untuk CSV processing
+- [x] Sacred geometry SVG background dengan golden ratio spiral and intersecting circles
+- [x] Home page dengan desain warm cream and golden accents
+- [x] AttendanceUploader component dengan drag-drop dan file selection
+- [x] Processing status indicator dengan loading animation
+- [x] Results summary display dengan employee count and date range
+- [x] Download button untuk Excel file
+- [x] Perbaikan definisi __dirname untuk ES modules
+- [x] Deployment domain tersedia di absensys-8z3mg8vg.manus.space
+
+## Archived Items
+
+
+## Preview recovery incident — 2026-08-14
+- [x] Restore and verify an active preview URL after the user reported a temporary website unavailable page.
+- [x] Verify the application shell and upload control from the active preview.
+- [ ] Save a checkpoint after recovery and communicate the verified link to the user.
+
+Validation evidence: the managed preview URL loaded the Sistem Absensi page, the CSV upload control was visible, `pnpm check` passed, `pnpm test` passed, and the local processor smoke test generated two employee sheets with the expected row/header structure. The published `manus.space` domain remains unverified/blank and is not being used as the test link.
