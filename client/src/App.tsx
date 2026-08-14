@@ -13,6 +13,8 @@ function Router() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
+      <Route path={"/admin"} component={AdminPortalMockup} />
+      <Route path={"/staff"} component={StaffPortalMockup} />
       <Route path={"/mockup/login"} component={StaffPortalMockup} />
       <Route path={"/mockup/staff"} component={StaffPortalMockup} />
       <Route path={"/mockup/admin"} component={AdminPortalMockup} />

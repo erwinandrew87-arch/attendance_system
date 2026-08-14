@@ -1,58 +1,111 @@
-import SacredGeometryBackground from '@/components/SacredGeometryBackground';
-import AttendanceUploader from '@/components/AttendanceUploader';
+import { useState } from "react";
+import { Link } from "wouter";
+import SacredGeometryBackground from "@/components/SacredGeometryBackground";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ShieldCheck, UserCheck, FileSpreadsheet, ClipboardList, CalendarCheck2, ArrowRight } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden bg-[#fffdf8]">
       {/* Sacred Geometry Background */}
       <SacredGeometryBackground />
 
       {/* Content */}
-      <div className="relative z-10 min-h-screen flex flex-col">
+      <div className="relative z-10 flex min-h-screen flex-col">
         {/* Header */}
-        <header className="pt-16 pb-12 text-center">
-          <h1 className="text-5xl md:text-6xl font-bold text-slate-900 mb-4 tracking-tight">
-            Sistem Absensi
+        <header className="px-6 py-8 text-center lg:py-12">
+          <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-amber-800 shadow-sm backdrop-blur-sm">
+            Sistem Terintegrasi Absensi & Manajemen Operasional
+          </div>
+          <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+            Manajemen Kehadiran & Operasional Cabang
           </h1>
-          <p className="text-xl text-amber-700 font-light tracking-wide">
-            Proses Data Absensi dengan Presisi Matematis
+          <p className="mx-auto mt-3 max-w-2xl text-base text-amber-800/80 sm:text-lg">
+            Pilih portal akses di bawah untuk masuk ke sistem sesuai dengan peran Anda (Admin/HR atau Staff).
           </p>
         </header>
 
-        {/* Main Content */}
-        <main className="flex-1 flex items-center justify-center px-4 pb-16">
-          <div className="w-full max-w-3xl">
-            {/* Description Card */}
-            <div className="bg-white/70 backdrop-blur-sm rounded-lg shadow-lg p-8 mb-12 border border-amber-100">
-              <div className="space-y-4 text-slate-700">
-                <p className="text-base leading-relaxed">
-                  Unggah file CSV data absensi mentah Anda dan sistem kami akan secara otomatis mengekstrak waktu masuk paling awal dan waktu keluar paling akhir untuk setiap karyawan, kemudian menghasilkan laporan Excel yang terformat dengan sempurna.
-                </p>
-                <div className="grid md:grid-cols-3 gap-4 pt-4">
-                  <div className="text-center p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-lg">
-                    <div className="text-2xl font-bold text-amber-700 mb-2">📊</div>
-                    <p className="text-sm font-medium text-slate-700">Data Terstruktur</p>
-                  </div>
-                  <div className="text-center p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-lg">
-                    <div className="text-2xl font-bold text-amber-700 mb-2">⚙️</div>
-                    <p className="text-sm font-medium text-slate-700">Proses Otomatis</p>
-                  </div>
-                  <div className="text-center p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-lg">
-                    <div className="text-2xl font-bold text-amber-700 mb-2">📈</div>
-                    <p className="text-sm font-medium text-slate-700">Laporan Profesional</p>
-                  </div>
+        {/* Main Selection Cards */}
+        <main className="flex-1 px-4 pb-16 sm:px-8">
+          <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
+            {/* Admin / HR Portal Card */}
+            <Card className="group relative overflow-hidden border-amber-200 bg-white/85 shadow-lg backdrop-blur-md transition-all duration-300 hover:border-amber-400 hover:shadow-xl">
+              <div className="absolute top-0 right-0 h-32 w-32 translate-x-8 translate-y--8 rounded-full bg-amber-100/50 transition-transform group-hover:scale-125" />
+              <CardHeader className="relative pb-4">
+                <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#17233d] text-amber-200 shadow-md">
+                  <ShieldCheck className="h-7 w-7" />
                 </div>
-              </div>
-            </div>
+                <CardTitle className="text-2xl font-bold text-slate-950">Portal Admin & HR</CardTitle>
+                <p className="text-sm text-slate-500">Kelola absensi CSV, persetujuan barang, cuti, dan performa karyawan.</p>
+              </CardHeader>
+              <CardContent className="relative space-y-4 pt-2">
+                <ul className="space-y-2.5 text-sm text-slate-700">
+                  <li className="flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4 text-amber-600" />
+                    <span>Upload & Proses CSV Absensi (Format Excel Karyawan)</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <ClipboardList className="h-4 w-4 text-amber-600" />
+                    <span>Persetujuan Permintaan Barang Operasional (Puri & HOB LOT)</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CalendarCheck2 className="h-4 w-4 text-amber-600" />
+                    <span>Persetujuan Cuti & Pemantauan Performa Kehadiran</span>
+                  </li>
+                </ul>
+                <div className="pt-4">
+                  <Link href="/mockup/admin">
+                    <Button className="w-full bg-[#17233d] py-6 text-base font-medium text-white shadow-md hover:bg-[#223252]">
+                      <span>Masuk ke Portal Admin</span>
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
 
-            {/* Uploader Component */}
-            <AttendanceUploader />
+            {/* Staff Portal Card */}
+            <Card className="group relative overflow-hidden border-amber-200 bg-white/85 shadow-lg backdrop-blur-md transition-all duration-300 hover:border-amber-400 hover:shadow-xl">
+              <div className="absolute top-0 right-0 h-32 w-32 translate-x-8 translate-y--8 rounded-full bg-blue-100/40 transition-transform group-hover:scale-125" />
+              <CardHeader className="relative pb-4">
+                <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-600 text-white shadow-md">
+                  <UserCheck className="h-7 w-7" />
+                </div>
+                <CardTitle className="text-2xl font-bold text-slate-950">Portal Staff</CardTitle>
+                <p className="text-sm text-slate-500">Cek absensi harian, sisa cuti, dan ajukan kebutuhan operasional.</p>
+              </CardHeader>
+              <CardContent className="relative space-y-4 pt-2">
+                <ul className="space-y-2.5 text-sm text-slate-700">
+                  <li className="flex items-center gap-2">
+                    <UserCheck className="h-4 w-4 text-amber-600" />
+                    <span>Login Mudah dengan Kode Akses Karyawan</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CalendarCheck2 className="h-4 w-4 text-amber-600" />
+                    <span>Cek Absensi Harian & Saldo Cuti Tahunan</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <ClipboardList className="h-4 w-4 text-amber-600" />
+                    <span>Pengajuan Barang (Puri/HOB LOT) & Pengajuan Cuti</span>
+                  </li>
+                </ul>
+                <div className="pt-4">
+                  <Link href="/mockup/staff">
+                    <Button variant="outline" className="w-full border-amber-300 bg-white py-6 text-base font-medium text-slate-900 shadow-sm hover:bg-amber-50">
+                      <span>Masuk ke Portal Staff</span>
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </main>
 
         {/* Footer */}
-        <footer className="text-center py-8 text-sm text-slate-600">
-          <p>Sistem Absensi Karyawan © 2026 — Dibangun dengan Presisi</p>
+        <footer className="border-t border-amber-200/60 bg-white/50 py-6 text-center text-xs text-slate-500 backdrop-blur-sm">
+          <p>Sistem Absensi Karyawan & Manajemen Operasional Cabang © 2026 — Presisi & Kredibilitas</p>
         </footer>
       </div>
     </div>

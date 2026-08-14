@@ -2826,3 +2826,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Integrasikan menu "Upload CSV Absensi" di Portal Admin dengan pratinjau format Excel seperti contoh (NAMA di baris 1, TANGGAL & CHECK IN/OUT di baris berikutnya dengan header pink).
 - [ ] Integrasikan menu "Pengajuan Barang" di Portal Staff dan "Persetujuan Barang" di Portal Admin.
 - [ ] Uji fungsionalitas dan pastikan seluruh test Vitest serta type-check lulus.
+
+
+## Perbaikan Alur Routing & Portal Admin/HR
+- [ ] Buat halaman landing utama (Home.tsx) sebagai pilihan masuk (Portal Staff / Portal Admin & HR) atau login langsung.
+- [ ] Jadikan `/admin` sebagai rute Dashboard Admin lengkap dengan navigasi Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa Karyawan, dan Riwayat Laporan.
+- [ ] Hubungkan rute `/staff` dan `/mockup/staff` dengan Portal Staff.
