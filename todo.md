@@ -3045,3 +3045,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 - [x] Perbaiki layout overflow pada Portal Admin dan Staff agar halaman dapat digulir penuh ke bawah.
 - [x] Posisikan tombol Keluar (Logout) dengan jelas di bagian bawah sidebar atau header agar mudah diakses.
+
+- [x] Investigasi log error server saat klik simpan di modal Tambah Karyawan Portal Admin.
+- [x] Perbaiki handler mutasi tRPC `addStaff` dan state form di `AdminPortalMockup.tsx`.

@@ -590,25 +590,48 @@ export const appRouter = router({
         }
 
         // Validasi dilakukan sebelum membuat user placeholder agar konflik kode tidak meninggalkan user yatim.
-        const [newUser] = await db.insert(users).values({
+        const insertResult = await db.insert(users).values({
           openId: `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           name: input.personName,
           email: `${accessCode.toLowerCase()}@attendance.internal`,
           role: "user",
         });
 
-        await db.insert(staffProfiles).values({
-          userId: Number(newUser.insertId),
-          personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-          personName: input.personName,
-          accessCode,
-          divisi: input.divisi,
-          jabatan: input.jabatan,
-          canManageRoomBooking: input.canManageRoomBooking,
-          canManageInventory: input.canManageInventory,
-          status: input.status,
-          annualLeaveBalance: input.annualLeaveBalance,
-        });
+        // Tangani struktur insert result TiDB/MySQL driver secara aman (array metadata atau object insertId langsung)
+        const rawRes = insertResult as any;
+        const newUserId = Number(rawRes?.[0]?.insertId || rawRes?.insertId || 0);
+        if (!newUserId || Number.isNaN(newUserId)) {
+          // Fallback: cari user yang baru saja dibuat berdasarkan openId atau email
+          const [foundNewUser] = await db.select().from(users).where(eq(users.email, `${accessCode.toLowerCase()}@attendance.internal`)).orderBy(desc(users.id)).limit(1);
+          if (!foundNewUser) {
+            throw new Error("Gagal menginisialisasi akun user placeholder untuk karyawan baru.");
+          }
+          await db.insert(staffProfiles).values({
+            userId: foundNewUser.id,
+            personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+            personName: input.personName,
+            accessCode,
+            divisi: input.divisi,
+            jabatan: input.jabatan,
+            canManageRoomBooking: input.canManageRoomBooking,
+            canManageInventory: input.canManageInventory,
+            status: input.status,
+            annualLeaveBalance: input.annualLeaveBalance,
+          });
+        } else {
+          await db.insert(staffProfiles).values({
+            userId: newUserId,
+            personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+            personName: input.personName,
+            accessCode,
+            divisi: input.divisi,
+            jabatan: input.jabatan,
+            canManageRoomBooking: input.canManageRoomBooking,
+            canManageInventory: input.canManageInventory,
+            status: input.status,
+            annualLeaveBalance: input.annualLeaveBalance,
+          });
+        }
 
         return { success: true, message: "Karyawan baru berhasil ditambahkan" };
       }),
