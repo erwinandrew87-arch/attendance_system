@@ -2926,3 +2926,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Implementasi chat pribadi antarstaff dan forum umum internal
 - [ ] Implementasi CRUD kategori/subkategori dan penugasan langsung kepada karyawan tertentu oleh Admin
 - [ ] Implementasi tugas rutin mingguan (recurring tasks) menggunakan mekanisme terjadwal Heartbeat
+
+## UI & Realtime Notifications Extension
+- [ ] Buat halaman / modal review tugas di AdminPortal dengan form penilaian KPI berbobot (Komunikasi, Kreativitas, Ketepatan, Tepat Waktu) serta visualisasi grafik & grade
+- [ ] Implementasi sistem notifikasi real-time / toast dinamis untuk pesan chat baru dan perubahan status tugas di kedua portal
+- [ ] Buat kalender interaktif bulanan di StaffPortal dengan penanda deadline tugas dan tombol aksi untuk menambah aktivitas harian
