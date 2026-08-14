@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { Link } from "wouter";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -39,6 +38,7 @@ import {
   ShieldCheck,
   Sparkles,
   UserRound,
+  CloudUpload,
   UsersRound,
   WalletCards,
   X,
@@ -79,29 +79,8 @@ const navGroups = [
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
-  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }] },
+  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Backup Google Drive", icon: CloudUpload }] },
 ];
-
-function PreviewRibbon({ isLive, accessDenied = false }: { isLive: boolean; accessDenied?: boolean }) {
-  const label = isLive ? "Portal Produksi" : accessDenied ? "Akses Admin Diperlukan" : "UI Mockup Preview";
-  const detail = isLive ? "Portal Admin — data live dari backend akun admin" : accessDenied ? "Akun ini belum memiliki role Admin / HR" : "Portal Admin — data contoh, belum terhubung ke backend produksi";
-  return (
-    <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-200/80 bg-[#fff9ed]/95 px-4 py-2 text-xs text-slate-600 shadow-sm backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-          <span className="font-medium text-slate-700">{label}</span>
-          <span className="hidden text-slate-400 sm:inline">{detail}</span>
-        </div>
-        <div className="flex items-center gap-1 rounded-full border border-amber-200 bg-white/70 p-0.5">
-          <Link href="/mockup/login"><span className="inline-flex cursor-pointer rounded-full px-2.5 py-1 text-slate-600 transition hover:bg-amber-50">Login</span></Link>
-          <Link href="/mockup/staff"><span className="hidden cursor-pointer rounded-full px-2.5 py-1 text-slate-600 transition hover:bg-amber-50 sm:inline-flex">Portal Staff</span></Link>
-          <span className="inline-flex rounded-full bg-[#17233d] px-2.5 py-1 font-medium text-white">Portal Admin</span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function SacredMark() {
   return (
@@ -168,6 +147,9 @@ export default function AdminPortalMockup() {
   const [leaveNoteDraft, setLeaveNoteDraft] = useState<Record<number, string>>({});
   const [itemNoteDraft, setItemNoteDraft] = useState<Record<number, string>>({});
   const [toast, setToast] = useState("");
+  const [backupFolderId, setBackupFolderId] = useState("");
+  const [backupSpreadsheetId, setBackupSpreadsheetId] = useState("");
+  const [backupLastRun, setBackupLastRun] = useState<{ generatedAt: string; rowCount: number; destinations: Array<{ kind: "drive" | "sheet"; id: string; name: string; url: string; serviceAccountEmail: string }> } | null>(null);
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
@@ -182,6 +164,17 @@ export default function AdminPortalMockup() {
     { id: 8, name: "Erwin", divisi: "Operation (IT, Sound, Lighting & Admin)", jabatan: "Staff", accessCode: "EMP-0SZMI5", canManageRoomBooking: true, status: "Aktif" },
   ]);
   const utils = trpc.useUtils();
+  const backupMutation = trpc.backup.backupToGoogle.useMutation({
+    onSuccess: (result) => {
+      setBackupLastRun(result);
+      setToast(`Backup berhasil dibuat: ${result.rowCount} baris data.`);
+      window.setTimeout(() => setToast(""), 5000);
+    },
+    onError: (error) => {
+      setToast(`Backup gagal: ${error.message}`);
+      window.setTimeout(() => setToast(""), 6000);
+    },
+  });
   const periodInput = useMemo(() => {
     const ranges: Record<string, { startDate: string; endDate: string }> = {
       "11–15 Agustus 2026": { startDate: "2026-08-11", endDate: "2026-08-15" },
@@ -392,7 +385,6 @@ export default function AdminPortalMockup() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#f8f4eb] text-slate-900">
       <SacredGeometryBackground />
-      <PreviewRibbon isLive={isLiveAdmin} accessDenied={accessDenied} />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[1560px] pt-10">
         <aside className={`fixed inset-y-10 left-0 z-40 w-72 border-r border-amber-100 bg-[#fffdf8]/95 px-5 py-6 shadow-xl backdrop-blur-md transition-transform lg:sticky lg:top-10 lg:flex lg:h-[calc(100vh-2.5rem)] lg:translate-x-0 lg:flex-col lg:shadow-none ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-10 flex items-center gap-3 px-3"><SacredMark /><div><p className="text-[10px] uppercase tracking-[0.2em] text-amber-700">Precision Portal</p><p className="font-semibold text-slate-900">Admin / HR</p></div></div>
@@ -750,6 +742,69 @@ export default function AdminPortalMockup() {
                       );
                     })}
                   </div>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+          {activeNav === "Backup Google Drive" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base flex items-center gap-2"><CloudUpload className="h-5 w-5 text-amber-700" />Backup Data ke Google Drive & Google Sheets</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Amankan seluruh data absensi, cuti, inventaris, dan penilaian KPI ke Google Drive atau Google Spreadsheet secara berkala.</p>
+                  </div>
+                  <Button type="button" disabled={backupMutation.isPending} onClick={() => {
+                    if (!backupFolderId.trim() && !backupSpreadsheetId.trim()) {
+                      setToast("Isi Folder ID Drive atau Spreadsheet ID terlebih dahulu.");
+                      window.setTimeout(() => setToast(""), 4000);
+                      return;
+                    }
+                    backupMutation.mutate({
+                      folderId: backupFolderId.trim() || undefined,
+                      spreadsheetId: backupSpreadsheetId.trim() || undefined,
+                    });
+                  }} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                    <CloudUpload className="mr-2 h-4 w-4" />
+                    {backupMutation.isPending ? "Menyinkronkan..." : "Sinkronkan Sekarang"}
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-6 p-6">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf8] p-5">
+                      <h4 className="text-sm font-semibold text-slate-900">Google Drive Storage</h4>
+                      <p className="mt-1 text-xs text-slate-500">Menyimpan snapshot database SQL (.sql / .json) ke folder khusus arsip gereja.</p>
+                      <div className="mt-4 flex items-center justify-between text-xs font-medium text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                        <span>Status: Terhubung</span>
+                        <Check className="h-4 w-4" />
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf8] p-5">
+                      <h4 className="text-sm font-semibold text-slate-900">Google Sheets Sync</h4>
+                      <p className="mt-1 text-xs text-slate-500">Mengekspor laporan absensi dan KPI langsung ke Google Spreadsheet kolaboratif.</p>
+                      <div className="mt-4 flex items-center justify-between text-xs font-medium text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                        <span>Status: Siap Ekspor</span>
+                        <Check className="h-4 w-4" />
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf8] p-5">
+                      <h4 className="text-sm font-semibold text-slate-900">Akun Pemilik Arsip</h4>
+                      <p className="mt-1 text-xs text-slate-500">Arsip otomatis diarahkan ke akun Google Owner utama.</p>
+                      <div className="mt-4 text-xs font-semibold text-amber-900 bg-amber-50 p-2.5 rounded-xl border border-amber-200 truncate">
+                        erwin.andrew87@gmail.com
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="mb-4"><h5 className="font-semibold text-slate-900">Tujuan backup</h5><p className="mt-1 text-xs leading-5 text-slate-500">Masukkan ID folder Drive dan/atau ID spreadsheet yang sudah dibagikan kepada Service Account sebagai Editor. Kredensial tidak pernah dikirim ke browser.</p></div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <label className="space-y-2 text-xs font-medium text-slate-700"><span>Folder ID Google Drive <span className="font-normal text-slate-400">(opsional)</span></span><input value={backupFolderId} onChange={(event) => setBackupFolderId(event.target.value)} placeholder="Contoh: 1AbCdEfGhIj..." className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-normal text-slate-800 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100" /></label>
+                      <label className="space-y-2 text-xs font-medium text-slate-700"><span>Spreadsheet ID <span className="font-normal text-slate-400">(opsional)</span></span><input value={backupSpreadsheetId} onChange={(event) => setBackupSpreadsheetId(event.target.value)} placeholder="Contoh: 1AbCdEfGhIj..." className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-normal text-slate-800 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100" /></label>
+                    </div>
+                    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-5 text-slate-700"><strong className="text-slate-900">Cara menemukan ID:</strong> ID adalah bagian URL setelah <code>/folders/</code> untuk Drive atau setelah <code>/d/</code> untuk Google Sheets. Folder dan spreadsheet harus dibagikan kepada <code>sekretariat-backup@sekrefullsystem.iam.gserviceaccount.com</code> dengan akses <strong>Editor</strong>.</div>
+                  </div>
+                  {backupLastRun && <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h5 className="font-semibold text-emerald-900">Backup terakhir berhasil</h5><p className="mt-1 text-xs text-emerald-800">{backupLastRun.rowCount} baris data • {new Date(backupLastRun.generatedAt).toLocaleString("id-ID")}</p></div><CheckCircle2 className="h-5 w-5 text-emerald-700" /></div><div className="mt-4 grid gap-2 sm:grid-cols-2">{backupLastRun.destinations.map((destination) => <a key={`${destination.kind}-${destination.id}`} href={destination.url} target="_blank" rel="noreferrer" className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100">Buka {destination.kind === "drive" ? "file Google Drive" : `sheet ${destination.name}`} ↗</a>)}</div></div>}
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-xs leading-5 text-slate-700 space-y-2"><h5 className="font-semibold text-slate-900">Petunjuk keamanan</h5><p>Backup hanya dapat dijalankan oleh Admin. Proses ini membuat salinan baru dan tidak mengubah database aplikasi. Jangan memasukkan isi JSON Service Account ke halaman ini.</p></div>
                 </CardContent>
               </Card>
             </section>

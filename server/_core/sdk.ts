@@ -315,8 +315,7 @@ class SDKServer {
 
     // Check admin whitelist authorization
     if (user.role === 'admin' && user.email) {
-      const ownerEmail = process.env.OWNER_EMAIL || "owner@puriintergen.org";
-      const isOwner = user.email === ownerEmail || user.openId === process.env.OWNER_OPEN_ID;
+      const isOwner = user.email === ENV.ownerEmail || user.openId === ENV.ownerOpenId;
       if (!isOwner) {
         const mysqlDb = await db.getDb();
         if (mysqlDb) {

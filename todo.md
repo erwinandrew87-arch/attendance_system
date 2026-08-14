@@ -2993,3 +2993,15 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Lengkapi Pengajuan Barang Admin dengan badge jumlah pending dan aksi setuju/tolak.
 - [x] Tambahkan Vitest untuk prosedur atau alur Admin yang berubah.
 - [x] Jalankan type-check, test, dan verifikasi visual seluruh Portal Admin.
+
+# Perubahan Login dan Owner
+- [ ] Hilangkan top navigation Login, Portal Staff, dan Portal Admin dari halaman portal agar login dipusatkan.
+- [ ] Ganti identitas Owner dari konfigurasi default ke email Owner yang dikonfirmasi pengguna.
+- [ ] Verifikasi akses Owner/Admin dan tampilan login setelah perubahan.
+
+# Backup Google Drive dan Sheets
+- [ ] Normalisasi dan validasi JSON Service Account Google secara server-side.
+- [ ] Tambahkan prosedur Admin untuk backup snapshot seluruh tabel ke Google Drive dan/atau Google Sheets.
+- [ ] Hubungkan halaman Backup Google di Portal Admin dengan Folder ID dan Spreadsheet ID.
+- [ ] Tampilkan status hasil backup dan link tujuan tanpa mengekspos credentials.
+- [ ] Tambahkan test integrasi ringan untuk kredensial dan helper backup Google.
