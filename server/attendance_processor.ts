@@ -1,14 +1,27 @@
-import * as XLSX from 'xlsx';
-import { parse } from 'csv-parse/sync';
+import ExcelJS from "exceljs";
+import { parse } from "csv-parse/sync";
+
+const thinBorder: Partial<ExcelJS.Borders> = {
+  top: { style: "thin", color: { argb: "FFD7D1C7" } },
+  left: { style: "thin", color: { argb: "FFD7D1C7" } },
+  bottom: { style: "thin", color: { argb: "FFD7D1C7" } },
+  right: { style: "thin", color: { argb: "FFD7D1C7" } },
+};
 
 export class AttendanceProcessor {
   private csvContent: string | Buffer;
   private startDate?: string;
   private endDate?: string;
-  private records: any[] = [];
+  private records: Array<{
+    name: string;
+    date: string;
+    time: string;
+    fullTime: Date;
+    status: string;
+  }> = [];
   private employees: string[] = [];
-  private minDate: string = '';
-  private maxDate: string = '';
+  private minDate = "";
+  private maxDate = "";
   private dateRange: string[] = [];
 
   constructor(csvContent: string | Buffer, startDate?: string, endDate?: string) {
@@ -19,102 +32,81 @@ export class AttendanceProcessor {
   }
 
   private parseAndClean() {
-    const rawText = typeof this.csvContent === 'string' 
-      ? this.csvContent 
-      : this.csvContent.toString('utf-8');
-
+    const rawText = typeof this.csvContent === "string" ? this.csvContent : this.csvContent.toString("utf-8");
     const records = parse(rawText, {
       columns: true,
       skip_empty_lines: true,
       trim: true,
       relax_column_count: true,
-    });
+      bom: true,
+    }) as Array<Record<string, string>>;
 
-    if (!records || records.length === 0) {
-      throw new Error("File CSV kosong atau tidak memiliki data");
-    }
+    if (!records.length) throw new Error("File CSV kosong atau tidak memiliki data");
 
-    // Clean column keys
-    const cleanedRecords = records.map((row: any) => {
-      const newRow: any = {};
-      for (const key of Object.keys(row)) {
-        const cleanKey = key.replace(/^['"\s]+|['"\s]+$/g, '');
-        newRow[cleanKey] = row[key];
+    const cleanedRecords = records.map((row) => {
+      const cleaned: Record<string, string> = {};
+      for (const [key, value] of Object.entries(row)) {
+        const cleanKey = key.replace(/^['"\s]+|['"\s]+$/g, "");
+        cleaned[cleanKey] = String(value ?? "").replace(/^['"\s]+|['"\s]+$/g, "");
       }
-      return newRow;
+      return cleaned;
     });
 
     const sample = cleanedRecords[0];
-    const nameKey = Object.keys(sample).find(k => k.toLowerCase().includes('name') || k.toLowerCase().includes('nama'));
-    const timeKey = Object.keys(sample).find(k => k.toLowerCase().includes('time') || k.toLowerCase().includes('waktu') || k.toLowerCase().includes('tanggal'));
-    const statusKey = Object.keys(sample).find(k => k.toLowerCase().includes('status'));
+    const keys = Object.keys(sample);
+    const nameKey = keys.find((key) => /name|nama/i.test(key));
+    const timeKey = keys.find((key) => /time|waktu|tanggal/i.test(key));
+    const statusKey = keys.find((key) => /status/i.test(key));
 
     if (!nameKey || !timeKey) {
-      throw new Error(`Kolom Nama atau Waktu tidak ditemukan di CSV. Kolom tersedia: ${Object.keys(sample).join(', ')}`);
+      throw new Error(`Kolom Nama atau Waktu tidak ditemukan di CSV. Kolom tersedia: ${keys.join(", ")}`);
     }
 
-    // Process and filter records
-    const parsed: any[] = [];
-    let minD = '9999-12-31';
-    let maxD = '0000-01-01';
+    const parsed: AttendanceProcessor["records"] = [];
+    let minD = "9999-12-31";
+    let maxD = "0000-01-01";
 
     for (const row of cleanedRecords) {
-      const name = String(row[nameKey] || '').replace(/^['"\s]+|['"\s]+$/g, '');
-      const rawTime = String(row[timeKey] || '').replace(/^['"\s]+|['"\s]+$/g, '');
-      const status = statusKey ? String(row[statusKey] || '').replace(/^['"\s]+|['"\s]+$/g, '').toLowerCase() : '';
-
+      const name = row[nameKey]?.trim() ?? "";
+      const rawTime = row[timeKey]?.trim() ?? "";
+      const status = statusKey ? (row[statusKey]?.trim().toLowerCase() ?? "") : "";
       if (!name || !rawTime) continue;
 
-      const dt = new Date(rawTime);
-      if (isNaN(dt.getTime())) continue;
+      const normalizedTime = rawTime.includes("T") ? rawTime : rawTime.replace(" ", "T");
+      const dt = new Date(normalizedTime);
+      if (Number.isNaN(dt.getTime())) continue;
 
-      const dateStr = dt.toISOString().split('T')[0];
-      const timeStr = dt.toTimeString().substring(0, 5); // HH:MM
+      const dateStr = normalizedTime.slice(0, 10);
+      const timeMatch = normalizedTime.match(/T(\d{2}:\d{2})/);
+      const timeStr = timeMatch?.[1] ?? dt.toISOString().slice(11, 16);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
 
       if (dateStr < minD) minD = dateStr;
       if (dateStr > maxD) maxD = dateStr;
-
-      parsed.push({
-        name,
-        date: dateStr,
-        time: timeStr,
-        fullTime: dt,
-        status,
-      });
+      parsed.push({ name, date: dateStr, time: timeStr, fullTime: dt, status });
     }
 
-    if (parsed.length === 0) {
-      throw new Error("Tidak ada data absensi valid yang dapat diproses");
-    }
+    if (!parsed.length) throw new Error("Tidak ada data absensi valid yang dapat diproses");
 
-    // Apply date range filter if provided
     let filtered = parsed;
-    if (this.startDate) {
-      filtered = filtered.filter(r => r.date >= this.startDate!);
-    }
-    if (this.endDate) {
-      filtered = filtered.filter(r => r.date <= this.endDate!);
-    }
-
-    if (filtered.length === 0) {
+    if (this.startDate) filtered = filtered.filter((record) => record.date >= this.startDate!);
+    if (this.endDate) filtered = filtered.filter((record) => record.date <= this.endDate!);
+    if (!filtered.length) {
       throw new Error(`Tidak ada data absensi dalam rentang tanggal ${this.startDate || minD} s/d ${this.endDate || maxD}`);
     }
 
     this.records = filtered;
-    this.minDate = this.startDate || minD;
-    this.maxDate = this.endDate || maxD;
+    this.minDate = this.startDate || filtered.reduce((min, record) => (record.date < min ? record.date : min), filtered[0].date);
+    this.maxDate = this.endDate || filtered.reduce((max, record) => (record.date > max ? record.date : max), filtered[0].date);
 
-    // Generate date range array
-    this.dateRange = [];
-    let curr = new Date(this.minDate);
-    const end = new Date(this.maxDate);
+    const curr = new Date(`${this.minDate}T00:00:00`);
+    const end = new Date(`${this.maxDate}T00:00:00`);
     while (curr <= end) {
-      this.dateRange.push(curr.toISOString().split('T')[0]);
-      curr.setDate(curr.getDate() + 1);
+      this.dateRange.push(curr.toISOString().slice(0, 10));
+      curr.setUTCDate(curr.getUTCDate() + 1);
     }
 
-    const nameSet = new Set(filtered.map(r => r.name));
-    this.employees = Array.from(nameSet).sort();
+    this.employees = Array.from(new Set(filtered.map((record) => record.name))).sort((a, b) => a.localeCompare(b));
   }
 
   public get_summary() {
@@ -127,72 +119,92 @@ export class AttendanceProcessor {
     };
   }
 
-  private formatDateID(dateStr: string): string {
-    const parts = dateStr.split('-');
-    if (parts.length === 3) {
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    return dateStr;
+  private formatDateID(dateStr: string) {
+    const parts = dateStr.split("-");
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
   }
 
-  public save_excel(outputPath: string) {
-    const wb = XLSX.utils.book_new();
+  public async save_excel(outputPath: string) {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "Sistem Absensi Karyawan";
+    workbook.created = new Date();
+    const usedSheetNames = new Set<string>();
 
     for (const employee of this.employees) {
-      const empRecords = this.records.filter(r => r.name === employee);
-      const sheetData: any[] = [];
+      const worksheet = workbook.addWorksheet(this.uniqueSheetName(employee, usedSheetNames));
+      const employeeRecords = this.records.filter((record) => record.name === employee);
+      worksheet.columns = [
+        { key: "date", width: 16 },
+        { key: "checkIn", width: 16 },
+        { key: "checkOut", width: 16 },
+      ];
+      worksheet.views = [{ state: "frozen", ySplit: 2 }];
 
-      // Row 1: TANGGAL and Employee Name
-      sheetData.push(["TANGGAL", employee.toUpperCase(), ""]);
-      // Row 2: Table headers
-      sheetData.push(["TANGGAL", "CHECK IN", "CHECK OUT"]);
+      worksheet.addRow(["NAMA", employee.toUpperCase(), ""]);
+      worksheet.addRow(["TANGGAL", "CHECK IN", "CHECK OUT"]);
 
       for (const dateStr of this.dateRange) {
-        const dayRows = empRecords.filter(r => r.date === dateStr);
+        const dayRows = employeeRecords
+          .filter((record) => record.date === dateStr)
+          .sort((a, b) => a.fullTime.getTime() - b.fullTime.getTime());
         let checkIn = "";
         let checkOut = "";
 
-        if (dayRows.length > 0) {
-          dayRows.sort((a, b) => a.fullTime.getTime() - b.fullTime.getTime());
-
-          // Check-in lookup
-          const checkinRows = dayRows.filter(r => r.status.includes('check-in') || r.status.includes('check in') || r.status.includes('in'));
-          if (checkinRows.length > 0) {
-            checkIn = checkinRows[0].time;
-          } else {
-            checkIn = dayRows[0].time;
-          }
-
-          // Check-out lookup
-          const checkoutRows = dayRows.filter(r => r.status.includes('check-out') || r.status.includes('check out') || r.status.includes('out'));
-          if (checkoutRows.length > 0) {
-            checkOut = checkoutRows[checkoutRows.length - 1].time;
-          } else if (dayRows.length > 1) {
-            checkOut = dayRows[dayRows.length - 1].time;
-          }
-
-          if (checkIn === checkOut) {
-            checkOut = "";
-          }
+        if (dayRows.length) {
+          const checkinRows = dayRows.filter((row) => /check[- ]?in|\bin\b/i.test(row.status));
+          const checkoutRows = dayRows.filter((row) => /check[- ]?out|\bout\b/i.test(row.status));
+          checkIn = (checkinRows[0] ?? dayRows[0]).time;
+          checkOut = (checkoutRows.at(-1) ?? (dayRows.length > 1 ? dayRows.at(-1) : undefined))?.time ?? "";
+          if (checkIn === checkOut) checkOut = "";
         }
 
-        sheetData.push([
-          this.formatDateID(dateStr),
-          checkIn,
-          checkOut,
-        ]);
+        worksheet.addRow([this.formatDateID(dateStr), checkIn, checkOut]);
       }
 
-      const ws = XLSX.utils.aoa_to_sheet(sheetData);
-
-      // Apply styling and column widths
-      ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 16 }];
-
-      // Sheet name max 31 chars
-      const safeSheetName = employee.replace(/[:\\/?*\[\]]/g, '_').substring(0, 31);
-      XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+      this.styleWorksheet(worksheet);
     }
 
-    XLSX.writeFile(wb, outputPath);
+    await workbook.xlsx.writeFile(outputPath);
+  }
+
+  private styleWorksheet(worksheet: ExcelJS.Worksheet) {
+    const titleRow = worksheet.getRow(1);
+    titleRow.height = 24;
+    titleRow.eachCell((cell) => {
+      cell.border = thinBorder;
+      cell.alignment = { vertical: "middle", horizontal: "center" };
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E2A44" } };
+    });
+    titleRow.getCell(2).alignment = { vertical: "middle", horizontal: "left" };
+
+    const headerRow = worksheet.getRow(2);
+    headerRow.height = 22;
+    headerRow.eachCell((cell) => {
+      cell.border = thinBorder;
+      cell.alignment = { vertical: "middle", horizontal: "center" };
+      cell.font = { bold: true, color: { argb: "FF4A2630" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4B6C2" } };
+    });
+
+    for (let rowNumber = 3; rowNumber <= worksheet.rowCount; rowNumber += 1) {
+      worksheet.getRow(rowNumber).eachCell((cell) => {
+        cell.border = thinBorder;
+        cell.alignment = { vertical: "middle", horizontal: "center" };
+      });
+    }
+  }
+
+  private uniqueSheetName(employee: string, usedNames: Set<string>) {
+    const base = employee.replace(/[:\\/?*\[\]]/g, "_").trim().slice(0, 31) || "Karyawan";
+    let candidate = base;
+    let suffix = 2;
+    while (usedNames.has(candidate)) {
+      const suffixText = `_${suffix}`;
+      candidate = `${base.slice(0, 31 - suffixText.length)}${suffixText}`;
+      suffix += 1;
+    }
+    usedNames.add(candidate);
+    return candidate;
   }
 }

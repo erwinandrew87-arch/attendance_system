@@ -1,0 +1,58 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import ExcelJS from "exceljs";
+import { afterEach, describe, expect, it } from "vitest";
+import { AttendanceProcessor } from "./attendance_processor";
+
+const csv = `Person ID,Name,Department,Time,Attendance Status
+1,Alice,Finance,2026-07-01 08:30:00,Check-in
+1,Alice,Finance,2026-07-01 12:00:00,Break-In
+1,Alice,Finance,2026-07-01 17:30:00,Check-out
+1,Alice,Finance,2026-07-02 08:35:00,Check-in
+1,Alice,Finance,2026-07-02 17:20:00,Check-out
+2,Bob,Operations,2026-07-01 08:45:00,Check-in
+2,Bob,Operations,2026-07-01 18:00:00,Check-out
+2,Bob,Operations,2026-07-03 09:00:00,Check-in
+2,Bob,Operations,2026-07-03 16:00:00,Check-out
+`;
+
+const temporaryDirectories: string[] = [];
+
+afterEach(() => {
+  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
+});
+
+describe("AttendanceProcessor", () => {
+  it("keeps the requested period and generates styled sheets per employee", async () => {
+    const processor = new AttendanceProcessor(csv, "2026-07-01", "2026-07-02");
+    expect(processor.get_summary()).toMatchObject({
+      total_employees: 2,
+      date_range_start: "01/07/2026",
+      date_range_end: "02/07/2026",
+      total_days: 2,
+    });
+
+    const directory = mkdtempSync(join(tmpdir(), "attendance-test-"));
+    temporaryDirectories.push(directory);
+    const outputPath = join(directory, "report.xlsx");
+    await processor.save_excel(outputPath);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(readFileSync(outputPath));
+    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Alice", "Bob"]);
+
+    const alice = workbook.getWorksheet("Alice");
+    expect(alice).toBeDefined();
+    expect(alice?.getRow(1).values).toEqual([, "NAMA", "ALICE", ""]);
+    expect(alice?.getRow(2).values).toEqual([, "TANGGAL", "CHECK IN", "CHECK OUT"]);
+    expect(alice?.getRow(3).values).toEqual([, "01/07/2026", "08:30", "17:30"]);
+    expect(alice?.getCell("A2").fill).toMatchObject({ fgColor: { argb: "FFF4B6C2" } });
+    expect(alice?.getCell("A3").border.top?.style).toBe("thin");
+    expect(alice?.getCell("A3").border.right?.style).toBe("thin");
+  });
+
+  it("rejects a date range with no matching attendance rows", () => {
+    expect(() => new AttendanceProcessor(csv, "2026-08-01", "2026-08-02")).toThrow(/Tidak ada data absensi/);
+  });
+});

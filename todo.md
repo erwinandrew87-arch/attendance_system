@@ -2731,3 +2731,13 @@
 - [ ] Save a checkpoint after recovery and communicate the verified link to the user.
 
 Validation evidence: the managed preview URL loaded the Sistem Absensi page, the CSV upload control was visible, `pnpm check` passed, `pnpm test` passed, and the local processor smoke test generated two employee sheets with the expected row/header structure. The published `manus.space` domain remains unverified/blank and is not being used as the test link.
+
+
+## Feature continuation — stored datasets and report history
+- [x] Add controlled start/end date-range selection to the CSV upload flow.
+- [x] Add authenticated stored-dataset listing with reprocess actions.
+- [x] Add authenticated report-history listing with download links.
+- [x] Refresh dataset/history queries after processing or reprocessing.
+- [x] Add tests for the new reprocess procedure and UI-facing contracts.
+
+Validation: `pnpm check` passed; all 3 Vitest files passed (4 tests); the real user CSV `15Juni-12Juli4.csv` produced 31 employee sheets for 15/06/2026–12/07/2026; the styled workbook test confirmed NAMA in row 1, pink table headers in row 2, and borders on data cells.

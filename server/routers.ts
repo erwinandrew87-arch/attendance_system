@@ -53,7 +53,7 @@ export const appRouter = router({
             input.endDate || undefined
           );
           
-          processor.save_excel(outputFile);
+          await processor.save_excel(outputFile);
           const summary = processor.get_summary();
 
           const excelBuffer = readFileSync(outputFile);
@@ -141,6 +141,93 @@ export const appRouter = router({
         
       return files;
     }),
+
+    reprocessStoredCSV: publicProcedure
+      .input(z.object({
+        fileId: z.number(),
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db || !ctx.user) {
+          throw new Error("Autentikasi diperlukan untuk mengakses dataset tersimpan");
+        }
+
+        const [fileRecord] = await db.select()
+          .from(attendanceFiles)
+          .where(eq(attendanceFiles.id, input.fileId))
+          .limit(1);
+
+        if (!fileRecord || fileRecord.userId !== ctx.user.id) {
+          throw new Error("Dataset tidak ditemukan atau tidak memiliki izin akses");
+        }
+
+        // Fetch CSV bytes from S3 via storageGetSignedUrl
+        const { storageGetSignedUrl } = await import("./storage");
+        const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
+        const csvResp = await fetch(signedUrl);
+        if (!csvResp.ok) {
+          throw new Error(`Gagal mengunduh file CSV tersimpan dari storage (${csvResp.status})`);
+        }
+        const csvText = await csvResp.text();
+
+        const tempDir = tmpdir();
+        const inputFile = join(tempDir, `attendance_reprocess_${Date.now()}.csv`);
+        const outputFile = join(tempDir, `report_reprocess_${Date.now()}.xlsx`);
+
+        try {
+          writeFileSync(inputFile, csvText);
+          const csvBytes = readFileSync(inputFile);
+          const processor = new AttendanceProcessor(
+            csvBytes,
+            input.startDate || undefined,
+            input.endDate || undefined
+          );
+
+          await processor.save_excel(outputFile);
+          const summary = processor.get_summary();
+
+          const excelBuffer = readFileSync(outputFile);
+          const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+          const reportFilename = `Laporan_Reprocess_${fileRecord.filename}_${input.startDate || 'start'}_to_${input.endDate || 'end'}_${timestamp}.xlsx`;
+
+          const { key, url } = await storagePut(
+            `attendance_reports/${reportFilename}`,
+            excelBuffer,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          );
+
+          // Save report history
+          await db.insert(attendanceReports).values({
+            userId: ctx.user.id,
+            fileId: fileRecord.id,
+            filename: reportFilename,
+            startDate: input.startDate || summary.date_range_start,
+            endDate: input.endDate || summary.date_range_end,
+            employeeCount: summary.total_employees,
+            downloadUrl: url,
+            storageKey: key,
+          });
+
+          try { unlinkSync(inputFile); } catch (e) {}
+          try { unlinkSync(outputFile); } catch (e) {}
+
+          return {
+            success: true,
+            downloadUrl: url,
+            message: 'Dataset berhasil diproses ulang dengan periode baru',
+            summary: {
+              ...summary,
+              filename: fileRecord.filename
+            },
+          };
+        } catch (err: any) {
+          try { unlinkSync(inputFile); } catch (e) {}
+          try { unlinkSync(outputFile); } catch (e) {}
+          throw new Error(err.message || 'Gagal memproses ulang dataset CSV');
+        }
+      }),
   }),
 });
 
