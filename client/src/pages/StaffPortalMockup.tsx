@@ -174,7 +174,8 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function StaffPortalDashboard() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
+  const [, setLocation] = useLocation();
   const isLive = Boolean(user) && !authLoading;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("Ringkasan");
@@ -306,6 +307,15 @@ function StaffPortalDashboard() {
 
   const pendingCount = isLive ? liveRequests.filter((r) => r.status === "pending").length : 1;
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      setMobileMenuOpen(false);
+      setLocation("/");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#fffdf8] font-sans text-slate-800">
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-amber-200/60 bg-[#fffdf8]/90 px-4 backdrop-blur-md sm:px-8">
@@ -334,7 +344,7 @@ function StaffPortalDashboard() {
       </header>
 
       <div className="mx-auto flex max-w-7xl">
-        <aside className={`fixed inset-y-0 left-0 z-50 w-72 transform border-r border-amber-200/60 bg-[#fffdf8] p-6 transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-y-auto border-r border-amber-200/60 bg-[#fffdf8] p-6 transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center justify-between pb-6 xl:hidden">
             <span className="font-bold text-slate-900">Menu Navigasi</span>
             <button type="button" onClick={() => setMobileMenuOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -370,6 +380,16 @@ function StaffPortalDashboard() {
               <FileText className="h-4 w-4" /> Riwayat
             </button>
           </nav>
+
+          <div className="sticky bottom-0 z-10 mt-auto bg-[#fffdf8] pt-8">
+            <div className="mb-3 rounded-2xl border border-amber-100 bg-amber-50/60 p-3 text-xs leading-5 text-slate-500">
+              <div className="mb-1 flex items-center gap-2 font-semibold text-slate-800"><ShieldCheck className="h-4 w-4 text-amber-700" />Akses Staff aman</div>
+              <p>Keluar dari portal setelah selesai menggunakan sistem.</p>
+            </div>
+            <button type="button" onClick={() => { void handleLogout(); }} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700">
+              <LogOut className="h-4 w-4" /> Keluar dari portal
+            </button>
+          </div>
         </aside>
 
         <main className="flex-1 p-4 sm:p-8">

@@ -3007,9 +3007,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Tambahkan test integrasi ringan untuk kredensial dan helper backup Google.
 
 # Perbaikan Portal Staff
-- [ ] Tambahkan menu Keluar pada Portal Staff.
-- [ ] Hapus sesi melalui auth.logout dan arahkan kembali ke halaman login.
-- [ ] Tambahkan test logout serta verifikasi visual Portal Staff.
+- [x] Tambahkan menu Keluar pada Portal Staff.
+- [x] Hapus sesi melalui auth.logout dan arahkan kembali ke halaman login.
+- [x] Tambahkan test logout serta verifikasi visual Portal Staff.
 
 # Bugfix Logout Portal Admin
 - [x] Pastikan Portal Admin memiliki tombol Keluar yang terlihat dan dapat diklik.
@@ -3036,9 +3036,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Verifikasi UI dan hasil file Excel sebelum checkpoint.
 
 # Bugfix Tambah Karyawan
-- [ ] Perbaiki error insert `staff_profiles` saat Admin menambah karyawan.
-- [ ] Pastikan form mengirim personId, nama, divisi, jabatan, dan kode akses karyawan baru tanpa memakai identitas Owner aktif.
-- [ ] Tambahkan regression test prosedur addStaff dan verifikasi Portal Admin.
+- [x] Perbaiki error insert `staff_profiles` saat Admin menambah karyawan.
+- [x] Pastikan form mengirim personId, nama, divisi, jabatan, dan kode akses karyawan baru tanpa memakai identitas Owner aktif.
+- [x] Tambahkan regression test prosedur addStaff dan verifikasi Portal Admin.
 
 - [x] Perbaiki bug `addStaff` tRPC mutation (duplikasi accessCode dan mismatch parameter frontend)
-- [ ] Tambahkan unit test regression untuk prosedur `addStaff` dan verifikasi live Portal Admin
+- [x] Tambahkan unit test regression untuk prosedur `addStaff` dan verifikasi live Portal Admin
+
+- [x] Perbaiki layout overflow pada Portal Admin dan Staff agar halaman dapat digulir penuh ke bawah.
+- [x] Posisikan tombol Keluar (Logout) dengan jelas di bagian bawah sidebar atau header agar mudah diakses.
