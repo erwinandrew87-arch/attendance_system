@@ -93,10 +93,10 @@ export async function handleTelegramWebhook(update: any) {
   // Handle text commands
   if (text.startsWith("/start")) {
     session.step = "WAITING_ACCESS_CODE";
-    await sendTelegramMessage(
-      chatId,
-      "👋 Shalom! Selamat datang di *Puri Intergen Church Room Management Bot*.\n\n🏛️ Bot ini melayani pemesanan dan pengecekan status ruangan di cabang Puri, HOB, dan LOT.\n\n🔐 **Pemeriksaan Hak Akses**:\nMohon masukkan **Kode Akses** aktif yang diberikan oleh Admin/Sekretariat Gereja untuk melanjutkan.\n\n_(Sesi ini berlaku selama 24 jam setelah verifikasi berhasil)._"
-    );
+  await sendTelegramMessage(
+    chatId,
+    "👋 Shalom! Selamat datang di *Puri Intergen Church Room Management Bot*.\n\n🏛️ Bot ini melayani pemesanan dan pengecekan status ruangan di cabang Puri, HOB, dan LOT.\n\n🔐 *Pemeriksaan Hak Akses*:\nMohon masukkan *Kode Akses* aktif yang diberikan oleh Admin/Sekretariat Gereja untuk melanjutkan.\n\n_(Sesi ini berlaku selama 24 jam setelah verifikasi berhasil)._"
+  );
     return { ok: true };
   }
 
@@ -240,9 +240,12 @@ export async function handleTelegramWebhook(update: any) {
 
 async function sendTelegramMessage(chatId: number, text: string, replyMarkup?: any) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) return;
+  if (!token) {
+    console.error("Telegram send error: TELEGRAM_BOT_TOKEN is missing");
+    return;
+  }
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -252,8 +255,22 @@ async function sendTelegramMessage(chatId: number, text: string, replyMarkup?: a
         reply_markup: replyMarkup,
       }),
     });
+    const data = await res.json();
+    if (!data.ok) {
+      console.error("Telegram API error response:", data);
+      // Fallback without parse_mode if Markdown parsing failed
+      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: text.replace(/[*_`]/g, ""),
+          reply_markup: replyMarkup,
+        }),
+      });
+    }
   } catch (err) {
-    console.error("Telegram send error:", err);
+    console.error("Telegram send exception:", err);
   }
 }
 
