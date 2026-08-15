@@ -3193,3 +3193,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan status Batal beserta catatan pembatalan dan tampilkan status tersebut pada admin, publik, dan Telegram.
 - [x] Kirim notifikasi Telegram ketika booking diubah atau dibatalkan, jika chat Telegram tersedia.
 - [x] Tambahkan test Vitest, type-check, build, verifikasi UI, dan checkpoint publikasi untuk fitur ini.
+
+## Room Booking Per-Room Replacement UI — 2026-08-15
+- [x] Ubah modal edit booking di Portal Admin menjadi baris per ruangan (kolom kiri ruangan yang sudah dipesan, kolom kanan pilihan ruangan pengganti).
+- [x] Pertahankan pengaturan tanggal kegiatan, jam mulai, dan jam selesai di bagian bawah form.
+- [x] Pastikan validasi konflik dan pengiriman notifikasi Telegram tetap berjalan akurat.
+- [x] Jalankan test Vitest, type-check, build, dan simpan checkpoint baru.

@@ -191,7 +191,13 @@ export default function AdminPortalMockup() {
   const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
   const [editingBooking, setEditingBooking] = useState<any>(null);
-  const [bookingEditForm, setBookingEditForm] = useState({ roomIds: [] as number[], eventDate: "", startTime: "", endTime: "", adminNotes: "" });
+  const [bookingEditForm, setBookingEditForm] = useState({
+    roomReplacements: [] as Array<{ originalRoomId: number; originalRoomName: string; branch: string; newRoomId: number }>,
+    eventDate: "",
+    startTime: "",
+    endTime: "",
+    adminNotes: "",
+  });
   const [demoRoomCatalog, setDemoRoomCatalog] = useState<any[]>([]);
   const [roomForm, setRoomForm] = useState<{ roomName: string; branch: "Puri" | "HOB" | "LOT"; capacity: string; description: string }>({ roomName: "", branch: "Puri", capacity: "", description: "" });
   const resetRoomForm = () => {
@@ -1124,8 +1130,14 @@ export default function AdminPortalMockup() {
                                 variant="outline"
                                 onClick={() => {
                                   setEditingBooking(b);
+                                  const initialReplacements = (b.rooms ?? []).map((room: any) => ({
+                                    originalRoomId: Number(room.roomId),
+                                    originalRoomName: room.roomName,
+                                    branch: room.branch,
+                                    newRoomId: Number(room.roomId),
+                                  }));
                                   setBookingEditForm({
-                                    roomIds: (b.rooms ?? []).map((room: any) => Number(room.roomId)),
+                                    roomReplacements: initialReplacements,
                                     eventDate: b.eventDate,
                                     startTime: b.startTime,
                                     endTime: b.endTime,
@@ -1134,7 +1146,7 @@ export default function AdminPortalMockup() {
                                 }}
                                 className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50"
                               >
-                                Edit Jadwal
+                                Edit Ruangan & Jadwal
                               </Button>
                               {b.status !== "Batal" && (
                                 <Button
@@ -1741,8 +1753,8 @@ export default function AdminPortalMockup() {
               className="mt-5 space-y-5"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (bookingEditForm.roomIds.length === 0) {
-                  setToastMsg("Pilih minimal satu ruangan.");
+                if (bookingEditForm.roomReplacements.length === 0) {
+                  setToastMsg("Tidak ada ruangan pada booking ini.");
                   window.setTimeout(() => setToastMsg(""), 3500);
                   return;
                 }
@@ -1751,8 +1763,16 @@ export default function AdminPortalMockup() {
                   window.setTimeout(() => setToastMsg(""), 3500);
                   return;
                 }
+                const roomIds = bookingEditForm.roomReplacements.map((r) => r.newRoomId);
                 if (isLiveAdmin) {
-                  updateBookingScheduleMutation.mutate({ bookingId: editingBooking.id, ...bookingEditForm });
+                  updateBookingScheduleMutation.mutate({
+                    bookingId: editingBooking.id,
+                    roomIds,
+                    eventDate: bookingEditForm.eventDate,
+                    startTime: bookingEditForm.startTime,
+                    endTime: bookingEditForm.endTime,
+                    adminNotes: bookingEditForm.adminNotes,
+                  });
                 } else {
                   setEditingBooking(null);
                   setToastMsg("Perubahan booking disimpan (demo).");
@@ -1761,22 +1781,39 @@ export default function AdminPortalMockup() {
               }}
             >
               <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
-                Status saat ini: <strong>{editingBooking.status}</strong>. Mengubah ruangan atau jadwal tidak otomatis mengubah status persetujuan. Sistem akan menolak simpan jika terjadi bentrok dengan booking Pending atau Disetujui lainnya.
+                Status saat ini: <strong>{editingBooking.status}</strong>. Kolom kiri menampilkan ruangan yang dipesan pemohon, sedangkan kolom kanan memungkinkan Anda mengalihkan setiap ruangan ke ruangan alternatif secara independen.
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="booking-edit-rooms">Ruangan yang digunakan</Label>
-                <select
-                  id="booking-edit-rooms"
-                  multiple
-                  value={bookingEditForm.roomIds.map(String)}
-                  onChange={(event) => setBookingEditForm((current) => ({ ...current, roomIds: Array.from(event.target.selectedOptions, (option) => Number(option.value)) }))}
-                  className="min-h-36 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-amber-400"
-                >
-                  {(isLiveAdmin ? (roomCatalogsQuery.data ?? []) : demoRoomCatalog).map((room: any) => (
-                    <option key={room.id} value={room.id}>{room.roomName} · {room.branch} · kapasitas {room.capacity}</option>
+              <div className="space-y-3">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Pengaturan Per Ruangan (Alihkan jika tidak tersedia)</Label>
+                <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                  {bookingEditForm.roomReplacements.map((item, index) => (
+                    <div key={index} className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                      <div>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Ruangan Semula</span>
+                        <div className="mt-1 font-medium text-slate-800 text-sm">{item.originalRoomName} ({item.branch})</div>
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block mb-1">Ruangan Pengganti</label>
+                        <select
+                          value={item.newRoomId}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setBookingEditForm((current) => {
+                              const updated = [...current.roomReplacements];
+                              updated[index] = { ...updated[index], newRoomId: val };
+                              return { ...current, roomReplacements: updated };
+                            });
+                          }}
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400 font-medium text-slate-800"
+                        >
+                          {(isLiveAdmin ? (roomCatalogsQuery.data ?? []) : demoRoomCatalog).map((room: any) => (
+                            <option key={room.id} value={room.id}>{room.roomName} ({room.branch} - kap. {room.capacity})</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   ))}
-                </select>
-                <p className="text-xs text-slate-500">Gunakan Ctrl/Cmd + klik untuk memilih lebih dari satu ruangan.</p>
+                </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2"><Label htmlFor="booking-edit-date">Tanggal kegiatan</Label><Input id="booking-edit-date" type="date" value={bookingEditForm.eventDate} onChange={(event) => setBookingEditForm((current) => ({ ...current, eventDate: event.target.value }))} required /></div>
