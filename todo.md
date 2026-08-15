@@ -3169,3 +3169,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki kecocokan validasi kode dengan profil Staff aktif dan tampilkan pesan kesalahan yang jelas
 - [x] Verifikasi login dengan kode EMP-TVO2IS, kode kosong, kode salah, dan sesi browser lama
 - [x] Jalankan test, type-check, build, dan simpan checkpoint versi live setelah perbaikan login
+
+- [x] Sempurnakan bot Telegram agar perintah /start langsung menampilkan pesan sambutan dan menanyakan Kode Akses aktif (hak akses)
+- [x] Pastikan input teks sebelum verifikasi kode dianggap sebagai upaya login dan divalidasi terhadap tabel telegram_access_codes
+- [x] Tampilkan pesan sukses dengan daftar perintah interaktif saat kode benar, atau pesan penolakan yang jelas saat kode salah
+- [x] Jalankan test Vitest (13/13 passed) dan build produksi tanpa error

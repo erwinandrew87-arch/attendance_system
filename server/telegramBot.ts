@@ -95,7 +95,7 @@ export async function handleTelegramWebhook(update: any) {
     session.step = "WAITING_ACCESS_CODE";
     await sendTelegramMessage(
       chatId,
-      "👋 Selamat datang di Puri Intergen Church Room Management Bot!\n\n🔐 Untuk melanjutkan, mohon masukkan Kode Akses Anda:\n(Sesi berlaku 24 jam, setelah itu Anda akan diminta memasukkan kode lagi.)"
+      "👋 Shalom! Selamat datang di *Puri Intergen Church Room Management Bot*.\n\n🏛️ Bot ini melayani pemesanan dan pengecekan status ruangan di cabang Puri, HOB, dan LOT.\n\n🔐 **Pemeriksaan Hak Akses**:\nMohon masukkan **Kode Akses** aktif yang diberikan oleh Admin/Sekretariat Gereja untuk melanjutkan.\n\n_(Sesi ini berlaku selama 24 jam setelah verifikasi berhasil)._"
     );
     return { ok: true };
   }
@@ -117,10 +117,13 @@ export async function handleTelegramWebhook(update: any) {
       session.step = "IDLE";
       await sendTelegramMessage(
         chatId,
-        "✅ Kode benar! Anda bisa memesan ruangan (berlaku 24 jam).\nSemua pemesanan akan MENUNGGU persetujuan admin.\n\nPerintah tersedia:\n• /pesan — Pesan ruangan\n• /rooms — Daftar ruangan\n• /status <ID> — Cek status pemesanan\n• /mystatus <HP> — Cek riwayat pemesanan\n• /logout — Keluar & minta kode baru"
+        "✅ *Verifikasi Hak Akses Berhasil!*\n\nAnda kini memiliki izin untuk menggunakan layanan manajemen ruangan gereja selama 24 jam kedepan.\n\nSilakan pilih salah satu perintah berikut:\n• /pesan — Mulai wizard pemesanan ruangan\n• /rooms — Lihat daftar & kapasitas ruangan\n• /status <KODE> — Cek status pemesanan (mis. /status BK-ABC123)\n• /mystatus <NO_HP> — Cek riwayat pemesanan berdasarkan nomor HP\n• /logout — Keluar dari sesi ini"
       );
     } else {
-      await sendTelegramMessage(chatId, "❌ Kode Akses tidak dikenali atau sudah tidak aktif.\nMasukkan Kode Akses yang benar dari Admin, atau ketik /start untuk mulai lagi.");
+      await sendTelegramMessage(
+        chatId,
+        "❌ *Akses Ditolak*\n\nKode Akses yang Anda masukkan tidak valid atau sudah tidak aktif di sistem gereja.\n\nSilakan periksa kembali kode Anda atau minta kode terbaru dari Admin/Sekretariat, lalu ketik ulang atau kirim /start."
+      );
     }
     return { ok: true };
   }
