@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Calendar, Clock, Users, ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
+import { Building2, Calendar, Clock, Users, ArrowLeft, CheckCircle2, Sparkles, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 export default function PublicRoomBook() {
@@ -25,6 +25,7 @@ export default function PublicRoomBook() {
   const [endTime, setEndTime] = useState("12:00");
 
   const [bookingResultCode, setBookingResultCode] = useState<string | null>(null);
+  const [conflictNotice, setConflictNotice] = useState<string | null>(null);
 
   const utils = trpc.useUtils();
   const { data: rooms = [], isLoading } = trpc.roomBooking.listCatalogs.useQuery();
@@ -35,11 +36,18 @@ export default function PublicRoomBook() {
 
   const createBookingMutation = trpc.roomBooking.createBooking.useMutation({
     onSuccess: (res) => {
+      setConflictNotice(null);
       setBookingResultCode(res.bookingCode);
       toast.success("Pemesanan ruangan berhasil diajukan!");
     },
     onError: (err) => {
-      toast.error("Gagal mengajukan pemesanan: " + err.message);
+      const msg = err.message || "";
+      if (msg.includes("sudah dibooking/pending") || msg.includes("bentrok")) {
+        setConflictNotice(msg);
+        toast.error("Jadwal bentrok dengan pemesanan lain.");
+      } else {
+        toast.error("Gagal mengajukan pemesanan: " + msg);
+      }
     },
   });
 
@@ -63,6 +71,7 @@ export default function PublicRoomBook() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setConflictNotice(null);
     if (selectedRooms.length === 0) {
       toast.error("Pilih minimal 1 ruangan yang ingin dipinjam.");
       return;
@@ -145,38 +154,64 @@ export default function PublicRoomBook() {
               </Button>
             </Link>
             <span className="text-slate-300">|</span>
-            <h1 className="text-lg font-bold text-slate-900">Formulir Peminjaman Ruangan Gereja</h1>
+            <h1 className="text-lg font-bold text-slate-900">Formulir Peminjaman Ruangan</h1>
           </div>
-          <Link href="/rooms/check">
-            <Button variant="outline" size="sm" className="border-amber-300 bg-amber-50/50 text-amber-900 hover:bg-amber-100">
-              Cek Status dengan Kode Booking
-            </Button>
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/rooms/check">
+              <Button variant="outline" size="sm" className="border-amber-300 bg-white text-slate-800 hover:bg-amber-50">
+                Cek Status Booking
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* Main Form */}
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Step 1: Pilih Ruangan */}
-          <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-md">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900">1. Pilih Ruangan yang Dipinjam</h2>
-                <p className="text-sm text-slate-500">Anda dapat memilih lebih dari satu ruangan untuk kegiatan yang sama.</p>
+      {/* Main Container */}
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mb-8 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-amber-800">
+            <Sparkles className="h-3.5 w-3.5" /> Puri Intergen Church Room Reservation
+          </span>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">Formulir Peminjaman Ruangan</h2>
+          <p className="mt-2 text-slate-600">
+            Pilih ruangan di cabang Puri, HOB, atau LOT. Sistem secara otomatis mendeteksi bentrok jadwal.
+          </p>
+        </div>
+
+        {conflictNotice && (
+          <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-amber-200 p-2 text-amber-800">
+                <AlertTriangle className="h-5 w-5" />
               </div>
-              {/* Branch Filter */}
-              <div className="flex gap-2">
-                {["All", "Puri", "HOB", "LOT"].map((b) => (
+              <div>
+                <h3 className="font-bold text-amber-900">Pemberitahuan Bentrok Jadwal</h3>
+                <p className="mt-1 text-sm text-amber-800 leading-relaxed">{conflictNotice}</p>
+                <p className="mt-2 text-xs text-amber-700">Silakan sesuaikan tanggal, waktu, atau pilih ruangan lain yang tersedia.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Step 1: Select Branch & Rooms */}
+          <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-md">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">1. Pilih Cabang & Ruangan</h2>
+                <p className="text-sm text-slate-500">Anda dapat memilih satu atau beberapa ruangan sekaligus.</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {["All", "Puri", "HOB", "LOT"].map((branch) => (
                   <Button
-                    key={b}
+                    key={branch}
                     type="button"
                     size="sm"
-                    variant={selectedBranch === b ? "default" : "outline"}
-                    className={selectedBranch === b ? "bg-[#17233d] text-white" : "border-slate-200 text-slate-700"}
-                    onClick={() => setSelectedBranch(b)}
+                    variant={selectedBranch === branch ? "default" : "outline"}
+                    onClick={() => setSelectedBranch(branch)}
+                    className={selectedBranch === branch ? "bg-amber-600 text-white hover:bg-amber-700" : "border-amber-200 text-slate-700"}
                   >
-                    {b === "All" ? "Semua Cabang" : `Cabang ${b}`}
+                    {branch === "All" ? "Semua Cabang" : branch}
                   </Button>
                 ))}
               </div>
@@ -190,7 +225,6 @@ export default function PublicRoomBook() {
                   <div
                     key={room.id}
                     onClick={(e) => {
-                      // Prevent triggering twice if clicked directly on checkbox label/input
                       if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('input')) return;
                       toggleRoomSelection(room.id);
                     }}
@@ -262,21 +296,10 @@ export default function PublicRoomBook() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="applicantEmail">Email Kontak <span className="font-normal text-slate-400">(opsional)</span></Label>
-                <Input
-                  id="applicantEmail"
-                  type="email"
-                  placeholder="email@domain.com"
-                  value={applicantEmail}
-                  onChange={(e) => setApplicantEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="applicantPhone">Nomor WhatsApp / Telepon *</Label>
+                <Label htmlFor="applicantPhone">Nomor WhatsApp / HP (Wajib untuk Konfirmasi) *</Label>
                 <Input
                   id="applicantPhone"
-                  placeholder="08123456789"
+                  placeholder="Contoh: 081234567890"
                   value={applicantPhone}
                   onChange={(e) => setApplicantPhone(e.target.value)}
                   required
@@ -284,21 +307,21 @@ export default function PublicRoomBook() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="telegramId">ID Telegram <span className="font-normal text-slate-400">(opsional)</span></Label>
+                <Label htmlFor="telegramId">Telegram Chat ID (Opsional — untuk Reminder Bot)</Label>
                 <Input
                   id="telegramId"
-                  placeholder="@username atau chat ID"
+                  placeholder="Contoh: 123456789"
                   value={telegramId}
                   onChange={(e) => setTelegramId(e.target.value)}
                 />
-                <p className="text-xs leading-relaxed text-slate-500">Untuk keperluan reminder, diharapkan mengisi ID Telegram. Notifikasi hanya dapat dikirim jika ID valid dan pengguna sudah memulai chat dengan bot.</p>
+                <p className="text-[11px] text-slate-500">Isi Telegram ID untuk menerima notifikasi status disetujui/ditolak secara otomatis melalui bot.</p>
               </div>
 
               <div className="sm:col-span-2 space-y-2">
                 <Label htmlFor="eventPurpose">Keperluan / Nama Kegiatan *</Label>
                 <Textarea
                   id="eventPurpose"
-                  placeholder="Jelaskan secara ringkas kegiatan yang akan dilaksanakan di ruangan tersebut..."
+                  placeholder="Jelaskan secara singkat kegiatan yang akan dilaksanakan..."
                   value={eventPurpose}
                   onChange={(e) => setEventPurpose(e.target.value)}
                   rows={3}
@@ -339,7 +362,7 @@ export default function PublicRoomBook() {
                   />
                 </div>
               </div>
-              <p className="sm:col-span-2 -mt-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-500">Sistem akan memeriksa otomatis apakah ruangan yang dipilih sudah memiliki booking Pending atau Disetujui pada tanggal dan jam yang sama. Jika bentrok, pengajuan tidak dapat dikirim.</p>
+              <p className="sm:col-span-2 -mt-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-500">Sistem akan memeriksa otomatis apakah ruangan yang dipilih sudah memiliki booking Pending atau Disetujui pada tanggal dan jam yang sama. Jika bentrok, pemberitahuan konflik akan muncul agar Anda dapat mengganti jam atau ruangan.</p>
             </div>
 
             <div className="mt-8 flex justify-end">

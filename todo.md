@@ -3088,7 +3088,13 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan type-check dan build produksi.
 
 ### Telegram Bot Access Code Authentication Flow
-- [ ] Update `server/telegramBot.ts` agar perintah `/start` meminta Kode Akses terlebih dahulu dan menyimpan status sesi belum terverifikasi.
-- [ ] Tangani input teks bebas sebagai Kode Akses jika user belum terverifikasi, validasi dengan database `telegram_access_codes` (aktif).
-- [ ] Jika valid, tampilkan menu utama pemesanan ruangan dan tombol wizard /pesan; jika tidak, berikan pesan error dan minta ulang.
-- [ ] Jalankan pengujian Vitest dan build produksi.
+- [x] Update `server/telegramBot.ts` agar perintah `/start` meminta Kode Akses terlebih dahulu dan menyimpan status sesi belum terverifikasi.
+- [x] Tangani input teks bebas sebagai Kode Akses jika user belum terverifikasi, validasi dengan database `telegram_access_codes` (aktif).
+- [x] Jika valid, tampilkan menu utama pemesanan ruangan dan tombol wizard /pesan; jika tidak, berikan pesan error dan minta ulang.
+- [x] Jalankan pengujian Vitest dan build produksi.
+
+### Room Booking Conflict Clarity and Error Handling
+- [ ] Perbaiki logika pengecekan bentrok waktu di `server/routers.ts` (prosedur `createBooking`) agar memeriksa irisan waktu dengan benar (`start1 < end2 && start2 < end1`).
+- [ ] Perjelas pesan error konflik di backend agar menampilkan nama ruangan yang bentrok dengan lebih spesifik.
+- [ ] Perbaiki penanganan error di frontend `PublicRoomBook.tsx` agar membedakan error bentrok jadwal dengan error sistem secara elegan.
+- [ ] Jalankan unit test Vitest, type-check, dan build produksi.
