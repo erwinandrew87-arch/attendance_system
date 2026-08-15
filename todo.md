@@ -3256,30 +3256,30 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
 
 ## Saved Attendance Dataset Delete — 2026-08-15
-- [ ] Audit tabel dataset tersimpan, relasi laporan, dan ownership admin sebelum menambahkan penghapusan.
-- [ ] Tambahkan prosedur admin untuk menghapus satu dataset CSV tersimpan berdasarkan ID.
-- [ ] Tambahkan tombol Hapus pada setiap kartu Dataset Tersimpan dengan konfirmasi.
-- [ ] Tampilkan peringatan jika dataset masih dipakai oleh riwayat laporan atau proses ulang.
-- [ ] Tambahkan test ownership, perlindungan relasi laporan, type-check, build, verifikasi UI, dan checkpoint publikasi.
+- [x] Audit tabel dataset tersimpan, relasi laporan, dan ownership admin sebelum menambahkan penghapusan.
+- [x] Tambahkan prosedur admin untuk menghapus satu dataset CSV tersimpan berdasarkan ID.
+- [x] Tambahkan tombol Hapus pada setiap kartu Dataset Tersimpan dengan konfirmasi.
+- [x] Tampilkan peringatan jika dataset masih dipakai oleh riwayat laporan atau proses ulang.
+- [x] Tambahkan test ownership, perlindungan relasi laporan, type-check, build, verifikasi UI, dan checkpoint publikasi.
 
 ## Room Usage Calendar on Staff Summary — 2026-08-15
-- [ ] Audit Ringkasan Staff dan sumber data booking yang aman ditampilkan ke semua karyawan.
-- [ ] Tambahkan kartu kalender kegiatan penggunaan ruangan pada Ringkasan Portal Staff.
-- [ ] Tampilkan nama acara/kegiatan, tanggal, jam, dan ruangan tanpa nama peminjam.
-- [ ] Tambahkan detail kegiatan saat tanggal dipilih dan tautan ke halaman booking bila sesuai izin.
-- [ ] Tambahkan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
+- [x] Audit Ringkasan Staff dan sumber data booking yang aman ditampilkan ke semua karyawan.
+- [x] Tambahkan kartu kalender kegiatan penggunaan ruangan pada Ringkasan Portal Staff.
+- [x] Tampilkan nama acara/kegiatan, tanggal, jam, dan ruangan tanpa nama peminjam.
+- [x] Tambahkan detail kegiatan saat tanggal dipilih dan tautan ke halaman booking bila sesuai izin.
+- [x] Tambahkan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
 
 
 ## Pekerjaan Lanjutan - Kalender Staff dan Finalisasi
-- [ ] Integrasikan Kalender Penggunaan Ruangan ke tab Ringkasan Portal Staff.
-- [ ] Pastikan kalender staff hanya menampilkan nama acara/kegiatan dan ruangan dari booking Disetujui.
-- [ ] Verifikasi responsif kalender pada desktop dan mobile serta tidak menampilkan data pribadi pemesan.
-- [ ] Audit dan finalisasi penghapusan dataset laporan absensi beserta pembersihan storage yang aman.
-- [ ] Jalankan regresi Vitest, type-check, build produksi, dan pemeriksaan pengingat Telegram H-1.
+- [x] Integrasikan Kalender Penggunaan Ruangan ke tab Ringkasan Portal Staff.
+- [x] Pastikan kalender staff hanya menampilkan nama acara/kegiatan dan ruangan dari booking Disetujui.
+- [x] Verifikasi responsif kalender pada desktop dan mobile serta tidak menampilkan data pribadi pemesan.
+- [x] Audit dan finalisasi penghapusan dataset laporan absensi beserta pembersihan storage yang aman.
+- [x] Jalankan regresi Vitest, type-check, build produksi, dan pemeriksaan pengingat Telegram H-1.
 
 
 ## Pengingat Telegram Harian 09.30
-- [ ] Tambahkan reminder Telegram untuk booking ruangan yang berlangsung pada hari berjalan.
-- [ ] Tambahkan reminder Telegram kepada staff yang memiliki tugas dengan tanggal estimasi selesai pada hari berjalan.
-- [ ] Pastikan pengingat memakai zona waktu Asia/Jakarta, idempotent, tidak mengirim data sensitif, dan dapat diaudit melalui job Heartbeat.
-- [ ] Tambahkan regresi, validasi job terjadwal, type-check, dan build produksi.
+- [x] Tambahkan reminder Telegram untuk booking ruangan yang berlangsung pada hari berjalan.
+- [x] Tambahkan reminder Telegram kepada staff yang memiliki tugas dengan tanggal estimasi selesai pada hari berjalan.
+- [x] Pastikan pengingat memakai zona waktu Asia/Jakarta, idempotent, tidak mengirim data sensitif, dan dapat diaudit melalui job Heartbeat.
+- [x] Tambahkan regresi, validasi job terjadwal, type-check, dan build produksi.
