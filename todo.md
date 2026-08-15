@@ -3126,3 +3126,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan prosedur tRPC untuk mengirim pesan dan mengambil daftar pesan di `server/routers.ts`.
 - [x] Perbarui halaman Portal Staff (`StaffPortalMockup.tsx`) pada menu Chat agar menampilkan tab Forum Umum dan tab Chat Pribadi dengan daftar rekan kerja dan riwayat pesan interaktif.
 - [x] Jalankan migrasi database, test, build produksi, dan verifikasi.
+
+### Fix Admin Sidebar Scroll & Staff Chat Navigation Accessibility
+- [x] Tambahkan properti `overflow-y-auto` dan tinggi fleksibel pada sidebar Portal Admin (`AdminPortalMockup.tsx`) agar seluruh menu (termasuk tombol Logout di bagian bawah) dapat di-scroll.
+- [x] Pastikan menu "Chat" (Forum Umum & Chat Pribadi) tampil secara jelas di Portal Staff (`StaffPortalMockup.tsx`) dan dapat diakses dengan mudah dari menu utama / sub-menu tugas.
+- [x] Jalankan unit test Vitest, type-check, dan build produksi.

@@ -295,7 +295,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Daftar Tugas", "Chat"]
+      items: ["Tambah Tugas", "Daftar Tugas"]
     },
     {
       group: "Absensi",
@@ -337,7 +337,7 @@ function StaffPortalDashboard() {
       </header>
 
       <div className="mx-auto flex max-w-7xl">
-        <aside className={`fixed inset-y-0 left-0 z-50 w-72 transform border-r border-amber-200/60 bg-[#fffdf8] p-6 transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 w-72 transform overflow-y-auto border-r border-amber-200/60 bg-[#fffdf8] p-6 transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center justify-between pb-6 xl:hidden">
             <span className="font-bold text-slate-900">Menu Navigasi</span>
             <button type="button" onClick={() => setMobileMenuOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -346,6 +346,9 @@ function StaffPortalDashboard() {
           <nav className="space-y-4">
             <button type="button" onClick={() => { setActiveNav("Ringkasan"); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${activeNav === "Ringkasan" ? "bg-[#17233d] text-white shadow-md shadow-slate-900/10" : "text-slate-700 hover:bg-amber-100/50"}`}>
               <ClipboardList className="h-4 w-4" /> Ringkasan
+            </button>
+            <button type="button" onClick={() => { setActiveNav("Chat"); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${activeNav === "Chat" ? "bg-[#17233d] text-white shadow-md shadow-slate-900/10" : "text-slate-700 hover:bg-amber-100/50"}`}>
+              <MessageSquare className="h-4 w-4" /> Chat (Forum & Pribadi)
             </button>
 
             {navGroups.map((group) => {

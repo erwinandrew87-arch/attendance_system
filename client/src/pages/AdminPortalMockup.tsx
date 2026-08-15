@@ -468,10 +468,10 @@ export default function AdminPortalMockup() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f8f4eb] text-slate-900">
+    <div className="relative min-h-screen bg-[#f8f4eb] text-slate-900">
       <SacredGeometryBackground />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[1560px] pt-10">
-        <aside className={`fixed inset-y-10 left-0 z-40 w-72 border-r border-amber-100 bg-[#fffdf8]/95 px-5 py-6 shadow-xl backdrop-blur-md transition-transform lg:sticky lg:top-10 lg:flex lg:h-[calc(100vh-2.5rem)] lg:translate-x-0 lg:flex-col lg:shadow-none ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-10 left-0 z-40 w-72 overflow-y-auto border-r border-amber-100 bg-[#fffdf8]/95 px-5 py-6 shadow-xl backdrop-blur-md transition-transform lg:sticky lg:top-10 lg:flex lg:h-[calc(100vh-2.5rem)] lg:translate-x-0 lg:flex-col lg:shadow-none ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-10 flex items-center gap-3 px-3"><SacredMark /><div><p className="text-[10px] uppercase tracking-[0.2em] text-amber-700">Precision Portal</p><p className="font-semibold text-slate-900">Admin / HR</p></div></div>
           <div className="mb-8 rounded-2xl bg-[#17233d] p-4 text-white"><div className="flex items-center gap-3"><Avatar className="h-11 w-11 border border-amber-200/70 bg-amber-100"><AvatarFallback className="bg-amber-100 text-sm font-semibold text-[#17233d]">{(user?.name || "Admin").split(" ").map(n => n[0]).join("").slice(0,2).toUpperCase()}</AvatarFallback></Avatar><div><p className="text-sm font-semibold">{user?.name || "Admin"}</p><p className="text-xs text-slate-300">{user?.email || "HR Administrator"}</p></div></div><div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-300"><span>Access level</span><span className="font-medium text-amber-200">Full access</span></div></div>
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Workspace</p>
