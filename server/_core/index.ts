@@ -11,9 +11,10 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { sdk } from "./sdk";
 import { getDb } from "../db";
-import { roomBookings, bookingRooms } from "../../drizzle/schema";
+import { roomBookings, bookingRooms, tasks, staffProfiles } from "../../drizzle/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { sendTelegramNotification } from "../telegram";
+import { runDailyTelegramReminders } from "../dailyTelegramReminders";
 
 const TELEGRAM_PUBLIC_WEBHOOK_URL = "https://absensys-8z3mg8vg.manus.space/api/telegram/webhook";
 
@@ -129,6 +130,36 @@ async function startServer() {
       return res.json({ ok: true, sentCount, targetDate: tomorrowStr });
     } catch (error: any) {
       console.error("[RoomReminder] Error executing daily H-1 reminder:", error);
+      return res.status(500).json({ error: error.message, stack: error.stack });
+    }
+  });
+
+  // Daily Telegram reminders at 09:30 Asia/Jakarta: room bookings and task deadlines.
+  app.post("/api/scheduled/dailyReminders", async (req, res) => {
+    try {
+      const user = await sdk.authenticateRequest(req);
+      if (!user.isCron) {
+        return res.status(403).json({ error: "Unauthorized cron caller" });
+      }
+
+      const database = await getDb();
+      if (!database) {
+        return res.status(500).json({ error: "Database not available" });
+      }
+
+      const result = await runDailyTelegramReminders({
+        database,
+        roomBookingsTable: roomBookings,
+        bookingRoomsTable: bookingRooms,
+        tasksTable: tasks,
+        staffProfilesTable: staffProfiles,
+        sendTelegramNotification,
+      });
+
+      console.log("[DailyTelegramReminders] Completed:", result);
+      return res.json({ ok: true, ...result });
+    } catch (error: any) {
+      console.error("[DailyTelegramReminders] Error executing 09:30 reminders:", error);
       return res.status(500).json({ error: error.message, stack: error.stack });
     }
   });

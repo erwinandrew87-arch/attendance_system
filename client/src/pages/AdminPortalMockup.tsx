@@ -1713,13 +1713,14 @@ export default function AdminPortalMockup() {
               const divisi = String(fd.get("divisi") || "General");
               const jabatan = String(fd.get("jabatan") || "Staff");
               const accessCode = String(fd.get("accessCode") || `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
+              const telegramChatId = String(fd.get("telegramChatId") || "").trim();
               const canManageRoomBooking = fd.get("canManageRoomBooking") === "on";
               const canManageInventory = fd.get("canManageInventory") === "on";
               const annualLeaveBalance = Number(fd.get("annualLeaveBalance") || 12);
               if (isLiveAdmin) {
-                addStaffMutation.mutate({ personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
+                addStaffMutation.mutate({ personName, divisi, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
               } else {
-                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
+                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
                 setShowAddStaffModal(false);
                 setToastMsg(`Karyawan ${personName} berhasil ditambahkan.`);
                 window.setTimeout(() => setToastMsg(""), 3000);
@@ -1744,6 +1745,11 @@ export default function AdminPortalMockup() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Total Cuti Tahunan</label>
                 <input required type="number" min="0" max="366" name="annualLeaveBalance" defaultValue="12" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Telegram Chat ID <span className="font-normal normal-case text-slate-400">(opsional)</span></label>
+                <input name="telegramChatId" inputMode="numeric" placeholder="Contoh: 123456789" className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm outline-none focus:border-amber-400" />
+                <p className="text-[11px] leading-4 text-slate-500">Diperlukan agar staff menerima reminder tugas melalui Telegram. Staff dapat memperoleh ID ini dari bot yang digunakan.</p>
               </div>
               <div className="flex items-center gap-3 pt-2">
                 <input type="checkbox" id="canManageRoomBooking" name="canManageRoomBooking" className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
@@ -1866,14 +1872,15 @@ export default function AdminPortalMockup() {
               const divisi = String(fd.get("divisi") || "");
               const jabatan = String(fd.get("jabatan") || "");
               const accessCode = String(fd.get("accessCode") || editingStaff.accessCode || "");
+              const telegramChatId = String(fd.get("telegramChatId") || "").trim();
               const canManageRoomBooking = fd.get("canManageRoomBooking") === "on";
               const canManageInventory = fd.get("canManageInventory") === "on";
               const status = String(fd.get("status") || "Aktif") as "Aktif" | "Terminate";
 
               if (isLiveAdmin) {
-                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, status });
+                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, status });
               } else {
-                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, status } : st));
+                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, status } : st));
                 setShowEditModal(false);
                 setEditingStaff(null);
                 setToastMsg("Data karyawan berhasil diperbarui.");
@@ -1895,6 +1902,11 @@ export default function AdminPortalMockup() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
                 <input required name="jabatan" defaultValue={editingStaff.jabatan} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Telegram Chat ID <span className="font-normal normal-case text-slate-400">(opsional)</span></label>
+                <input name="telegramChatId" inputMode="numeric" defaultValue={editingStaff.telegramChatId ?? ""} placeholder="Contoh: 123456789" className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm outline-none focus:border-amber-400" />
+                <p className="text-[11px] leading-4 text-slate-500">Reminder tugas hanya dikirim bila ID Telegram staff sudah diisi.</p>
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Status</label>

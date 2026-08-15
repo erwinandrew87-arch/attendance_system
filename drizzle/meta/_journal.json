@@ -134,6 +134,13 @@
       "when": 1786791756979,
       "tag": "0018_perfect_doorman",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1786808181461,
+      "tag": "0019_lumpy_terror",
+      "breakpoints": true
     }
   ]
 }

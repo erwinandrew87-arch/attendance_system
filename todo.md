@@ -3276,3 +3276,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Verifikasi responsif kalender pada desktop dan mobile serta tidak menampilkan data pribadi pemesan.
 - [ ] Audit dan finalisasi penghapusan dataset laporan absensi beserta pembersihan storage yang aman.
 - [ ] Jalankan regresi Vitest, type-check, build produksi, dan pemeriksaan pengingat Telegram H-1.
+
+
+## Pengingat Telegram Harian 09.30
+- [ ] Tambahkan reminder Telegram untuk booking ruangan yang berlangsung pada hari berjalan.
+- [ ] Tambahkan reminder Telegram kepada staff yang memiliki tugas dengan tanggal estimasi selesai pada hari berjalan.
+- [ ] Pastikan pengingat memakai zona waktu Asia/Jakarta, idempotent, tidak mengirim data sensitif, dan dapat diaudit melalui job Heartbeat.
+- [ ] Tambahkan regresi, validasi job terjadwal, type-check, dan build produksi.

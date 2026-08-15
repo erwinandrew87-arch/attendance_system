@@ -110,6 +110,11 @@ export async function handleTelegramWebhook(update: any) {
     return { ok: true };
   }
 
+  if (text === "/myid") {
+    await sendTelegramMessage(chatId, `🆔 Telegram Chat ID Anda: ${chatId}\n\nSampaikan ID ini kepada Admin agar reminder tugas dapat dikirim ke akun Telegram Anda.`);
+    return { ok: true };
+  }
+
   if (text === "/logout") {
     session.authenticated = false;
     session.step = "IDLE";
@@ -127,7 +132,7 @@ export async function handleTelegramWebhook(update: any) {
       session.step = "IDLE";
       await sendTelegramMessage(
         chatId,
-        "✅ *Verifikasi Hak Akses Berhasil!*\n\nAnda kini memiliki izin untuk menggunakan layanan manajemen ruangan gereja selama 24 jam kedepan.\n\nSilakan pilih salah satu perintah berikut:\n• /pesan — Mulai wizard pemesanan ruangan\n• /rooms — Lihat daftar & kapasitas ruangan\n• /status <KODE> — Cek status pemesanan (mis. /status BK-ABC123)\n• /mystatus <NO_HP> — Cek riwayat pemesanan berdasarkan nomor HP\n• /logout — Keluar dari sesi ini"
+        "✅ *Verifikasi Hak Akses Berhasil!*\n\nAnda kini memiliki izin untuk menggunakan layanan manajemen ruangan gereja selama 24 jam kedepan.\n\nSilakan pilih salah satu perintah berikut:\n• /pesan — Mulai wizard pemesanan ruangan\n• /rooms — Lihat daftar & kapasitas ruangan\n• /status <KODE> — Cek status pemesanan (mis. /status BK-ABC123)\n• /mystatus <NO_HP> — Cek riwayat pemesanan berdasarkan nomor HP\n• /myid — Lihat Telegram Chat ID untuk reminder staff\n• /logout — Keluar dari sesi ini"
       );
     } else {
       await sendTelegramMessage(

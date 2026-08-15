@@ -60,6 +60,7 @@ export const staffProfiles = mysqlTable("staff_profiles", {
   personId: varchar("personId", { length: 128 }),
   personName: varchar("personName", { length: 255 }).notNull(),
   accessCode: varchar("accessCode", { length: 64 }).notNull().unique(),
+  telegramChatId: varchar("telegramChatId", { length: 128 }),
   divisi: text("divisi"),
   jabatan: varchar("jabatan", { length: 128 }).default("Staff"),
   canManageRoomBooking: boolean("canManageRoomBooking").default(false).notNull(),
@@ -168,6 +169,7 @@ export const tasks = mysqlTable("tasks", {
   adminReviewNotes: text("adminReviewNotes"),
   proofPhotoUrl: text("proofPhotoUrl"),
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
+  deadlineReminderSentAt: timestamp("deadlineReminderSentAt"),
   isRecurring: int("isRecurring").default(0), // 1 if weekly recurring
   scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -228,7 +230,8 @@ export const roomBookings = mysqlTable("room_bookings", {
   endTime: varchar("endTime", { length: 32 }).notNull(),
   status: mysqlEnum("status", ["Pending", "Disetujui", "Ditolak", "Batal"]).default("Pending").notNull(),
   adminNotes: text("adminNotes"),
-  reminderSentAt: timestamp("reminderSentAt"),
+  reminderSentAt: timestamp("reminderSentAt"), // H-1 reminder
+  dailyReminderSentAt: timestamp("dailyReminderSentAt"), // Reminder on event day at 09:30 Asia/Jakarta
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
