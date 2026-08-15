@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
@@ -157,7 +158,7 @@ export default function AdminPortalMockup() {
   const analyticsQuery = trpc.attendance.getAdminAnalytics.useQuery(periodInput, { enabled: isLiveAdmin, retry: false });
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
-  const roomBookingsQuery = trpc.roomBooking.listBookings.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const roomBookingsQuery = trpc.roomBooking.listBookings.useQuery(undefined, { enabled: isLiveAdmin, retry: false, refetchOnMount: "always", refetchOnWindowFocus: true });
   const roomCatalogsQuery = trpc.roomBooking.listCatalogs.useQuery();
   const telegramCodesQuery = trpc.telegramCodes.list.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const createTelegramCodeMutation = trpc.telegramCodes.create.useMutation({
@@ -457,6 +458,18 @@ export default function AdminPortalMockup() {
     setToastMsg(status === "Disetujui" ? "Pengajuan cuti disetujui." : "Pengajuan cuti ditolak.");
     window.setTimeout(() => setToastMsg(""), 3000);
   };
+
+  if (authLoading) {
+    return <div className="flex min-h-screen items-center justify-center bg-[#f8f4eb] p-6 text-sm text-slate-600">Memeriksa sesi Portal Admin...</div>;
+  }
+
+  if (!user) {
+    return <div className="flex min-h-screen items-center justify-center bg-[#f8f4eb] p-6"><Card className="w-full max-w-md border-amber-100 bg-white/95 shadow-xl"><CardHeader><CardTitle className="text-xl text-slate-950">Login Portal Admin</CardTitle><p className="text-sm text-slate-500">Gunakan email kerja yang sudah terdaftar sebagai Admin/HR untuk melihat pengajuan booking dan data produksi.</p></CardHeader><CardContent className="space-y-3"><Button type="button" onClick={() => startLogin()} className="w-full bg-[#17233d] text-white hover:bg-[#223252]">Masuk dengan email kerja</Button><Button type="button" variant="outline" onClick={() => window.location.replace("/")} className="w-full border-slate-200">Kembali ke halaman utama</Button></CardContent></Card></div>;
+  }
+
+  if (user.role !== "admin") {
+    return <div className="flex min-h-screen items-center justify-center bg-[#f8f4eb] p-6"><Card className="w-full max-w-md border-rose-100 bg-white/95 shadow-xl"><CardHeader><CardTitle className="text-xl text-slate-950">Akses Admin diperlukan</CardTitle><p className="text-sm text-slate-500">Akun {user.email || user.name || "ini"} belum terdaftar sebagai Admin/HR, sehingga data booking tidak dapat ditampilkan.</p></CardHeader><CardContent className="space-y-3"><Button type="button" onClick={() => { void handleAdminLogout(); }} className="w-full bg-[#17233d] text-white hover:bg-[#223252]">Keluar dan gunakan akun lain</Button><Button type="button" variant="outline" onClick={() => window.location.replace("/")} className="w-full border-slate-200">Kembali ke halaman utama</Button></CardContent></Card></div>;
+  }
 
   return (
     <div className="relative min-h-screen bg-[#f8f4eb] text-slate-900">
@@ -993,6 +1006,7 @@ export default function AdminPortalMockup() {
                     <CardTitle className="text-base">Kelola Pemesanan Ruangan Gereja</CardTitle>
                     <p className="mt-1 text-xs text-slate-500">Persetujuan atau penolakan pengajuan peminjaman ruangan dari publik / jemaat.</p>
                   </div>
+                  <Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button>
                 </CardHeader>
                 <CardContent className="overflow-x-auto p-0">
                   <table className="w-full min-w-[800px] text-sm">
@@ -1007,7 +1021,10 @@ export default function AdminPortalMockup() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(isLiveAdmin ? (roomBookingsQuery.data ?? []) : []).map((b: any) => (
+                      {roomBookingsQuery.isLoading && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">Memuat pengajuan booking dari database...</td></tr>}
+                      {roomBookingsQuery.isError && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-rose-700">Gagal memuat booking: {roomBookingsQuery.error?.message || "Periksa sesi Admin dan koneksi database."}</td></tr>}
+                      {!roomBookingsQuery.isLoading && !roomBookingsQuery.isError && (roomBookingsQuery.data ?? []).length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">Belum ada pengajuan booking tersimpan pada database ini.</td></tr>}
+                      {(roomBookingsQuery.data ?? []).map((b: any) => (
                         <tr key={b.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4">
                             <div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>

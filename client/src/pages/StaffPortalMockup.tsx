@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
+import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -37,10 +38,10 @@ import { Badge } from "@/components/ui/badge";
 
 const attendanceRows: any[] = [];
 const weeklyBars: any[] = [];
+const STAFF_ACCESS_SESSION_KEY = "attendance-staff-code-verified";
 
 function LoginMockup() {
   const [, setLocation] = useLocation();
-  const { isAuthenticated } = useAuth();
   const [role, setRole] = useState<"staff" | "admin">("staff");
   const [accessCode, setAccessCode] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -51,6 +52,11 @@ function LoginMockup() {
         if (role === "admin") {
           setLocation("/admin");
         } else {
+          try {
+            sessionStorage.setItem(STAFF_ACCESS_SESSION_KEY, "1");
+          } catch {
+            // sessionStorage may be unavailable in restricted browser contexts.
+          }
           setLocation("/staff");
         }
       }
@@ -62,6 +68,10 @@ function LoginMockup() {
 
   const submitLogin = () => {
     setLoginError("");
+    if (role === "admin") {
+      startLogin();
+      return;
+    }
     const code = accessCode.trim();
     if (!code) {
       setLoginError("Masukkan kode akses terlebih dahulu.");
@@ -96,15 +106,15 @@ function LoginMockup() {
 
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="access-code">Kode akses</Label>
+                  <Label htmlFor="access-code">{role === "staff" ? "Kode akses staff" : "Akses Portal Admin"}</Label>
                   <div className="relative">
                     <Fingerprint className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input id="access-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value)} placeholder={role === "staff" ? "Masukkan kode akses staff" : "Masukkan kode akses admin"} className="h-12 border-slate-200 bg-white pl-10 focus-visible:ring-amber-500" />
+                    <Input id="access-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value)} placeholder={role === "staff" ? "Masukkan kode akses staff" : "Klik tombol untuk login dengan email kerja"} disabled={role === "admin"} className="h-12 border-slate-200 bg-white pl-10 focus-visible:ring-amber-500 disabled:cursor-not-allowed disabled:bg-slate-50" />
                   </div>
                 </div>
                 <Button type="button" onClick={submitLogin} disabled={staffLoginMutation.isPending} className="h-12 w-full bg-[#17233d] text-white hover:bg-[#223252]">
                   <LogIn className="mr-2 h-4 w-4" />
-                  {staffLoginMutation.isPending ? "Memeriksa akses..." : `Masuk sebagai ${role === "staff" ? "Staff" : "Admin"}`}
+                  {role === "admin" ? "Login dengan email kerja" : staffLoginMutation.isPending ? "Memeriksa akses..." : "Masuk sebagai Staff"}
                   <ArrowRight className="ml-auto h-4 w-4" />
                 </Button>
                 <Button type="button" variant="outline" className="h-12 w-full border-slate-200 bg-white text-slate-700 hover:bg-slate-50" onClick={() => window.location.href = "/api/oauth/login"}>
@@ -148,8 +158,20 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function StaffPortalDashboard() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const isLive = Boolean(user) && !authLoading;
+  const handleStaffLogout = async () => {
+    try {
+      sessionStorage.removeItem(STAFF_ACCESS_SESSION_KEY);
+    } catch {
+      // Ignore storage errors; the server logout still clears the session cookie.
+    }
+    try {
+      await logout();
+    } finally {
+      window.location.href = "/";
+    }
+  };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("Ringkasan");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -323,6 +345,9 @@ function StaffPortalDashboard() {
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 font-semibold text-amber-900">
             {displayName.charAt(0)}
           </div>
+          <Button type="button" variant="outline" onClick={() => { void handleStaffLogout(); }} disabled={authLoading} className="border-amber-200 bg-white/70 px-3 text-slate-700 hover:bg-amber-50" aria-label="Keluar dari Portal Staff">
+            <LogOut className="mr-1.5 h-4 w-4" /><span className="hidden sm:inline">Keluar</span>
+          </Button>
         </div>
       </header>
 
@@ -772,5 +797,27 @@ function StaffPortalDashboard() {
 
 export default function StaffPortalMockup() {
   const [location] = useLocation();
-  return location.endsWith("/staff") ? <StaffPortalDashboard /> : <LoginMockup />;
+  const { user, loading: authLoading } = useAuth();
+  let codeVerified = false;
+  try {
+    codeVerified = sessionStorage.getItem(STAFF_ACCESS_SESSION_KEY) === "1";
+  } catch {
+    codeVerified = false;
+  }
+  const isStaffSession = Boolean(user && user.role === "user");
+
+  useEffect(() => {
+    if (location !== "/staff" || authLoading || isStaffSession) return;
+    try {
+      sessionStorage.removeItem(STAFF_ACCESS_SESSION_KEY);
+    } catch {
+      // Ignore storage errors; the login form remains the safe fallback.
+    }
+  }, [authLoading, isStaffSession, location]);
+
+  if (location === "/staff" && codeVerified && authLoading) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-sm text-white">Memeriksa sesi Portal Staff...</div>;
+  }
+
+  return location === "/staff" && codeVerified && isStaffSession ? <StaffPortalDashboard /> : <LoginMockup />;
 }
