@@ -7,6 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
+import { sendTelegramNotification } from "./telegram";
 import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms } from "../drizzle/schema";
 import { and, desc, eq, or } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
@@ -1403,6 +1404,28 @@ export const appRouter = router({
             adminNotes: input.adminNotes || "",
           })
           .where(eq(roomBookings.id, input.bookingId));
+
+        // Kirim notifikasi Telegram jika pemohon mengisi telegramId
+        const [updatedBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
+        if (updatedBooking && updatedBooking.telegramId && updatedBooking.telegramId.trim() !== "") {
+          const bookedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, updatedBooking.id));
+          const roomNamesStr = bookedRooms.map((r) => r.roomName).join(", ");
+          const statusText = input.status === "Disetujui" ? "DISETUJUI ✅" : "DITOLAK ❌";
+          const msg = `📢 *Pemberitahuan Status Peminjaman Ruangan*\n\n` +
+            `Kode Booking: \`${updatedBooking.bookingCode}\`\n` +
+            `Status: *${statusText}*\n` +
+            `Pemohon: ${updatedBooking.applicantName}\n` +
+            `Ruangan: ${roomNamesStr}\n` +
+            `Tanggal: ${updatedBooking.eventDate}\n` +
+            `Pukul: ${updatedBooking.startTime} - ${updatedBooking.endTime}\n` +
+            (input.adminNotes ? `Catatan Admin: ${input.adminNotes}\n\n` : `\n`) +
+            `Terima kasih telah menggunakan sistem Puri Intergen Church.`;
+
+          sendTelegramNotification(updatedBooking.telegramId, msg).catch((err) => {
+            console.error("[Telegram] Error triggering notification:", err);
+          });
+        }
+
         return { success: true };
       }),
   }),
