@@ -3034,3 +3034,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pindahkan daftar katalog ruangan di AdminPortalMockup.tsx ke dalam dropdown/collapsible agar daftar booking masuk menjadi fokus utama.
 - [x] Pastikan tombol Setujui/Tolak dan detail pemohon/Telegram ID tampil jelas pada tabel permohonan masuk.
 - [x] Jalankan type-check, test Vitest, build, dan verifikasi tampilan Admin.
+
+### React Render Loop Fix (#185)
+- [x] Audit log .manus-logs/browserConsole.log atau devserver.log untuk mencari penyebab render loop
+- [x] Periksa penggunaan setState di dalam render atau unmemoized query inputs / state updates
+- [x] Perbaiki komponen yang bermasalah dan jalankan build produksi
+- [x] Verifikasi kestabilan halaman publik dan admin
