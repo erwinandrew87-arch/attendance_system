@@ -10,7 +10,7 @@ import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
 import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, or } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
@@ -201,6 +201,32 @@ export const appRouter = router({
         
       return files;
     }),
+
+    deleteAttendanceDataset: protectedProcedure
+      .input(z.object({ fileId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db || !ctx.user) {
+          throw new Error("Autentikasi diperlukan untuk menghapus dataset tersimpan");
+        }
+        if (ctx.user.role !== 'admin') {
+          throw new Error("Hanya admin yang dapat menghapus dataset tersimpan");
+        }
+
+        const [fileRecord] = await db.select()
+          .from(attendanceFiles)
+          .where(eq(attendanceFiles.id, input.fileId))
+          .limit(1);
+
+        if (!fileRecord || fileRecord.userId !== ctx.user.id) {
+          throw new Error("Dataset tidak ditemukan atau tidak memiliki izin akses");
+        }
+
+        await db.delete(attendanceFiles)
+          .where(and(eq(attendanceFiles.id, fileRecord.id), eq(attendanceFiles.userId, ctx.user.id)));
+
+        return { success: true, fileId: fileRecord.id };
+      }),
 
     reprocessStoredCSV: publicProcedure
       .input(z.object({
@@ -1427,6 +1453,40 @@ export const appRouter = router({
       }
       return result;
     }),
+
+    listApprovedBookingsForCalendar: protectedProcedure
+      .input(z.object({
+        startDate: z.string().min(5),
+        endDate: z.string().min(5),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const bookings = await db.select({
+          id: roomBookings.id,
+          eventPurpose: roomBookings.eventPurpose,
+          eventDate: roomBookings.eventDate,
+          startTime: roomBookings.startTime,
+          endTime: roomBookings.endTime,
+        }).from(roomBookings).where(
+          and(
+            eq(roomBookings.status, "Disetujui"),
+            gte(roomBookings.eventDate, input.startDate),
+            lte(roomBookings.eventDate, input.endDate),
+          ),
+        ).orderBy(asc(roomBookings.eventDate), asc(roomBookings.startTime));
+
+        const result = [];
+        for (const booking of bookings) {
+          const rooms = await db.select({
+            roomName: bookingRooms.roomName,
+            branch: bookingRooms.branch,
+          }).from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+          result.push({ ...booking, rooms });
+        }
+        return result;
+      }),
+
 
     updateBookingSchedule: protectedProcedure
       .input(z.object({

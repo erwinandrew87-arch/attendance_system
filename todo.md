@@ -3254,3 +3254,25 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan tombol Hapus pada setiap riwayat dengan konfirmasi dan refresh daftar setelah berhasil.
 - [x] Pastikan dataset CSV sumber tidak ikut terhapus oleh aksi Hapus laporan.
 - [x] Tambahkan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
+
+## Saved Attendance Dataset Delete — 2026-08-15
+- [ ] Audit tabel dataset tersimpan, relasi laporan, dan ownership admin sebelum menambahkan penghapusan.
+- [ ] Tambahkan prosedur admin untuk menghapus satu dataset CSV tersimpan berdasarkan ID.
+- [ ] Tambahkan tombol Hapus pada setiap kartu Dataset Tersimpan dengan konfirmasi.
+- [ ] Tampilkan peringatan jika dataset masih dipakai oleh riwayat laporan atau proses ulang.
+- [ ] Tambahkan test ownership, perlindungan relasi laporan, type-check, build, verifikasi UI, dan checkpoint publikasi.
+
+## Room Usage Calendar on Staff Summary — 2026-08-15
+- [ ] Audit Ringkasan Staff dan sumber data booking yang aman ditampilkan ke semua karyawan.
+- [ ] Tambahkan kartu kalender kegiatan penggunaan ruangan pada Ringkasan Portal Staff.
+- [ ] Tampilkan nama acara/kegiatan, tanggal, jam, dan ruangan tanpa nama peminjam.
+- [ ] Tambahkan detail kegiatan saat tanggal dipilih dan tautan ke halaman booking bila sesuai izin.
+- [ ] Tambahkan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
+
+
+## Pekerjaan Lanjutan - Kalender Staff dan Finalisasi
+- [ ] Integrasikan Kalender Penggunaan Ruangan ke tab Ringkasan Portal Staff.
+- [ ] Pastikan kalender staff hanya menampilkan nama acara/kegiatan dan ruangan dari booking Disetujui.
+- [ ] Verifikasi responsif kalender pada desktop dan mobile serta tidak menampilkan data pribadi pemesan.
+- [ ] Audit dan finalisasi penghapusan dataset laporan absensi beserta pembersihan storage yang aman.
+- [ ] Jalankan regresi Vitest, type-check, build produksi, dan pemeriksaan pengingat Telegram H-1.

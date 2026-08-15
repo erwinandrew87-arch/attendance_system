@@ -106,6 +106,16 @@ export default function AttendanceUploader() {
     },
   });
 
+  const deleteDataset = trpc.attendance.deleteAttendanceDataset.useMutation({
+    onSuccess: () => {
+      refreshStoredData();
+      toast.success("Dataset CSV tersimpan berhasil dihapus.");
+    },
+    onError: (error) => {
+      toast.error(`Gagal menghapus dataset: ${error.message}`);
+    },
+  });
+
   const handleDeleteReport = async (report: { id: number; filename: string }) => {
     const confirmed = window.confirm(
       `Hapus riwayat laporan "${report.filename}"? File CSV sumber dan dataset tersimpan tetap aman.`,
@@ -114,6 +124,19 @@ export default function AttendanceUploader() {
 
     try {
       await deleteReport.mutateAsync({ reportId: report.id });
+    } catch {
+      // Error sudah ditampilkan oleh onError mutation.
+    }
+  };
+
+  const handleDeleteDataset = async (file: { id: number; filename: string }) => {
+    const confirmed = window.confirm(
+      `Hapus dataset tersimpan "${file.filename}"?\n\nCatatan: Riwayat laporan yang sudah dibuat tetap ada, tetapi dataset CSV ini tidak dapat diproses ulang setelah dihapus.`,
+    );
+    if (!confirmed) return;
+
+    try {
+      await deleteDataset.mutateAsync({ fileId: file.id });
     } catch {
       // Error sudah ditampilkan oleh onError mutation.
     }
@@ -356,16 +379,28 @@ export default function AttendanceUploader() {
                           {file.minDate || "Tanggal awal tidak diketahui"} – {file.maxDate || "Tanggal akhir tidak diketahui"}
                         </p>
                       </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => void handleReprocess(file.id)}
-                        disabled={isProcessing}
-                        className="flex-shrink-0 bg-amber-600 text-white hover:bg-amber-700"
-                      >
-                        <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                        Proses ulang
-                      </Button>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void handleReprocess(file.id)}
+                          disabled={isProcessing}
+                          className="bg-amber-600 text-white hover:bg-amber-700"
+                        >
+                          <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                          Proses ulang
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleDeleteDataset(file)}
+                          disabled={deleteDataset.isPending}
+                          className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                     <p className="mt-2 text-xs text-slate-500">Periode aktif: {formatPeriod(dateRange)}</p>
                   </div>

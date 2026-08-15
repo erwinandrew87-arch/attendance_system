@@ -4,6 +4,15 @@ import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
 import { getStaffOperationalItems, hasStaffRoomBookingAccess } from "@/lib/staffRoomBookingAccess";
+import { getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
+import {
+  formatStaffCalendarMonth,
+  getStaffCalendarCells,
+  getStaffCalendarMonthKey,
+  getStaffCalendarRange,
+  groupStaffRoomCalendarBookings,
+  type StaffRoomCalendarBooking,
+} from "@/lib/staffRoomCalendar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Users,
@@ -19,6 +28,7 @@ import {
   Plus,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   MessageSquare,
   ShieldCheck,
   Building2,
@@ -190,6 +200,8 @@ function StaffPortalDashboard() {
   const [leaveError, setLeaveError] = useState("");
   const [periodStart, setPeriodStart] = useState("2026-08-01");
   const [periodEnd, setPeriodEnd] = useState("2026-08-31");
+  const [calendarMonth, setCalendarMonth] = useState(() => getStaffCalendarMonthKey(new Date()));
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const utils = trpc.useUtils();
   const attendanceQuery = trpc.attendance.getMyAttendance.useQuery(
     { startDate: periodStart, endDate: periodEnd },
@@ -197,6 +209,19 @@ function StaffPortalDashboard() {
   );
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
+  const calendarRange = useMemo(() => getStaffCalendarRange(calendarMonth), [calendarMonth]);
+  const roomCalendarQuery = trpc.roomBooking.listApprovedBookingsForCalendar.useQuery(calendarRange, {
+    enabled: isLive,
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const roomCalendarBookings = (roomCalendarQuery.data ?? []) as StaffRoomCalendarBooking[];
+  const roomCalendarByDate = useMemo(() => groupStaffRoomCalendarBookings(roomCalendarBookings), [roomCalendarBookings]);
+  const calendarCells = useMemo(() => getStaffCalendarCells(calendarMonth), [calendarMonth]);
+  const selectedCalendarBookings = selectedCalendarDate ? roomCalendarByDate.get(selectedCalendarDate) ?? [] : [];
+  useEffect(() => {
+    setSelectedCalendarDate(null);
+  }, [calendarMonth]);
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLive, retry: false });
   const [selectedTaskCategory, setSelectedTaskCategory] = useState("");
   const [selectedTaskSubCategory, setSelectedTaskSubCategory] = useState("");
@@ -702,6 +727,78 @@ function StaffPortalDashboard() {
                   <CardContent className="p-5"><div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada pengumuman atau jadwal.</div></CardContent>
                 </Card>
               </div>
+
+              <Card className="mt-6 border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-base text-slate-900"><Building2 className="h-4 w-4 text-amber-700" /> Kalender Penggunaan Ruangan</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Kegiatan dan ruangan yang sudah disetujui untuk seluruh karyawan.</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-1 sm:justify-start">
+                    <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
+                      const [year, month] = calendarMonth.split("-").map(Number);
+                      const next = new Date(year, month - 2, 1);
+                      setCalendarMonth(getStaffCalendarMonthKey(next));
+                    }} aria-label="Bulan sebelumnya"><ChevronLeft className="h-4 w-4" /></Button>
+                    <span className="min-w-36 text-center text-sm font-semibold capitalize text-slate-800">{formatStaffCalendarMonth(calendarMonth)}</span>
+                    <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
+                      const [year, month] = calendarMonth.split("-").map(Number);
+                      const next = new Date(year, month, 1);
+                      setCalendarMonth(getStaffCalendarMonthKey(next));
+                    }} aria-label="Bulan berikutnya"><ChevronRight className="h-4 w-4" /></Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-5">
+                  {roomCalendarQuery.isLoading ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Memuat jadwal ruangan...</div>
+                  ) : roomCalendarQuery.isError ? (
+                    <div className="rounded-xl border border-dashed border-rose-200 bg-rose-50/50 p-8 text-center text-sm text-rose-700">Kalender ruangan belum dapat dimuat. Silakan coba lagi beberapa saat.</div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                        {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((dayName) => <div key={dayName} className="bg-slate-50 px-1 py-2 text-center text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:px-2">{dayName}</div>)}
+                        {calendarCells.map((cell, index) => {
+                          if (!cell) return <div key={`empty-${index}`} className="min-h-20 border-t border-slate-200 bg-slate-50/70 sm:min-h-24" />;
+                          const dayBookings = roomCalendarByDate.get(cell.key) ?? [];
+                          const isSelected = selectedCalendarDate === cell.key;
+                          return (
+                            <button key={cell.key} type="button" onClick={() => setSelectedCalendarDate(cell.key)} className={`min-h-20 border-t border-slate-200 bg-white p-1.5 text-left align-top transition hover:bg-amber-50 sm:min-h-24 sm:p-2 ${isSelected ? "relative z-10 bg-amber-50 ring-2 ring-inset ring-amber-500" : ""}`} aria-label={`Lihat jadwal ${cell.key}`}>
+                              <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${dayBookings.length > 0 ? "bg-amber-100 text-amber-900" : "text-slate-500"}`}>{cell.day}</span>
+                              <div className="mt-1 space-y-1">
+                                {dayBookings.slice(0, 2).map((booking) => (
+                                  <div key={booking.id} className="truncate rounded-md bg-[#17233d]/5 px-1.5 py-1 text-[10px] font-medium leading-tight text-slate-700" title={getRoomBookingEventLabel(booking.eventPurpose)}>
+                                    <span className="block truncate text-amber-800">{getRoomBookingEventLabel(booking.eventPurpose)}</span>
+                                    <span className="block truncate text-slate-500">{booking.rooms.map((room) => room.roomName).join(", ") || "Ruangan"}</span>
+                                  </div>
+                                ))}
+                                {dayBookings.length > 2 && <span className="block px-1 text-[10px] font-semibold text-amber-700">+{dayBookings.length - 2} kegiatan</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Detail tanggal</p>
+                        {!selectedCalendarDate ? (
+                          <p className="mt-2 text-sm text-slate-500">Pilih tanggal pada kalender untuk melihat kegiatan dan ruangan yang digunakan.</p>
+                        ) : selectedCalendarBookings.length === 0 ? (
+                          <p className="mt-2 text-sm text-slate-500">Tidak ada kegiatan ruangan yang disetujui pada tanggal tersebut.</p>
+                        ) : (
+                          <div className="mt-3 grid gap-3 md:grid-cols-2">
+                            {selectedCalendarBookings.map((booking) => (
+                              <div key={booking.id} className="rounded-xl border border-white bg-white/80 p-3 shadow-sm">
+                                <p className="font-semibold text-slate-900">{getRoomBookingEventLabel(booking.eventPurpose)}</p>
+                                <p className="mt-1 flex items-start gap-2 text-xs text-slate-600"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />{booking.rooms.map((room) => room.roomName).join(", ") || "Ruangan belum tercatat"}</p>
+                                <p className="mt-1 flex items-center gap-2 text-xs text-slate-500"><Clock className="h-3.5 w-3.5 text-amber-700" />{booking.startTime}–{booking.endTime}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
             </>
           )}
           <footer className="border-t border-amber-100 py-5 text-xs text-slate-400">{isLive ? "Data absensi dan cuti dimuat dari akun Anda." : "Masuk untuk memuat data absensi dan cuti dari akun Anda."}</footer>
