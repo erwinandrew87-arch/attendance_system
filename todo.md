@@ -3073,6 +3073,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan type-check dan build produksi.
 
 ### Deep Fix PublicRoomBook Maximum Update Depth (React #185)
-- [ ] Audit menyeluruh kode `PublicRoomBook.tsx` untuk mendeteksi state setter di dalam render atau efek mutation yang tidak distabilkan.
-- [ ] Refactor komponen form booking agar terisolasi dari pemanggilan tRPC mutation otomatis yang memicu re-render tak berujung.
-- [ ] Jalankan type-check dan build produksi.
+- [x] Audit menyeluruh kode `PublicRoomBook.tsx` untuk mendeteksi state setter di dalam render atau efek mutation yang tidak distabilkan.
+- [x] Refactor komponen form booking agar terisolasi dari pemanggilan tRPC mutation otomatis yang memicu re-render tak berujung.
+- [x] Jalankan type-check dan build produksi.
