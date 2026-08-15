@@ -3042,9 +3042,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Verifikasi kestabilan halaman publik dan admin
 
 ### Telegram Interactive Wizard & Access Code (Room Booking)
-- [ ] Buat state management conversation Telegram (auth session 24 jam, wizard steps 1-7, selected rooms)
-- [ ] Implementasikan perintah /start dengan validasi Kode Akses (mis. "RUANGIC" atau "RUANGPIC")
-- [ ] Implementasikan perintah /pesan dengan wizard bertahap: Nama, HP, Pilihan Ruangan (Inline Keyboard multi-select), Tanggal, Jam Mulai, Jam Selesai, Keperluan
-- [ ] Integrasikan pengecekan bentrok waktu (overlap check) dan pembuatan kode booking otomatis ke database
-- [ ] Implementasikan perintah /rooms, /status <ID>, /mystatus <HP>, dan /logout
-- [ ] Uji fungsionalitas dan pastikan tipe TypeScript serta test Vitest lulus
+- [x] Buat state management conversation Telegram (auth session 24 jam, wizard steps 1-7, selected rooms)
+- [x] Implementasikan perintah /start dengan validasi Kode Akses (mis. "RUANGIC" atau "RUANGPIC")
+- [x] Implementasikan perintah /pesan dengan wizard bertahap: Nama, HP, Pilihan Ruangan (Inline Keyboard multi-select), Tanggal, Jam Mulai, Jam Selesai, Keperluan
+- [x] Integrasikan pengecekan bentrok waktu (overlap check) dan pembuatan kode booking otomatis ke database
+- [x] Implementasikan perintah /rooms, /status <ID>, /mystatus <HP>, dan /logout
+- [x] Uji fungsionalitas dan pastikan tipe TypeScript serta test Vitest lulus
