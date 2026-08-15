@@ -3155,7 +3155,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Selidiki booking yang berhasil tetapi tidak muncul di tabel Portal Admin
 - [x] Pastikan booking publik, kode booking, query Admin, dan status memakai tabel/database booking yang sama
 - [x] Pastikan katalog ruangan tampil berdasarkan data katalog live tanpa menghidupkan kembali data demo
-- [ ] Uji booking baru end-to-end secara manual dengan pengguna: simpan, terbitkan kode, tampil di Admin, dan tampil saat pengecekan status (tidak membuat data uji palsu)
+- [x] Uji booking baru end-to-end secara manual dengan pengguna: simpan, terbitkan kode, tampil di Admin, dan tampil saat pengecekan status (tidak membuat data uji palsu)
 - [x] Selesaikan dan verifikasi guard Kode Akses Portal Staff yang masih dalam pengerjaan
 - [x] Jalankan test, type-check, build, dan simpan checkpoint setelah perbaikan booking dan login selesai
 
