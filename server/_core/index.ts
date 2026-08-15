@@ -5,6 +5,7 @@ import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
+import { handleTelegramWebhook } from "../telegramBot";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -36,6 +37,17 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+
+  // Telegram webhook endpoint
+  app.post("/api/telegram/webhook", async (req, res) => {
+    try {
+      const result = await handleTelegramWebhook(req.body);
+      res.json(result);
+    } catch (err) {
+      console.error("Telegram webhook error:", err);
+      res.status(500).json({ error: "Internal webhook error" });
+    }
+  });
   // tRPC API
   app.use(
     "/api/trpc",

@@ -1,0 +1,420 @@
+import { getDb } from "./db";
+import { roomCatalogs, roomBookings, bookingRooms } from "../drizzle/schema";
+import { eq, and, or, inArray } from "drizzle-orm";
+
+// In-memory session store for Telegram chat sessions (persists 24 hours for valid access code)
+interface TelegramSession {
+  authenticated: boolean;
+  authExpiresAt: number;
+  step: "IDLE" | "WAITING_ACCESS_CODE" | "WIZARD_NAME" | "WIZARD_PHONE" | "WIZARD_ROOMS" | "WIZARD_DATE" | "WIZARD_START" | "WIZARD_END" | "WIZARD_PURPOSE";
+  wizardData: {
+    applicantName?: string;
+    applicantPhone?: string;
+    selectedRoomIds?: number[];
+    eventDate?: string;
+    startTime?: string;
+    endTime?: string;
+    eventPurpose?: string;
+  };
+}
+
+const sessions = new Map<number, TelegramSession>();
+
+const VALID_ACCESS_CODES = ["RUANGIC", "RUANGPIC", "ADMINIC", "PURIIC"];
+
+function getSession(chatId: number): TelegramSession {
+  let session = sessions.get(chatId);
+  const now = Date.now();
+  if (!session || (session.authenticated && session.authExpiresAt < now)) {
+    session = {
+      authenticated: false,
+      authExpiresAt: 0,
+      step: "IDLE",
+      wizardData: {},
+    };
+    sessions.set(chatId, session);
+  }
+  return session;
+}
+
+export async function handleTelegramWebhook(update: any) {
+  const message = update.message || update.callback_query?.message;
+  const chatId = message?.chat?.id;
+  if (!chatId) return { ok: true };
+
+  const session = getSession(chatId);
+  const text = update.message?.text?.trim() || "";
+  const callbackData = update.callback_query?.data;
+
+  // Handle callback queries (inline keyboard room toggle or done)
+  if (update.callback_query) {
+    const queryId = update.callback_query.id;
+    const data = update.callback_query.data;
+    await answerCallbackQuery(queryId);
+
+    if (session.step === "WIZARD_ROOMS") {
+      if (data === "done_rooms") {
+        if (!session.wizardData.selectedRoomIds || session.wizardData.selectedRoomIds.length === 0) {
+          await sendTelegramMessage(chatId, "⚠️ Harap pilih minimal 1 ruangan dengan mengklik tombol ruangan di atas, lalu tekan '✅ Selesai Memilih'.");
+          return { ok: true };
+        }
+        session.step = "WIZARD_DATE";
+        await sendTelegramMessage(chatId, "📅 Langkah 4/7 — Ketik Tanggal (YYYY-MM-DD), mis. 2026-08-20:");
+        return { ok: true };
+      } else if (data.startsWith("room_")) {
+        const roomId = parseInt(data.replace("room_", ""), 10);
+        if (!session.wizardData.selectedRoomIds) {
+          session.wizardData.selectedRoomIds = [];
+        }
+        const idx = session.wizardData.selectedRoomIds.indexOf(roomId);
+        if (idx >= 0) {
+          session.wizardData.selectedRoomIds.splice(idx, 1);
+        } else {
+          session.wizardData.selectedRoomIds.push(roomId);
+        }
+        // Resend room selection keyboard with updated state
+        await renderRoomSelectionKeyboard(chatId, session.wizardData.selectedRoomIds);
+        return { ok: true };
+      }
+    }
+    return { ok: true };
+  }
+
+  // Handle text commands
+  if (text.startsWith("/start")) {
+    session.step = "WAITING_ACCESS_CODE";
+    await sendTelegramMessage(
+      chatId,
+      "👋 Selamat datang di Puri Intergen Church Room Management Bot!\n\n🔐 Untuk melanjutkan, mohon masukkan Kode Akses Anda:\n(Sesi berlaku 24 jam, setelah itu Anda akan diminta memasukkan kode lagi.)"
+    );
+    return { ok: true };
+  }
+
+  if (text === "/logout") {
+    session.authenticated = false;
+    session.step = "IDLE";
+    session.authExpiresAt = 0;
+    await sendTelegramMessage(chatId, "🔒 Anda telah keluar. Ketik /start untuk masuk kembali.");
+    return { ok: true };
+  }
+
+  // If waiting for access code
+  if (session.step === "WAITING_ACCESS_CODE") {
+    if (VALID_ACCESS_CODES.includes(text.toUpperCase())) {
+      session.authenticated = true;
+      session.authExpiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+      session.step = "IDLE";
+      await sendTelegramMessage(
+        chatId,
+        "✅ Kode benar! Anda bisa memesan ruangan (berlaku 24 jam).\nSemua pemesanan akan MENUNGGU persetujuan admin.\n\nPerintah tersedia:\n• /pesan — Pesan ruangan\n• /rooms — Daftar ruangan\n• /status <ID> — Cek status pemesanan\n• /mystatus <HP> — Cek riwayat pemesanan\n• /logout — Keluar & minta kode baru"
+      );
+    } else {
+      await sendTelegramMessage(chatId, "❌ Kode Akses tidak dikenali.\nMasukkan Kode Akses yang benar, atau ketik /start untuk mulai lagi.");
+    }
+    return { ok: true };
+  }
+
+  // Check authentication for other commands/wizard
+  if (!session.authenticated) {
+    session.step = "WAITING_ACCESS_CODE";
+    await sendTelegramMessage(chatId, "🔐 Sesi habis atau belum masuk.\nMohon masukkan Kode Akses Anda (ketik /start untuk mulai):");
+    return { ok: true };
+  }
+
+  // General commands when authenticated
+  if (text === "/rooms") {
+    await sendRoomList(chatId);
+    return { ok: true };
+  }
+
+  if (text.startsWith("/status ")) {
+    const code = text.replace("/status ", "").trim();
+    await checkBookingStatus(chatId, code);
+    return { ok: true };
+  }
+
+  if (text.startsWith("/mystatus ")) {
+    const phone = text.replace("/mystatus ", "").trim();
+    await checkMyBookings(chatId, phone);
+    return { ok: true };
+  }
+
+  if (text === "/pesan") {
+    session.step = "WIZARD_NAME";
+    session.wizardData = {};
+    await sendTelegramMessage(chatId, "📋 Pemesanan Ruangan\nLangkah 1/7 — Ketik Nama Lengkap kamu:");
+    return { ok: true };
+  }
+
+  // Wizard step handling
+  if (session.step === "WIZARD_NAME") {
+    if (!text) {
+      await sendTelegramMessage(chatId, "⚠️ Nama lengkap tidak boleh kosong. Silakan ketik nama Anda:");
+      return { ok: true };
+    }
+    session.wizardData.applicantName = text;
+    session.step = "WIZARD_PHONE";
+    await sendTelegramMessage(chatId, "📱 Langkah 2/7 — Ketik Nomor HP (WhatsApp):");
+    return { ok: true };
+  }
+
+  if (session.step === "WIZARD_PHONE") {
+    if (!text || text.length < 5) {
+      await sendTelegramMessage(chatId, "⚠️ Nomor HP tidak valid. Silakan ketik nomor HP yang benar:");
+      return { ok: true };
+    }
+    session.wizardData.applicantPhone = text;
+    session.step = "WIZARD_ROOMS";
+    session.wizardData.selectedRoomIds = [];
+    await renderRoomSelectionKeyboard(chatId, []);
+    return { ok: true };
+  }
+
+  if (session.step === "WIZARD_DATE") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      await sendTelegramMessage(chatId, "⚠️ Format tanggal harus YYYY-MM-DD (mis. 2026-08-20). Silakan ketik ulang:");
+      return { ok: true };
+    }
+    session.wizardData.eventDate = text;
+    session.step = "WIZARD_START";
+    await sendTelegramMessage(chatId, "⏰ Langkah 5/7 — Ketik Jam Mulai (HH:MM), mis. 09:00:");
+    return { ok: true };
+  }
+
+  if (session.step === "WIZARD_START") {
+    if (!/^\d{2}:\d{2}$/.test(text)) {
+      await sendTelegramMessage(chatId, "⚠️ Format jam harus HH:MM (mis. 09:00). Silakan ketik ulang:");
+      return { ok: true };
+    }
+    session.wizardData.startTime = text;
+    session.step = "WIZARD_END";
+    await sendTelegramMessage(chatId, "⏰ Langkah 6/7 — Ketik Jam Selesai (HH:MM), mis. 12:00:");
+    return { ok: true };
+  }
+
+  if (session.step === "WIZARD_END") {
+    if (!/^\d{2}:\d{2}$/.test(text)) {
+      await sendTelegramMessage(chatId, "⚠️ Format jam harus HH:MM (mis. 12:00). Silakan ketik ulang:");
+      return { ok: true };
+    }
+    session.wizardData.endTime = text;
+    session.step = "WIZARD_PURPOSE";
+    await sendTelegramMessage(chatId, "📝 Langkah 7/7 — Ketik Keperluan / Nama Kegiatan:");
+    return { ok: true };
+  }
+
+  if (session.step === "WIZARD_PURPOSE") {
+    if (!text) {
+      await sendTelegramMessage(chatId, "⚠️ Keperluan tidak boleh kosong. Silakan ketik keperluan kegiatan:");
+      return { ok: true };
+    }
+    session.wizardData.eventPurpose = text;
+    session.step = "IDLE";
+
+    // Finalize booking creation
+    await createBookingFromWizard(chatId, session);
+    return { ok: true };
+  }
+
+  // Fallback
+  await sendTelegramMessage(
+    chatId,
+    "🤖 Perintah tidak dikenali.\nGunakan /pesan untuk memesan ruangan, /rooms untuk daftar ruangan, /status <ID> untuk cek status, atau /start untuk bantuan."
+  );
+  return { ok: true };
+}
+
+async function sendTelegramMessage(chatId: number, text: string, replyMarkup?: any) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "Markdown",
+        reply_markup: replyMarkup,
+      }),
+    });
+  } catch (err) {
+    console.error("Telegram send error:", err);
+  }
+}
+
+async function answerCallbackQuery(callbackQueryId: string) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callback_query_id: callbackQueryId }),
+    });
+  } catch (err) {}
+}
+
+async function renderRoomSelectionKeyboard(chatId: number, selectedIds: number[]) {
+  const db = await getDb();
+  if (!db) return;
+  const rooms = await db.select().from(roomCatalogs);
+  if (rooms.length === 0) {
+    await sendTelegramMessage(chatId, "⚠️ Belum ada ruangan di katalog.");
+    return;
+  }
+
+  const inlineKeyboard: any[][] = [];
+  for (const r of rooms) {
+    const isSelected = selectedIds.includes(r.id);
+    const check = isSelected ? "✅ " : "⬜ ";
+    inlineKeyboard.push([
+      {
+        text: `${check}${r.roomName} (${r.branch} - Kap ${r.capacity})`,
+        callback_data: `room_${r.id}`,
+      },
+    ]);
+  }
+  inlineKeyboard.push([
+    {
+      text: "➡️ Selesai Memilih Ruangan",
+      callback_data: "done_rooms",
+    },
+  ]);
+
+  await sendTelegramMessage(
+    chatId,
+    "📋 Langkah 3/7 — Pilih Ruangan.\nBisa pilih lebih dari satu. Klik ruangan untuk 🟩/❌, lalu tekan ➡️ Selesai Memilih.",
+    { inline_keyboard: inlineKeyboard }
+  );
+}
+
+async function sendRoomList(chatId: number) {
+  const db = await getDb();
+  if (!db) return;
+  const rooms = await db.select().from(roomCatalogs);
+  if (rooms.length === 0) {
+    await sendTelegramMessage(chatId, "⚠️ Katalog ruangan kosong.");
+    return;
+  }
+  let msg = "🏛️ *Daftar Ruangan Puri Intergen Church*\n\n";
+  for (const r of rooms) {
+    msg += `• *${r.roomName}* (${r.branch}) — Kapasitas: ${r.capacity} orang\n  _${r.description || "-"}_\n\n`;
+  }
+  msg += "Ketik /pesan untuk mulai memesan.";
+  await sendTelegramMessage(chatId, msg);
+}
+
+async function checkBookingStatus(chatId: number, bookingCode: string) {
+  const db = await getDb();
+  if (!db) return;
+  const bookings = await db.select().from(roomBookings).where(eq(roomBookings.bookingCode, bookingCode));
+  if (bookings.length === 0) {
+    await sendTelegramMessage(chatId, `❌ Pemesanan dengan kode *${bookingCode}* tidak ditemukan.`);
+    return;
+  }
+  const b = bookings[0];
+  const rooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, b.id));
+  const roomNames = rooms.map(r => r.roomName).join(", ");
+
+  const msg = `🔍 *Status Pemesanan*\n\n` +
+    `🆔 Kode: *${b.bookingCode}*\n` +
+    `👤 Pemohon: ${b.applicantName}\n` +
+    `🏛️ Ruangan: ${roomNames}\n` +
+    `📅 Tanggal: ${b.eventDate} (${b.startTime}-${b.endTime})\n` +
+    `📝 Keperluan: ${b.eventPurpose}\n` +
+    `📌 Status: *${b.status}*\n` +
+    (b.adminNotes ? `💬 Catatan Admin: ${b.adminNotes}\n` : "");
+  await sendTelegramMessage(chatId, msg);
+}
+
+async function checkMyBookings(chatId: number, phone: string) {
+  const db = await getDb();
+  if (!db) return;
+  const bookings = await db.select().from(roomBookings).where(eq(roomBookings.applicantPhone, phone));
+  if (bookings.length === 0) {
+    await sendTelegramMessage(chatId, `❌ Tidak ada riwayat pemesanan untuk nomor HP *${phone}*.`);
+    return;
+  }
+  let msg = `📋 *Riwayat Pemesanan (HP: ${phone})*\n\n`;
+  for (const b of bookings) {
+    msg += `• *${b.bookingCode}* | ${b.eventDate} | Status: *${b.status}*\n`;
+  }
+  await sendTelegramMessage(chatId, msg);
+}
+
+async function createBookingFromWizard(chatId: number, session: TelegramSession) {
+  const db = await getDb();
+  if (!db) {
+    await sendTelegramMessage(chatId, "❌ Sistem database error.");
+    return;
+  }
+
+  const { applicantName, applicantPhone, selectedRoomIds, eventDate, startTime, endTime, eventPurpose } = session.wizardData;
+  if (!applicantName || !applicantPhone || !selectedRoomIds || selectedRoomIds.length === 0 || !eventDate || !startTime || !endTime || !eventPurpose) {
+    await sendTelegramMessage(chatId, "❌ Data pemesanan tidak lengkap. Ketik /pesan untuk ulangi.");
+    return;
+  }
+
+  // Conflict check
+  const existingBookings = await db.select().from(roomBookings).where(
+    and(
+      eq(roomBookings.eventDate, eventDate),
+      or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui"))
+    )
+  );
+
+  for (const booking of existingBookings) {
+    const assignedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+    const assignedRoomIds = assignedRooms.map(r => r.roomId);
+    const hasSharedRoom = selectedRoomIds.some(id => assignedRoomIds.includes(id));
+    if (hasSharedRoom) {
+      if (startTime < booking.endTime && booking.startTime < endTime) {
+        await sendTelegramMessage(
+          chatId,
+          `❌ *Pemesanan Bentrok!*\nRuangan sudah dibooking/pending pada tanggal ${eventDate} pukul ${booking.startTime}-${booking.endTime}.\nSilakan ketik /pesan untuk memilih jam atau ruangan lain.`
+        );
+        return;
+      }
+    }
+  }
+
+  const randCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const bookingCode = `BK-${randCode}`;
+
+  const catalogs = await db.select().from(roomCatalogs).where(inArray(roomCatalogs.id, selectedRoomIds));
+
+  const [newBooking] = await db.insert(roomBookings).values({
+    bookingCode,
+    applicantName,
+    applicantPhone,
+    telegramId: String(chatId),
+    organization: "Telegram User",
+    eventPurpose,
+    eventDate,
+    startTime,
+    endTime,
+    status: "Pending",
+  });
+
+  const bookingId = Number((newBooking as any).insertId || (newBooking as any)[0] || 1);
+
+  for (const cat of catalogs) {
+    await db.insert(bookingRooms).values({
+      bookingId,
+      roomId: cat.id,
+      roomName: cat.roomName,
+      branch: cat.branch,
+    });
+  }
+
+  const roomNames = catalogs.map(c => c.roomName).join(", ");
+  const msg = `✅ *Pemesanan dibuat!*\n` +
+    `🆔 *${bookingCode}*\n` +
+    `🏛️ ${roomNames}\n` +
+    `📅 ${eventDate} ${startTime}-${endTime}\n` +
+    `Status: Menunggu persetujuan admin.\n\n` +
+    `Gunakan /status ${bookingCode} untuk cek berkala.`;
+
+  await sendTelegramMessage(chatId, msg);
+}
