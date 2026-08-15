@@ -3056,3 +3056,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Hubungkan validasi bot Telegram di server/telegramBot.ts ke tabel database (cek kode aktif dan belum expired)
 - [x] Tambahkan menu/panel pengelolaan "Kode Akses Telegram" di workspace AdminPortalMockup
 - [x] Uji type-check, test Vitest, dan build produksi
+
+### React Error 185 Fix for Telegram Access Codes Table
+- [x] Audit komponen `AdminPortalMockup.tsx` pada bagian render tabel `telegramCodes` dan `demoTelegramCodes`
+- [x] Stabilkan referensi query dengan fallback aman `(telegramCodesQuery.data ?? [])` dan pastikan tidak ada state mutation di dalam render
+- [x] Jalankan type-check, tes Vitest, dan build produksi
+- [x] Simpan checkpoint dan publikasikan perbaikan stabil

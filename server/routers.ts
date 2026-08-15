@@ -2,7 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { sdk } from "./_core/sdk";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
@@ -1438,15 +1438,12 @@ export const appRouter = router({
       const codes = await database.select().from(telegramAccessCodes).orderBy(desc(telegramAccessCodes.createdAt));
       return codes;
     }),
-    create: protectedProcedure
+    create: adminProcedure
       .input(z.object({
         code: z.string().min(2),
         description: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error('Unauthorized');
-        }
         const database = await getDb();
         if (!database) throw new Error('Database not available');
         await database.insert(telegramAccessCodes).values({
@@ -1457,15 +1454,12 @@ export const appRouter = router({
         });
         return { success: true };
       }),
-    toggle: protectedProcedure
+    toggle: adminProcedure
       .input(z.object({
         id: z.number(),
         isActive: z.boolean(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error('Unauthorized');
-        }
         const database = await getDb();
         if (!database) throw new Error('Database not available');
         await database.update(telegramAccessCodes)
@@ -1473,14 +1467,11 @@ export const appRouter = router({
           .where(eq(telegramAccessCodes.id, input.id));
         return { success: true };
       }),
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.object({
         id: z.number(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error('Unauthorized');
-        }
         const database = await getDb();
         if (!database) throw new Error('Database not available');
         await database.delete(telegramAccessCodes).where(eq(telegramAccessCodes.id, input.id));
