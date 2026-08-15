@@ -3217,3 +3217,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan menu Reminder H-1 pada Portal Admin yang menjelaskan status jadwal otomatis dan waktu pengiriman.
 - [x] Tampilkan daftar booking mendatang yang akan menerima reminder H-1 tanpa mengekspos informasi peminjam pada kalender ringkas.
 - [x] Jalankan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
+
+## Room Booking Reminder Compact UI — 2026-08-15
+- [x] Hapus item sidebar terpisah `Reminder H-1` dari Portal Admin.
+- [x] Tambahkan tombol kecil `Reminder H-1` di header halaman Pemesanan Ruangan.
+- [x] Tampilkan atau sembunyikan panel status reminder dari tombol kecil tersebut tanpa mengubah proses otomatis H-1.
+- [x] Jalankan test, type-check, build, verifikasi UI, dan checkpoint publikasi.

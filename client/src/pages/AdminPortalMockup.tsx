@@ -65,7 +65,7 @@ const navGroups = [
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }, { label: "Kategori Tugas", icon: ClipboardList }, { label: "Sub Kategori Tugas", icon: List }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
-  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
+  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
 
 function SacredMark() {
@@ -120,6 +120,7 @@ export default function AdminPortalMockup() {
   const accessDenied = Boolean(user && user.role !== "admin") && !authLoading;
   const [activeNav, setActiveNav] = useState("Ringkasan");
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
+  const [showBookingReminder, setShowBookingReminder] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Laporan: true, Absensi: true, Operasional: true });
   const [period, setPeriod] = useState("11–15 Agustus 2026");
@@ -1069,7 +1070,7 @@ export default function AdminPortalMockup() {
             );
           })()}
 
-          {activeNav === "Reminder H-1" && (() => {
+          {((activeNav === "Reminder H-1") || (activeNav === "Pemesanan Ruangan" && showBookingReminder)) && (() => {
             const rawBookings: any = roomBookingsQuery.data;
             const bookings = (Array.isArray(rawBookings) ? rawBookings : (rawBookings?.bookings ?? [])).filter((b: any) => b.status === "Disetujui");
             const dateKey = (date: Date) => {
@@ -1223,7 +1224,7 @@ export default function AdminPortalMockup() {
                     <CardTitle className="text-base">Kelola Pemesanan Ruangan Gereja</CardTitle>
                     <p className="mt-1 text-xs text-slate-500">Persetujuan atau penolakan pengajuan peminjaman ruangan dari publik / jemaat.</p>
                   </div>
-                  <Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button>
+                  <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setShowBookingReminder((open) => !open)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50"><BellRing className="mr-1.5 h-3.5 w-3.5" />{showBookingReminder ? "Tutup Reminder" : "Reminder H-1"}</Button><Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button></div>
                 </CardHeader>
                 <CardContent className="overflow-x-auto p-0">
                   <table className="w-full min-w-[800px] text-sm">
