@@ -3066,3 +3066,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 ### Telegram Room Selection Callback Fix (React #185)
 - [x] Perbaiki handler callback inline keyboard pemilihan ruangan di `server/telegramBot.ts` agar menggunakan `editMessageText` alih-alih mengirim pesan baru berulang yang memicu spam dan render loop Telegram.
 - [x] Jalankan uji unit Vitest dan type-check untuk memastikan callback berjalan stabil.
+
+### PublicRoomBook Maximum Update Depth Fix (React #185)
+- [ ] Audit `PublicRoomBook.tsx` untuk mengidentifikasi pemanggilan `useEffect` atau `setState` yang tidak terkontrol saat memuat katalog ruangan.
+- [ ] Pastikan pemanggilan `seedDefaultRooms` menggunakan ref satu kali atau dihapus dari render effect otomatis agar tidak memicu mutasi-query loop.
+- [ ] Jalankan type-check dan build produksi.
