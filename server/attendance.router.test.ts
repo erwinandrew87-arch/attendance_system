@@ -11,6 +11,7 @@ describe("attendance router contract", () => {
       "getReports",
       "getUploadedFiles",
       "reprocessStoredCSV",
+      "deleteAttendanceDataset",
       "staffLogin",
       "getMyAttendance",
       "getLeaveRequests",
