@@ -117,6 +117,7 @@ export default function AdminPortalMockup() {
   const isLiveAdmin = Boolean(user && user.role === "admin") && !authLoading;
   const accessDenied = Boolean(user && user.role !== "admin") && !authLoading;
   const [activeNav, setActiveNav] = useState("Ringkasan");
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Laporan: true, Absensi: true, Operasional: true });
   const [period, setPeriod] = useState("11–15 Agustus 2026");
@@ -939,7 +940,6 @@ export default function AdminPortalMockup() {
           {activeNav === "Kalender Bulanan" && (() => {
             const rawBookings: any = roomBookingsQuery.data;
             const bookings = (Array.isArray(rawBookings) ? rawBookings : (rawBookings?.bookings ?? [])).filter((b: any) => b.status === "Disetujui");
-            const [selectedDate, setSelectedDate] = useState<string | null>(null);
             const today = new Date();
             const year = today.getFullYear();
             const month = today.getMonth();
@@ -957,7 +957,7 @@ export default function AdminPortalMockup() {
               days.push(`${year}-${mm}-${dd}`);
             }
 
-            const selectedDateBookings = selectedDate ? bookings.filter((b: any) => b.eventDate === selectedDate) : [];
+            const selectedDateBookings = selectedCalendarDate ? bookings.filter((b: any) => b.eventDate === selectedCalendarDate) : [];
 
             return (
               <section className="space-y-6">
@@ -985,13 +985,13 @@ export default function AdminPortalMockup() {
                           return <div key={`empty-${idx}`} className="h-24 rounded-xl bg-slate-50/50 border border-slate-100/50" />;
                         }
                         const dayBookings = bookings.filter((b: any) => b.eventDate === dateStr);
-                        const isSelected = selectedDate === dateStr;
+                        const isSelected = selectedCalendarDate === dateStr;
                         const dayNum = dateStr.split("-")[2];
 
                         return (
                           <div
                             key={dateStr}
-                            onClick={() => setSelectedDate(dateStr)}
+                            onClick={() => setSelectedCalendarDate(dateStr)}
                             className={`h-28 rounded-xl border p-2 flex flex-col justify-between transition cursor-pointer overflow-y-auto ${
                               isSelected ? "border-amber-500 bg-amber-50/60 shadow-md ring-2 ring-amber-400/30" : "border-slate-200 bg-white hover:border-amber-300 hover:bg-slate-50/50"
                             }`}
@@ -1023,14 +1023,14 @@ export default function AdminPortalMockup() {
                   </CardContent>
                 </Card>
 
-                {selectedDate && (
+                {selectedCalendarDate && (
                   <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                     <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100">
                       <div>
-                        <CardTitle className="text-base">Detail Kegiatan & Ruangan — {selectedDate}</CardTitle>
+                        <CardTitle className="text-base">Detail Kegiatan & Ruangan — {selectedCalendarDate}</CardTitle>
                         <p className="mt-0.5 text-xs text-slate-500">Daftar peminjaman ruangan yang disetujui pada tanggal terpilih.</p>
                       </div>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedDate(null)} className="text-slate-500 hover:bg-slate-100">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedCalendarDate(null)} className="text-slate-500 hover:bg-slate-100">
                         Tutup Detail
                       </Button>
                     </CardHeader>

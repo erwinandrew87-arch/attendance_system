@@ -3206,3 +3206,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Daftarkan cron job harian melalui `manus-heartbeat` agar berjalan otomatis setiap pagi.
 - [x] Buat menu dan halaman Kalender Bulanan di Portal Admin yang menampilkan seluruh kegiatan, ruangan, dan detail saat tanggal diklik.
 - [x] Uji test Vitest, type-check, build produksi, dan simpan checkpoint baru.
+
+## AdminPortal Rules of Hooks Regression — 2026-08-15
+- [x] Pindahkan state `selectedDate` kalender keluar dari blok render kondisional di `AdminPortalMockup`.
+- [x] Pastikan kalender bulanan tetap menampilkan booking dan detail tanggal setelah refactor Hook.
+- [x] Jalankan test Vitest, type-check, build, dan verifikasi halaman `/mockup/admin` tanpa error Hook.
