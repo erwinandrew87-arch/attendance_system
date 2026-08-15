@@ -3223,3 +3223,15 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan tombol kecil `Reminder H-1` di header halaman Pemesanan Ruangan.
 - [x] Tampilkan atau sembunyikan panel status reminder dari tombol kecil tersebut tanpa mengubah proses otomatis H-1.
 - [x] Jalankan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
+
+## Staff Room Booking Permission Regression — 2026-08-15
+- [ ] Audit penyimpanan `canManageRoomBooking` dan query profil Staff.
+- [ ] Pastikan menu Pemesanan Ruangan muncul ketika izin karyawan aktif dan profil sudah diperbarui.
+- [ ] Pastikan karyawan tanpa izin tetap tidak melihat menu dan tidak dapat memakai prosedur admin.
+- [ ] Jalankan test role/access, type-check, build, verifikasi login ulang, dan checkpoint publikasi.
+
+## Staff Room Booking Permissions Completed
+- [x] Pastikan field `canManageRoomBooking` tersimpan dengan benar di tabel `staff_profiles` saat Admin mengubah data karyawan.
+- [x] Sertakan nilai `canManageRoomBooking` pada respons prosedur tRPC `getMyAttendance` di backend.
+- [x] Tambahkan menu `Pemesanan Ruangan` ke sidebar Portal Staff secara kondisional hanya jika `canManageRoomBooking` bernilai true.
+- [x] Jalankan test Vitest, type-check, build, dan simpan checkpoint baru.

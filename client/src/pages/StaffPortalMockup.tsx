@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
+import { getStaffOperationalItems, hasStaffRoomBookingAccess } from "@/lib/staffRoomBookingAccess";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Users,
@@ -192,7 +193,7 @@ function StaffPortalDashboard() {
   const utils = trpc.useUtils();
   const attendanceQuery = trpc.attendance.getMyAttendance.useQuery(
     { startDate: periodStart, endDate: periodEnd },
-    { enabled: isLive, retry: false },
+    { enabled: isLive, retry: false, refetchOnWindowFocus: true, refetchOnMount: "always" },
   );
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
@@ -301,6 +302,7 @@ function StaffPortalDashboard() {
   const taskCategoryNames = Array.from(new Set(taskCategories.map((category: any) => category.categoryName)));
   const taskSubCategoryNames = taskCategories.filter((category: any) => category.categoryName === selectedTaskCategory && category.subCategoryName).map((category: any) => category.subCategoryName as string);
   const canManageInventory = attendanceQuery.data?.canManageInventory === true;
+  const canManageRoomBooking = hasStaffRoomBookingAccess(attendanceQuery.data);
   const latestRequest = liveRequests[0];
   const requestStatus = latestRequest?.status || "none";
   const requestStatusLabel = requestStatus === "approved" ? "Disetujui Admin" : requestStatus === "rejected" ? "Ditolak Admin" : requestStatus === "pending" ? "Menunggu Persetujuan" : "Belum ada pengajuan";
@@ -325,7 +327,7 @@ function StaffPortalDashboard() {
     },
     {
       group: "Operasional",
-      items: ["Inventaris", "Pengajuan Barang", "Status Pengajuan Barang"]
+      items: getStaffOperationalItems(canManageRoomBooking)
     }
   ];
 
@@ -554,6 +556,25 @@ function StaffPortalDashboard() {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+          )}
+
+          {activeNav === "Pemesanan Ruangan" && (
+            <div className="space-y-6">
+              {canManageRoomBooking ? (
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base text-slate-900"><Building className="h-5 w-5 text-amber-700" />Pemesanan Ruangan</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Gunakan halaman booking untuk memilih tanggal, jam, dan satu atau beberapa ruangan yang tersedia.</p>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap gap-3">
+                    <Button type="button" onClick={() => window.location.assign("/rooms/book")} className="bg-[#17233d] text-white hover:bg-[#223252]">Buka Pemesanan Ruangan</Button>
+                    <Button type="button" variant="outline" onClick={() => window.location.assign("/rooms/check")} className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50">Cek Status Booking</Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="border-amber-100 bg-white/85 shadow-sm"><CardContent className="p-8 text-center"><ShieldCheck className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-4 text-base font-semibold text-slate-900">Akses Pemesanan Ruangan belum diberikan</h2><p className="mt-2 text-sm text-slate-500">Admin belum memberikan hak Pemesanan Ruangan untuk akun {displayName}.</p></CardContent></Card>
+              )}
             </div>
           )}
 

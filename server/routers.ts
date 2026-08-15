@@ -358,7 +358,7 @@ export const appRouter = router({
       }).optional())
       .query(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) return { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false, canManageInventory: false };
+        if (!db) return { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false, canManageInventory: false, canManageRoomBooking: false };
 
         const [profile] = await db.select()
           .from(staffProfiles)
@@ -373,6 +373,7 @@ export const appRouter = router({
             profileMapped: false,
             datasetAvailable: false,
             canManageInventory: false,
+            canManageRoomBooking: false,
             message: "Profil staff belum dipetakan oleh admin.",
           };
         }
@@ -387,6 +388,7 @@ export const appRouter = router({
             profileMapped: false,
             datasetAvailable: false,
             canManageInventory: profile.canManageInventory,
+            canManageRoomBooking: profile.canManageRoomBooking,
             message: "Person ID belum diisi pada profil staff.",
           };
         }
@@ -398,14 +400,14 @@ export const appRouter = router({
           .limit(1);
 
         if (!fileRecord) {
-          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, dateRange: { start: "", end: "" } };
+          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
         }
 
         const { storageGetSignedUrl } = await import("./storage");
         const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
         const csvResp = await fetch(signedUrl);
         if (!csvResp.ok) {
-          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, dateRange: { start: "", end: "" } };
+          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
         }
 
         const processor = new AttendanceProcessor(
@@ -423,6 +425,7 @@ export const appRouter = router({
           profileMapped: true,
           datasetAvailable: true,
           canManageInventory: profile.canManageInventory,
+          canManageRoomBooking: profile.canManageRoomBooking,
           dateRange: { start: summary.date_range_start, end: summary.date_range_end },
         };
       }),
