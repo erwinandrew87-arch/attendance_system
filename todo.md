@@ -3241,3 +3241,16 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Kelompokkan data berdasarkan nama karyawan dan tanggal, lalu ambil Check-in paling awal serta Check-out paling akhir.
 - [x] Tambahkan regresi test dengan beberapa baris Check-in/Check-out pada tanggal yang sama.
 - [x] Verifikasi hasil Excel sesuai contoh dan jalankan type-check, build, serta checkpoint publikasi.
+
+## Attendance Report Navigation Separation — 2026-08-15
+- [x] Permintaan awal pemisahan menu `Laporan Kehadiran` — dibatalkan setelah klarifikasi bahwa kebutuhan sebenarnya adalah menu Hapus.
+- [x] Permintaan awal pemisahan menu `Riwayat Laporan` — dibatalkan setelah klarifikasi bahwa kebutuhan sebenarnya adalah menu Hapus.
+- [x] Permintaan awal pemisahan tampilan laporan/riwayat — digantikan oleh penghapusan riwayat laporan.
+- [x] Validasi untuk permintaan awal pemisahan menu — tidak dilanjutkan setelah klarifikasi pengguna.
+
+## Attendance Report History Delete — 2026-08-15
+- [x] Audit prosedur dan tabel laporan tersimpan sebelum menambahkan penghapusan.
+- [x] Tambahkan prosedur admin untuk menghapus satu hasil laporan tersimpan berdasarkan ID.
+- [x] Tambahkan tombol Hapus pada setiap riwayat dengan konfirmasi dan refresh daftar setelah berhasil.
+- [x] Pastikan dataset CSV sumber tidak ikut terhapus oleh aksi Hapus laporan.
+- [x] Tambahkan test, type-check, build, verifikasi UI, dan checkpoint publikasi.

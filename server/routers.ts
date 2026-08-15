@@ -7,6 +7,7 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
+import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
 import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
 import { and, desc, eq, or } from "drizzle-orm";
@@ -164,6 +165,29 @@ export const appRouter = router({
         
       return reports;
     }),
+
+    deleteReport: publicProcedure
+      .input(z.object({ reportId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db || !ctx.user) {
+          throw new Error(buildAttendanceReportAuthError());
+        }
+
+        const [report] = await db.select({ id: attendanceReports.id, userId: attendanceReports.userId })
+          .from(attendanceReports)
+          .where(eq(attendanceReports.id, input.reportId))
+          .limit(1);
+
+        if (!report || !canDeleteAttendanceReport(report, ctx.user.id)) {
+          throw new Error(buildAttendanceReportDeleteError());
+        }
+
+        await db.delete(attendanceReports)
+          .where(and(eq(attendanceReports.id, report.id), eq(attendanceReports.userId, ctx.user.id)));
+
+        return buildAttendanceReportDeleteSuccess(report.id);
+      }),
 
     getUploadedFiles: publicProcedure.query(async ({ ctx }) => {
       const db = await getDb();

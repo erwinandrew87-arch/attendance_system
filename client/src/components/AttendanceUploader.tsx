@@ -11,6 +11,7 @@ import {
   History,
   LogIn,
   RefreshCw,
+  Trash2,
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -94,6 +95,29 @@ export default function AttendanceUploader() {
       toast.error(`Gagal memproses ulang: ${error.message}`);
     },
   });
+
+  const deleteReport = trpc.attendance.deleteReport.useMutation({
+    onSuccess: () => {
+      refreshStoredData();
+      toast.success("Riwayat laporan berhasil dihapus.");
+    },
+    onError: (error) => {
+      toast.error(`Gagal menghapus riwayat: ${error.message}`);
+    },
+  });
+
+  const handleDeleteReport = async (report: { id: number; filename: string }) => {
+    const confirmed = window.confirm(
+      `Hapus riwayat laporan "${report.filename}"? File CSV sumber dan dataset tersimpan tetap aman.`,
+    );
+    if (!confirmed) return;
+
+    try {
+      await deleteReport.mutateAsync({ reportId: report.id });
+    } catch {
+      // Error sudah ditampilkan oleh onError mutation.
+    }
+  };
 
   const selectedPeriod = useMemo(
     () => ({
@@ -382,16 +406,32 @@ export default function AttendanceUploader() {
                           {report.startDate} – {report.endDate} · {report.employeeCount} karyawan
                         </p>
                       </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleDownload(report.downloadUrl, report.filename)}
-                        className="flex-shrink-0 border-amber-200 text-amber-800 hover:bg-amber-50"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span className="sr-only">Unduh {report.filename}</span>
-                      </Button>
+                      <div className="flex flex-shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDownload(report.downloadUrl, report.filename)}
+                          className="border-amber-200 text-amber-800 hover:bg-amber-50"
+                          title={`Unduh ${report.filename}`}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span className="sr-only">Unduh {report.filename}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleDeleteReport(report)}
+                          disabled={deleteReport.isPending}
+                          className="border-red-200 text-red-700 hover:bg-red-50"
+                          title={`Hapus riwayat ${report.filename}`}
+                          aria-label={`Hapus riwayat ${report.filename}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span className="sr-only">Hapus riwayat {report.filename}</span>
+                        </Button>
+                      </div>
                     </div>
                     <p className="mt-2 text-xs text-slate-400">
                       Dibuat {new Date(report.createdAt).toLocaleString("id-ID")}
