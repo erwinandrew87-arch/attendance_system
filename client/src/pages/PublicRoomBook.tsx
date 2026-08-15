@@ -43,8 +43,8 @@ export default function PublicRoomBook() {
     onError: (err) => {
       const msg = err.message || "";
       if (msg.includes("sudah dibooking/pending") || msg.includes("bentrok")) {
-        setConflictNotice(msg);
-        toast.error("Jadwal bentrok dengan pemesanan lain.");
+        setConflictNotice("Maaf, Anda tidak dapat melakukan pengajuan penggunaan ruangan dikarenakan ruangan tidak tersedia.");
+        toast.error("Maaf, Anda tidak dapat melakukan pengajuan penggunaan ruangan dikarenakan ruangan tidak tersedia.");
       } else {
         toast.error("Gagal mengajukan pemesanan: " + msg);
       }

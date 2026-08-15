@@ -3094,7 +3094,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan pengujian Vitest dan build produksi.
 
 ### Room Booking Conflict Clarity and Error Handling
-- [ ] Perbaiki logika pengecekan bentrok waktu di `server/routers.ts` (prosedur `createBooking`) agar memeriksa irisan waktu dengan benar (`start1 < end2 && start2 < end1`).
-- [ ] Perjelas pesan error konflik di backend agar menampilkan nama ruangan yang bentrok dengan lebih spesifik.
-- [ ] Perbaiki penanganan error di frontend `PublicRoomBook.tsx` agar membedakan error bentrok jadwal dengan error sistem secara elegan.
+- [x] Perbaiki logika pengecekan bentrok waktu di `server/routers.ts` (prosedur `createBooking`) agar memeriksa irisan waktu dengan benar (`start1 < end2 && start2 < end1`).
+- [x] Perjelas pesan error konflik di backend agar menampilkan nama ruangan yang bentrok dengan lebih spesifik.
+- [x] Perbaiki penanganan error di frontend `PublicRoomBook.tsx` agar membedakan error bentrok jadwal dengan error sistem secara elegan.
+- [x] Jalankan unit test Vitest, type-check, dan build produksi.
+
+### Update Room Conflict Alert Text
+- [ ] Ubah teks pesan error bentrok di `PublicRoomBook.tsx` menjadi: "Maaf, Anda tidak dapat melakukan pengajuan penggunaan ruangan dikarenakan ruangan tidak tersedia."
 - [ ] Jalankan unit test Vitest, type-check, dan build produksi.
