@@ -3078,6 +3078,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan type-check dan build produksi.
 
 ### Ultimate Fix React #185 in PublicRoomBook.tsx
-- [ ] Audit event handler checkbox dan onClick card di `PublicRoomBook.tsx` yang dapat memicu re-render tak terbatas.
-- [ ] Ganti implementasi card `onClick` dan `Checkbox` agar tidak terjadi event bubbling atau infinite state dispatch.
+- [x] Audit event handler checkbox dan onClick card di `PublicRoomBook.tsx` yang dapat memicu re-render tak terbatas.
+- [x] Ganti implementasi card `onClick` dan `Checkbox` agar tidak terjadi event bubbling atau infinite state dispatch.
+- [x] Jalankan type-check dan build produksi.
+
+### Fix 'Booking tidak ditemukan' API Error on Home/Check
+- [ ] Periksa penggunaan `useQuery` untuk cek status booking di `PublicRoomCheck.tsx` atau komponen terkait agar menggunakan `enabled: !!bookingCode` atau penanganan error yang benar.
+- [ ] Pastikan halaman utama tidak otomatis memicu query booking kosong.
 - [ ] Jalankan type-check dan build produksi.

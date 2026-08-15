@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -102,60 +102,46 @@ export default function PublicRoomCheck() {
                       )}
                       {booking.status === "Pending" && (
                         <Badge className="bg-amber-500 text-white gap-1">
-                          <AlertCircle className="h-3.5 w-3.5" /> Menunggu Review Admin
+                          <AlertCircle className="h-3.5 w-3.5" /> Menunggu Persetujuan Admin
                         </Badge>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="grid gap-6 sm:grid-cols-2 text-sm">
-                  <div className="space-y-3">
-                    <h3 className="font-bold text-slate-900 border-b pb-1">Detail Kegiatan</h3>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Calendar className="h-4 w-4 text-amber-600" />
-                      <span>Tanggal: <strong>{booking.eventDate}</strong></span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Clock className="h-4 w-4 text-amber-600" />
-                      <span>Waktu: <strong>{booking.startTime} - {booking.endTime}</strong></span>
-                    </div>
-                    <div className="text-slate-700">
-                      <span className="font-medium">Keperluan:</span> {booking.eventPurpose}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-slate-200 p-4">
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Informasi Pemohon</span>
+                    <div className="mt-2 space-y-2 text-sm text-slate-700">
+                      <div className="flex items-center gap-2">
+                        <User className="h-4 w-4 text-amber-600" />
+                        <span className="font-medium text-slate-900">{booking.applicantName}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 text-amber-600" />
+                        <span>{booking.applicantPhone}</span>
+                      </div>
+                      {booking.organization && (
+                        <div className="text-xs text-slate-500">Organisasi: {booking.organization}</div>
+                      )}
                     </div>
                   </div>
 
-                  <div className="space-y-3">
-                    <h3 className="font-bold text-slate-900 border-b pb-1">Data Pemohon</h3>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <User className="h-4 w-4 text-amber-600" />
-                      <span>{booking.applicantName} ({booking.organization || "Pribadi"})</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Phone className="h-4 w-4 text-amber-600" />
-                      <span>{booking.applicantPhone}</span>
+                  <div className="rounded-xl border border-slate-200 p-4">
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Jadwal & Keperluan</span>
+                    <div className="mt-2 space-y-2 text-sm text-slate-700">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-amber-600" />
+                        <span>{booking.eventDate}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-amber-600" />
+                        <span>{booking.startTime} - {booking.endTime}</span>
+                      </div>
+                      <div className="text-xs text-slate-500">Keperluan: {booking.eventPurpose}</div>
                     </div>
                   </div>
                 </div>
-
-                <div className="space-y-3 border-t border-slate-100 pt-4">
-                  <h3 className="font-bold text-slate-900">Ruangan yang Dipinjam</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {booking.rooms?.map((r: any) => (
-                      <Badge key={r.id} variant="outline" className="border-amber-300 bg-white px-3 py-1.5 text-slate-800">
-                        <Building2 className="h-3.5 w-3.5 text-amber-600 mr-1.5 inline" />
-                        {r.roomName} ({r.branch})
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                {booking.adminNotes && (
-                  <div className="rounded-xl bg-slate-50 p-4 border border-slate-200 text-sm">
-                    <span className="font-semibold text-slate-900 block mb-1">Catatan dari Admin:</span>
-                    <p className="text-slate-600">{booking.adminNotes}</p>
-                  </div>
-                )}
               </div>
             )}
           </CardContent>

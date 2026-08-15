@@ -25,6 +25,10 @@ queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
     const error = event.query.state.error;
     redirectToLoginIfUnauthorized(error);
+    if (error instanceof Error && error.message.includes("Booking tidak ditemukan")) {
+      // Ignored expected search miss
+      return;
+    }
     console.error("[API Query Error]", error);
   }
 });
