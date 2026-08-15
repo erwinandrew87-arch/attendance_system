@@ -1,0 +1,1 @@
+ALTER TABLE `room_bookings` MODIFY COLUMN `status` enum('Pending','Disetujui','Ditolak','Batal') NOT NULL DEFAULT 'Pending';

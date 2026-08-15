@@ -226,7 +226,7 @@ export const roomBookings = mysqlTable("room_bookings", {
   eventDate: varchar("eventDate", { length: 64 }).notNull(),
   startTime: varchar("startTime", { length: 32 }).notNull(),
   endTime: varchar("endTime", { length: 32 }).notNull(),
-  status: mysqlEnum("status", ["Pending", "Disetujui", "Ditolak"]).default("Pending").notNull(),
+  status: mysqlEnum("status", ["Pending", "Disetujui", "Ditolak", "Batal"]).default("Pending").notNull(),
   adminNotes: text("adminNotes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

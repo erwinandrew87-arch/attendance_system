@@ -18,6 +18,40 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+function hasTimeOverlap(startTime: string, endTime: string, otherStartTime: string, otherEndTime: string) {
+  return startTime < otherEndTime && otherStartTime < endTime;
+}
+
+async function assertRoomBookingAvailability(
+  database: any,
+  input: { bookingId?: number; eventDate: string; startTime: string; endTime: string; roomIds: number[] },
+) {
+  if (input.startTime >= input.endTime) {
+    throw new Error("Jam mulai harus lebih awal daripada jam selesai.");
+  }
+
+  const existingBookings = await database.select().from(roomBookings).where(
+    and(
+      eq(roomBookings.eventDate, input.eventDate),
+      or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui")),
+    ),
+  );
+
+  for (const booking of existingBookings) {
+    if (input.bookingId !== undefined && booking.id === input.bookingId) continue;
+    if (!hasTimeOverlap(input.startTime, input.endTime, booking.startTime, booking.endTime)) continue;
+
+    const assignedRooms = await database.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+    const conflictNames = assignedRooms
+      .filter((room: any) => input.roomIds.includes(room.roomId))
+      .map((room: any) => room.roomName);
+
+    if (conflictNames.length > 0) {
+      throw new Error(`Ruangan (${conflictNames.join(", ")}) tidak tersedia pada ${input.eventDate} pukul ${booking.startTime}-${booking.endTime}. Silakan pilih ruangan atau jam lain.`);
+    }
+  }
+}
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -1292,29 +1326,7 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        // Cek bentrok waktu untuk ruangan yang sama pada tanggal yang sama
-        // 2 interval waktu (start1, end1) dan (start2, end2) bentrok jika start1 < end2 DAN start2 < end1
-        const existingBookings = await db.select().from(roomBookings).where(
-          and(
-            eq(roomBookings.eventDate, input.eventDate),
-            or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui"))
-          )
-        );
-
-        for (const booking of existingBookings) {
-          // Cek apakah ada ruangan yang sama di booking ini
-          const assignedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
-          const assignedRoomIds = assignedRooms.map(r => r.roomId);
-          
-          const hasSharedRoom = input.roomIds.some(id => assignedRoomIds.includes(id));
-          if (hasSharedRoom) {
-            // Periksa overlap jam: input.startTime < booking.endTime && booking.startTime < input.endTime
-            if (input.startTime < booking.endTime && booking.startTime < input.endTime) {
-              const conflictedRoomNames = assignedRooms.filter(r => input.roomIds.includes(r.roomId)).map(r => r.roomName).join(", ");
-              throw new Error(`Ruangan (${conflictedRoomNames}) sudah dibooking/pending pada tanggal ${input.eventDate} pukul ${booking.startTime}-${booking.endTime}. Silakan pilih jam atau ruangan lain.`);
-            }
-          }
-        }
+        await assertRoomBookingAvailability(db, input);
 
         const randCode = Math.random().toString(36).substring(2, 8).toUpperCase();
         const bookingCode = `ROOM-${new Date().getFullYear()}-${randCode}`;
@@ -1389,10 +1401,87 @@ export const appRouter = router({
       return result;
     }),
 
+    updateBookingSchedule: protectedProcedure
+      .input(z.object({
+        bookingId: z.number().int().positive(),
+        roomIds: z.array(z.number().int().positive()).min(1),
+        eventDate: z.string().min(5),
+        startTime: z.string().min(3),
+        endTime: z.string().min(3),
+        adminNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const roomIds = Array.from(new Set(input.roomIds));
+        const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
+        if (!targetBooking) throw new Error("Booking tidak ditemukan");
+
+        await assertRoomBookingAvailability(db, {
+          bookingId: targetBooking.id,
+          eventDate: input.eventDate,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          roomIds,
+        });
+
+        const selectedRooms: Array<typeof roomCatalogs.$inferSelect> = [];
+        for (const roomId of roomIds) {
+          const [room] = await db.select().from(roomCatalogs).where(eq(roomCatalogs.id, roomId));
+          if (!room) throw new Error("Salah satu ruangan yang dipilih tidak ditemukan atau sudah dihapus dari katalog.");
+          selectedRooms.push(room);
+        }
+
+        await db.transaction(async (tx) => {
+          await tx.update(roomBookings)
+            .set({
+              eventDate: input.eventDate,
+              startTime: input.startTime,
+              endTime: input.endTime,
+              adminNotes: input.adminNotes?.trim() || targetBooking.adminNotes || "",
+            })
+            .where(eq(roomBookings.id, targetBooking.id));
+
+          await tx.delete(bookingRooms).where(eq(bookingRooms.bookingId, targetBooking.id));
+          for (const room of selectedRooms) {
+            await tx.insert(bookingRooms).values({
+              bookingId: targetBooking.id,
+              roomId: room.id,
+              roomName: room.roomName,
+              branch: room.branch,
+            });
+          }
+        });
+
+        const [updatedBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, targetBooking.id));
+        if (updatedBooking?.telegramId?.trim()) {
+          const roomNames = selectedRooms.map((room) => `${room.roomName} (${room.branch})`).join(", ");
+          const message = [
+            "Pemberitahuan perubahan pemesanan ruangan",
+            "",
+            `Kode Booking: ${updatedBooking.bookingCode}`,
+            `Status: ${updatedBooking.status}`,
+            `Ruangan: ${roomNames}`,
+            `Tanggal: ${updatedBooking.eventDate}`,
+            `Pukul: ${updatedBooking.startTime} - ${updatedBooking.endTime}`,
+            updatedBooking.adminNotes ? `Catatan Admin: ${updatedBooking.adminNotes}` : "",
+            "",
+            "Silakan cek kembali detail booking Anda melalui halaman status.",
+          ].filter(Boolean).join("\n");
+          sendTelegramNotification(updatedBooking.telegramId, message).catch((error) => {
+            console.error("[Telegram] Error sending booking change notification:", error);
+          });
+        }
+
+        return { success: true };
+      }),
+
     updateBookingStatus: protectedProcedure
       .input(z.object({
         bookingId: z.number(),
-        status: z.enum(["Disetujui", "Ditolak"]),
+        status: z.enum(["Disetujui", "Ditolak", "Batal"]),
         adminNotes: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -1400,29 +1489,18 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        if (input.status === "Disetujui") {
-          const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
-          if (!targetBooking) throw new Error("Booking tidak ditemukan");
-          const targetRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, targetBooking.id));
-          const targetRoomIds = targetRooms.map((room) => room.roomId);
-          const approvedBookings = await db.select().from(roomBookings).where(
-            and(
-              eq(roomBookings.eventDate, targetBooking.eventDate),
-              eq(roomBookings.status, "Disetujui")
-            )
-          );
+        const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
+        if (!targetBooking) throw new Error("Booking tidak ditemukan");
 
-          for (const existing of approvedBookings) {
-            if (existing.id === targetBooking.id) continue;
-            if (!(targetBooking.startTime < existing.endTime && existing.startTime < targetBooking.endTime)) continue;
-            const existingRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, existing.id));
-            const conflictNames = existingRooms
-              .filter((room) => targetRoomIds.includes(room.roomId))
-              .map((room) => room.roomName);
-            if (conflictNames.length > 0) {
-              throw new Error(`Tidak dapat menyetujui booking karena ${conflictNames.join(", ")} sudah disetujui pada jam ${existing.startTime}-${existing.endTime}.`);
-            }
-          }
+        if (input.status === "Disetujui") {
+          const targetRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, targetBooking.id));
+          await assertRoomBookingAvailability(db, {
+            bookingId: targetBooking.id,
+            eventDate: targetBooking.eventDate,
+            startTime: targetBooking.startTime,
+            endTime: targetBooking.endTime,
+            roomIds: targetRooms.map((room) => room.roomId),
+          });
         }
 
         await db.update(roomBookings)
@@ -1437,16 +1515,20 @@ export const appRouter = router({
         if (updatedBooking && updatedBooking.telegramId && updatedBooking.telegramId.trim() !== "") {
           const bookedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, updatedBooking.id));
           const roomNamesStr = bookedRooms.map((r) => r.roomName).join(", ");
-          const statusText = input.status === "Disetujui" ? "DISETUJUI ✅" : "DITOLAK ❌";
-          const msg = `📢 *Pemberitahuan Status Peminjaman Ruangan*\n\n` +
-            `Kode Booking: \`${updatedBooking.bookingCode}\`\n` +
-            `Status: *${statusText}*\n` +
-            `Pemohon: ${updatedBooking.applicantName}\n` +
-            `Ruangan: ${roomNamesStr}\n` +
-            `Tanggal: ${updatedBooking.eventDate}\n` +
-            `Pukul: ${updatedBooking.startTime} - ${updatedBooking.endTime}\n` +
-            (input.adminNotes ? `Catatan Admin: ${input.adminNotes}\n\n` : `\n`) +
-            `Terima kasih telah menggunakan sistem Puri Intergen Church.`;
+          const statusText = input.status === "Disetujui" ? "DISETUJUI" : input.status === "Batal" ? "BATAL" : "DITOLAK";
+          const msg = [
+            "Pemberitahuan status peminjaman ruangan",
+            "",
+            `Kode Booking: ${updatedBooking.bookingCode}`,
+            `Status: ${statusText}`,
+            `Pemohon: ${updatedBooking.applicantName}`,
+            `Ruangan: ${roomNamesStr}`,
+            `Tanggal: ${updatedBooking.eventDate}`,
+            `Pukul: ${updatedBooking.startTime} - ${updatedBooking.endTime}`,
+            input.adminNotes ? `Catatan Admin: ${input.adminNotes}` : "",
+            "",
+            "Terima kasih telah menggunakan sistem Puri Intergen Church.",
+          ].filter(Boolean).join("\n");
 
           sendTelegramNotification(updatedBooking.telegramId, msg).catch((err) => {
             console.error("[Telegram] Error triggering notification:", err);

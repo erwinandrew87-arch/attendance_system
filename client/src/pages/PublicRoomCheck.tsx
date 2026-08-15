@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Search, ArrowLeft, Calendar, Clock, Building2, User, Phone, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { Search, ArrowLeft, Calendar, Clock, Building2, User, Phone, CheckCircle2, XCircle, AlertCircle, Ban } from "lucide-react";
 
 export default function PublicRoomCheck() {
   const [inputCode, setInputCode] = useState("");
@@ -105,6 +105,11 @@ export default function PublicRoomCheck() {
                           <AlertCircle className="h-3.5 w-3.5" /> Menunggu Persetujuan Admin
                         </Badge>
                       )}
+                      {booking.status === "Batal" && (
+                        <Badge className="bg-slate-700 text-white gap-1">
+                          <Ban className="h-3.5 w-3.5" /> Dibatalkan Admin
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -129,17 +134,22 @@ export default function PublicRoomCheck() {
 
                   <div className="rounded-xl border border-slate-200 p-4">
                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Jadwal & Keperluan</span>
-                    <div className="mt-2 space-y-2 text-sm text-slate-700">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-amber-600" />
-                        <span>{booking.eventDate}</span>
+                      <div className="mt-2 space-y-2 text-sm text-slate-700">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-amber-600" />
+                          <span>{booking.eventDate}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-amber-600" />
+                          <span>{booking.startTime} - {booking.endTime}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                          <span>{booking.rooms?.map((room: any) => `${room.roomName} (${room.branch})`).join(", ") || "Ruangan belum tercatat"}</span>
+                        </div>
+                        <div className="text-xs text-slate-500">Keperluan: {booking.eventPurpose}</div>
+                        {booking.adminNotes && <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Catatan Admin: {booking.adminNotes}</div>}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-amber-600" />
-                        <span>{booking.startTime} - {booking.endTime}</span>
-                      </div>
-                      <div className="text-xs text-slate-500">Keperluan: {booking.eventPurpose}</div>
-                    </div>
                   </div>
                 </div>
               </div>

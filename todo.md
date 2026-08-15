@@ -3185,3 +3185,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan logging aman untuk hasil sendMessage Telegram tanpa mencatat token atau isi sensitif.
 - [x] Uji /start, verifikasi kode akses, dan langkah awal wizard melalui webhook tanpa membuat booking uji palsu.
 - [x] Jalankan test, type-check, build, dan checkpoint setelah perbaikan Telegram selesai.
+
+## Room Booking Admin Change Management — 2026-08-15
+- [x] Tambahkan admin action untuk mengedit ruangan, tanggal, dan jam booking yang sudah masuk.
+- [x] Dukung pengalihan satu atau beberapa ruangan ke ruangan alternatif dengan validasi ketersediaan.
+- [x] Tolak perubahan yang menimbulkan konflik dengan booking lain, kecuali booking terkait sedang berstatus Batal.
+- [x] Tambahkan status Batal beserta catatan pembatalan dan tampilkan status tersebut pada admin, publik, dan Telegram.
+- [x] Kirim notifikasi Telegram ketika booking diubah atau dibatalkan, jika chat Telegram tersedia.
+- [x] Tambahkan test Vitest, type-check, build, verifikasi UI, dan checkpoint publikasi untuk fitur ini.

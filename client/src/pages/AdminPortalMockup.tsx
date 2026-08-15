@@ -190,6 +190,8 @@ export default function AdminPortalMockup() {
   const [roomFormOpen, setRoomFormOpen] = useState(false);
   const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [editingBooking, setEditingBooking] = useState<any>(null);
+  const [bookingEditForm, setBookingEditForm] = useState({ roomIds: [] as number[], eventDate: "", startTime: "", endTime: "", adminNotes: "" });
   const [demoRoomCatalog, setDemoRoomCatalog] = useState<any[]>([]);
   const [roomForm, setRoomForm] = useState<{ roomName: string; branch: "Puri" | "HOB" | "LOT"; capacity: string; description: string }>({ roomName: "", branch: "Puri", capacity: "", description: "" });
   const resetRoomForm = () => {
@@ -241,6 +243,18 @@ export default function AdminPortalMockup() {
     onError: (err) => {
       setToastMsg("Gagal memperbarui status: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+  const updateBookingScheduleMutation = trpc.roomBooking.updateBookingSchedule.useMutation({
+    onSuccess: async () => {
+      await utils.roomBooking.listBookings.invalidate();
+      setEditingBooking(null);
+      setToastMsg("Ruangan dan jadwal booking berhasil diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3500);
+    },
+    onError: (err) => {
+      setToastMsg("Gagal mengubah booking: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 5000);
     },
   });
 
@@ -1064,12 +1078,13 @@ export default function AdminPortalMockup() {
                           </td>
                           <td className="px-5 py-4 text-xs text-slate-600 max-w-xs">{b.eventPurpose}</td>
                           <td className="px-5 py-4">
-                            <Badge className={b.status === "Disetujui" ? "bg-emerald-600 text-white" : b.status === "Ditolak" ? "bg-red-600 text-white" : "bg-amber-500 text-white"}>
-                              {b.status}
+                            <Badge className={b.status === "Disetujui" ? "bg-emerald-600 text-white" : b.status === "Ditolak" ? "bg-red-600 text-white" : b.status === "Batal" ? "bg-slate-700 text-white" : "bg-amber-500 text-white"}>
+                              {b.status === "Batal" ? "Batal" : b.status}
                             </Badge>
+                            {b.adminNotes && <p className="mt-2 max-w-[220px] text-xs text-slate-500">Catatan: {b.adminNotes}</p>}
                           </td>
                           <td className="px-5 py-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex flex-wrap items-center justify-end gap-2">
                               {b.status === "Pending" ? (
                                 <>
                                   <Button
@@ -1102,8 +1117,44 @@ export default function AdminPortalMockup() {
                                     Tolak
                                   </Button>
                                 </>
-                              ) : (
-                                <span className="text-xs text-slate-400 font-medium">Selesai Direview</span>
+                              ) : null}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setEditingBooking(b);
+                                  setBookingEditForm({
+                                    roomIds: (b.rooms ?? []).map((room: any) => Number(room.roomId)),
+                                    eventDate: b.eventDate,
+                                    startTime: b.startTime,
+                                    endTime: b.endTime,
+                                    adminNotes: b.adminNotes || "",
+                                  });
+                                }}
+                                className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50"
+                              >
+                                Edit Jadwal
+                              </Button>
+                              {b.status !== "Batal" && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    const reason = window.prompt("Catatan pembatalan booking:", "Dibatalkan oleh Admin.");
+                                    if (reason === null) return;
+                                    if (isLiveAdmin) {
+                                      updateRoomBookingMutation.mutate({ bookingId: b.id, status: "Batal", adminNotes: reason.trim() || "Dibatalkan oleh Admin." });
+                                    } else {
+                                      setToastMsg("Pemesanan dibatalkan (demo).");
+                                      window.setTimeout(() => setToastMsg(""), 3000);
+                                    }
+                                  }}
+                                  className="border-slate-300 text-xs text-slate-700 hover:bg-slate-100"
+                                >
+                                  Batal
+                                </Button>
                               )}
                             </div>
                           </td>
@@ -1670,6 +1721,72 @@ export default function AdminPortalMockup() {
               <div className="flex justify-end gap-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => { setShowEditModal(false); setEditingStaff(null); }}>Batal</Button>
                 <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Perubahan</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editingBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm">
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-amber-100 pb-4">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Edit Booking Ruangan</h2>
+                <p className="mt-1 text-xs text-slate-500">{editingBooking.bookingCode} · {editingBooking.applicantName}</p>
+              </div>
+              <button type="button" onClick={() => setEditingBooking(null)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100" aria-label="Tutup edit booking"><X className="h-5 w-5" /></button>
+            </div>
+            <form
+              className="mt-5 space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (bookingEditForm.roomIds.length === 0) {
+                  setToastMsg("Pilih minimal satu ruangan.");
+                  window.setTimeout(() => setToastMsg(""), 3500);
+                  return;
+                }
+                if (!bookingEditForm.eventDate || !bookingEditForm.startTime || !bookingEditForm.endTime) {
+                  setToastMsg("Tanggal, jam mulai, dan jam selesai wajib diisi.");
+                  window.setTimeout(() => setToastMsg(""), 3500);
+                  return;
+                }
+                if (isLiveAdmin) {
+                  updateBookingScheduleMutation.mutate({ bookingId: editingBooking.id, ...bookingEditForm });
+                } else {
+                  setEditingBooking(null);
+                  setToastMsg("Perubahan booking disimpan (demo).");
+                  window.setTimeout(() => setToastMsg(""), 3000);
+                }
+              }}
+            >
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+                Status saat ini: <strong>{editingBooking.status}</strong>. Mengubah ruangan atau jadwal tidak otomatis mengubah status persetujuan. Sistem akan menolak simpan jika terjadi bentrok dengan booking Pending atau Disetujui lainnya.
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="booking-edit-rooms">Ruangan yang digunakan</Label>
+                <select
+                  id="booking-edit-rooms"
+                  multiple
+                  value={bookingEditForm.roomIds.map(String)}
+                  onChange={(event) => setBookingEditForm((current) => ({ ...current, roomIds: Array.from(event.target.selectedOptions, (option) => Number(option.value)) }))}
+                  className="min-h-36 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-amber-400"
+                >
+                  {(isLiveAdmin ? (roomCatalogsQuery.data ?? []) : demoRoomCatalog).map((room: any) => (
+                    <option key={room.id} value={room.id}>{room.roomName} · {room.branch} · kapasitas {room.capacity}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500">Gunakan Ctrl/Cmd + klik untuk memilih lebih dari satu ruangan.</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2"><Label htmlFor="booking-edit-date">Tanggal kegiatan</Label><Input id="booking-edit-date" type="date" value={bookingEditForm.eventDate} onChange={(event) => setBookingEditForm((current) => ({ ...current, eventDate: event.target.value }))} required /></div>
+                <div className="space-y-2"><Label htmlFor="booking-edit-start">Jam mulai</Label><Input id="booking-edit-start" type="time" value={bookingEditForm.startTime} onChange={(event) => setBookingEditForm((current) => ({ ...current, startTime: event.target.value }))} required /></div>
+                <div className="space-y-2"><Label htmlFor="booking-edit-end">Jam selesai</Label><Input id="booking-edit-end" type="time" value={bookingEditForm.endTime} onChange={(event) => setBookingEditForm((current) => ({ ...current, endTime: event.target.value }))} required /></div>
+              </div>
+              <div className="space-y-2"><Label htmlFor="booking-edit-notes">Catatan perubahan untuk pemesan</Label><Textarea id="booking-edit-notes" value={bookingEditForm.adminNotes} onChange={(event) => setBookingEditForm((current) => ({ ...current, adminNotes: event.target.value }))} placeholder="Contoh: Ruangan dialihkan karena ruang sebelumnya digunakan untuk kegiatan gereja." rows={4} /></div>
+              <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
+                <Button type="button" variant="outline" onClick={() => setEditingBooking(null)}>Tutup</Button>
+                <Button type="submit" disabled={updateBookingScheduleMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{updateBookingScheduleMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</Button>
               </div>
             </form>
           </div>

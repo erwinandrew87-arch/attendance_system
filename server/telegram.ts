@@ -14,13 +14,12 @@ export async function sendTelegramNotification(chatId: string, message: string):
       body: JSON.stringify({
         chat_id: cleanedChatId,
         text: message,
-        parse_mode: "Markdown",
       }),
     });
 
     const data = (await response.json()) as { ok: boolean; description?: string };
     if (!data.ok) {
-      console.error(`[Telegram] Failed to send message to ${cleanedChatId}:`, data.description);
+      console.error(`[Telegram] Failed to send notification to chat ID ${cleanedChatId}:`, data.description);
       return false;
     }
 
