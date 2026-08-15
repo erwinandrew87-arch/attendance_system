@@ -3235,3 +3235,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Sertakan nilai `canManageRoomBooking` pada respons prosedur tRPC `getMyAttendance` di backend.
 - [x] Tambahkan menu `Pemesanan Ruangan` ke sidebar Portal Staff secara kondisional hanya jika `canManageRoomBooking` bernilai true.
 - [x] Jalankan test Vitest, type-check, build, dan simpan checkpoint baru.
+
+## Attendance Report Status Aggregation — 2026-08-15
+- [x] Audit parser CSV agar status `Check-in` dan `Check-out` dibaca tanpa tertukar.
+- [x] Kelompokkan data berdasarkan nama karyawan dan tanggal, lalu ambil Check-in paling awal serta Check-out paling akhir.
+- [x] Tambahkan regresi test dengan beberapa baris Check-in/Check-out pada tanggal yang sama.
+- [x] Verifikasi hasil Excel sesuai contoh dan jalankan type-check, build, serta checkpoint publikasi.

@@ -61,11 +61,15 @@ export class AttendanceProcessor {
     const keys = Object.keys(sample);
     const nameKey = keys.find((key) => /name|nama/i.test(key));
     const personIdKey = keys.find((key) => /person\s*id|employee\s*id/i.test(key));
-    const timeKey = keys.find((key) => /time|waktu|tanggal/i.test(key));
+    const dateKey = keys.find((key) => /date|tanggal/i.test(key) && !/datetime|timestamp/i.test(key));
+    const clockKey = keys.find((key) => /jam|clock/i.test(key)) ?? (dateKey ? keys.find((key) => /time|waktu/i.test(key)) : undefined);
+    const combinedTimeKey = dateKey && clockKey
+      ? undefined
+      : keys.find((key) => /^(time|waktu|timestamp|datetime)$/i.test(key.replace(/[-_ ]+/g, ""))) ?? keys.find((key) => /time|waktu/i.test(key));
     const statusKey = keys.find((key) => /status/i.test(key));
 
-    if (!nameKey || !timeKey) {
-      throw new Error(`Kolom Nama atau Waktu tidak ditemukan di CSV. Kolom tersedia: ${keys.join(", ")}`);
+    if (!nameKey || (!combinedTimeKey && (!dateKey || !clockKey))) {
+      throw new Error(`Kolom Nama serta waktu/tanggal absensi tidak ditemukan di CSV. Kolom tersedia: ${keys.join(", ")}`);
     }
 
     const parsed: AttendanceProcessor["records"] = [];
@@ -75,22 +79,18 @@ export class AttendanceProcessor {
     for (const row of cleanedRecords) {
       const name = row[nameKey]?.trim() ?? "";
       const personId = personIdKey ? (row[personIdKey]?.trim() ?? "") : "";
-      const rawTime = row[timeKey]?.trim() ?? "";
+      const rawDate = row[combinedTimeKey ?? dateKey!]?.trim() ?? "";
+      const rawClock = combinedTimeKey ? undefined : row[clockKey!]?.trim() ?? "";
       const status = statusKey ? (row[statusKey]?.trim().toLowerCase() ?? "") : "";
-      if (!name || !rawTime) continue;
+      if (!name || !rawDate) continue;
 
-      const normalizedTime = rawTime.includes("T") ? rawTime : rawTime.replace(" ", "T");
-      const dt = new Date(normalizedTime);
-      if (Number.isNaN(dt.getTime())) continue;
-
-      const dateStr = normalizedTime.slice(0, 10);
-      const timeMatch = normalizedTime.match(/T(\d{2}:\d{2})/);
-      const timeStr = timeMatch?.[1] ?? dt.toISOString().slice(11, 16);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
+      const parsedDateTime = this.parseAttendanceDateTime(rawDate, rawClock);
+      if (!parsedDateTime) continue;
+      const { dateStr, timeStr, fullTime } = parsedDateTime;
 
       if (dateStr < minD) minD = dateStr;
       if (dateStr > maxD) maxD = dateStr;
-      parsed.push({ name, personId, date: dateStr, time: timeStr, fullTime: dt, status });
+      parsed.push({ name, personId, date: dateStr, time: timeStr, fullTime, status });
     }
 
     if (!parsed.length) throw new Error("Tidak ada data absensi valid yang dapat diproses");
@@ -116,6 +116,45 @@ export class AttendanceProcessor {
     this.employees = Array.from(new Set(filtered.map((record) => record.name))).sort((a, b) => a.localeCompare(b));
   }
 
+  private parseAttendanceDateTime(rawDateValue: string, rawClockValue?: string) {
+    const source = `${rawDateValue.trim()}${rawClockValue ? ` ${rawClockValue.trim()}` : ""}`;
+    const isoDate = source.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    const dmyDate = source.match(/^(\d{1,2})[\\/. -](\d{1,2})[\\/. -](\d{4})/);
+    let year = 0;
+    let month = 0;
+    let day = 0;
+
+    if (isoDate) {
+      year = Number(isoDate[1]);
+      month = Number(isoDate[2]);
+      day = Number(isoDate[3]);
+    } else if (dmyDate) {
+      day = Number(dmyDate[1]);
+      month = Number(dmyDate[2]);
+      year = Number(dmyDate[3]);
+    } else {
+      return null;
+    }
+
+    const timeMatch = source.match(/(?:T| |^)(\d{1,2})[:.](\d{2})(?::\d{2})? *(AM|PM)?/i);
+    if (!timeMatch) return null;
+    let hours = Number(timeMatch[1]);
+    const minutes = Number(timeMatch[2]);
+    const meridiem = timeMatch[3]?.toUpperCase();
+    if (meridiem === "AM" && hours === 12) hours = 0;
+    if (meridiem === "PM" && hours < 12) hours += 12;
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59) return null;
+
+    const dateStr = `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
+    const timeStr = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+    const fullTime = new Date(`${dateStr}T${timeStr}:00`);
+    if (Number.isNaN(fullTime.getTime()) || fullTime.getFullYear() !== year || fullTime.getMonth() + 1 !== month || fullTime.getDate() !== day) {
+      return null;
+    }
+
+    return { dateStr, timeStr, fullTime };
+  }
+
   public get_summary() {
     return {
       total_employees: this.employees.length,
@@ -135,6 +174,14 @@ export class AttendanceProcessor {
     };
   }
 
+  private isCheckInStatus(status: string) {
+    return /^check[\s_-]*in$/i.test(status.trim());
+  }
+
+  private isCheckOutStatus(status: string) {
+    return /^check[\s_-]*out$/i.test(status.trim());
+  }
+
   public get_employees_map() {
     const result: Record<string, Array<{ date: string; check_in: string; check_out: string }>> = {};
     for (const employee of this.employees) {
@@ -148,10 +195,10 @@ export class AttendanceProcessor {
         let check_out = "-";
 
         if (dayRows.length) {
-          const checkinRows = dayRows.filter((row) => /check[- ]?in|\bin\b/i.test(row.status));
-          const checkoutRows = dayRows.filter((row) => /check[- ]?out|\bout\b/i.test(row.status));
-          check_in = (checkinRows[0] ?? dayRows[0]).time;
-          check_out = (checkoutRows.at(-1) ?? (dayRows.length > 1 ? dayRows.at(-1) : undefined))?.time ?? "-";
+          const checkinRows = dayRows.filter((row) => this.isCheckInStatus(row.status));
+          const checkoutRows = dayRows.filter((row) => this.isCheckOutStatus(row.status));
+          check_in = checkinRows[0]?.time ?? "-";
+          check_out = checkoutRows.at(-1)?.time ?? "-";
           if (check_in === check_out) check_out = "-";
         }
         days.push({
@@ -197,10 +244,10 @@ export class AttendanceProcessor {
         let checkOut = "";
 
         if (dayRows.length) {
-          const checkinRows = dayRows.filter((row) => /check[- ]?in|\bin\b/i.test(row.status));
-          const checkoutRows = dayRows.filter((row) => /check[- ]?out|\bout\b/i.test(row.status));
-          checkIn = (checkinRows[0] ?? dayRows[0]).time;
-          checkOut = (checkoutRows.at(-1) ?? (dayRows.length > 1 ? dayRows.at(-1) : undefined))?.time ?? "";
+          const checkinRows = dayRows.filter((row) => this.isCheckInStatus(row.status));
+          const checkoutRows = dayRows.filter((row) => this.isCheckOutStatus(row.status));
+          checkIn = checkinRows[0]?.time ?? "";
+          checkOut = checkoutRows.at(-1)?.time ?? "";
           if (checkIn === checkOut) checkOut = "";
         }
 

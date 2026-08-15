@@ -17,6 +17,22 @@ const csv = `Person ID,Name,Department,Time,Attendance Status
 2,Bob,Operations,2026-07-03 16:00:00,Check-out
 `;
 
+const statusAggregationCsv = `Person ID,Name,Department,Time,Attendance Status
+9,Rani,Finance,2026-07-15 08:30:00,Check-in
+9,Rani,Finance,2026-07-15 09:10:00,Check-in
+9,Rani,Finance,2026-07-15 12:00:00,Break-In
+9,Rani,Finance,2026-07-15 12:30:00,Break-Out
+9,Rani,Finance,2026-07-15 17:00:00,Check-out
+9,Rani,Finance,2026-07-15 18:30:00,Check-out
+`;
+
+const splitColumnsCsv = `Name,Tanggal,Jam,Attendance Status
+Erwin,15/07/2026,08.08,Check-in
+Erwin,15/07/2026,12.00,Break-In
+Erwin,15/07/2026,17.09,Check-out
+Erwin,15/07/2026,18.00,Check-out
+`;
+
 const temporaryDirectories: string[] = [];
 
 afterEach(() => {
@@ -50,6 +66,29 @@ describe("AttendanceProcessor", () => {
     expect(alice?.getCell("A2").fill).toMatchObject({ fgColor: { argb: "FFF4B6C2" } });
     expect(alice?.getCell("A3").border.top?.style).toBe("thin");
     expect(alice?.getCell("A3").border.right?.style).toBe("thin");
+  });
+
+  it("uses the earliest Check-in and latest Check-out while ignoring break statuses", async () => {
+    const processor = new AttendanceProcessor(statusAggregationCsv, "2026-07-15", "2026-07-15");
+    expect(processor.get_employees_map().Rani).toEqual([
+      { date: "15/07/2026", check_in: "08:30", check_out: "18:30" },
+    ]);
+
+    const directory = mkdtempSync(join(tmpdir(), "attendance-status-test-"));
+    temporaryDirectories.push(directory);
+    const outputPath = join(directory, "status-report.xlsx");
+    await processor.save_excel(outputPath);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(readFileSync(outputPath));
+    expect(workbook.getWorksheet("Rani")?.getRow(3).values).toEqual([, "15/07/2026", "08:30", "18:30"]);
+  });
+
+  it("supports separate Tanggal and Jam columns with dot-separated time", () => {
+    const processor = new AttendanceProcessor(splitColumnsCsv, "2026-07-15", "2026-07-15");
+    expect(processor.get_employees_map().Erwin).toEqual([
+      { date: "15/07/2026", check_in: "08:08", check_out: "18:00" },
+    ]);
   });
 
   it("rejects a date range with no matching attendance rows", () => {
