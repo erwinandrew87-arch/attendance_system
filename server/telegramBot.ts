@@ -82,8 +82,8 @@ export async function handleTelegramWebhook(update: any) {
         } else {
           session.wizardData.selectedRoomIds.push(roomId);
         }
-        // Resend room selection keyboard with updated state
-        await renderRoomSelectionKeyboard(chatId, session.wizardData.selectedRoomIds);
+        const messageId = update.callback_query?.message?.message_id;
+        await renderRoomSelectionKeyboard(chatId, session.wizardData.selectedRoomIds, messageId);
         return { ok: true };
       }
     }
@@ -266,7 +266,7 @@ async function answerCallbackQuery(callbackQueryId: string) {
   } catch (err) {}
 }
 
-async function renderRoomSelectionKeyboard(chatId: number, selectedIds: number[]) {
+async function renderRoomSelectionKeyboard(chatId: number, selectedIds: number[], messageId?: number) {
   const db = await getDb();
   if (!db) return;
   const rooms = await db.select().from(roomCatalogs);
@@ -293,11 +293,31 @@ async function renderRoomSelectionKeyboard(chatId: number, selectedIds: number[]
     },
   ]);
 
-  await sendTelegramMessage(
-    chatId,
-    "📋 Langkah 3/7 — Pilih Ruangan.\nBisa pilih lebih dari satu. Klik ruangan untuk 🟩/❌, lalu tekan ➡️ Selesai Memilih.",
-    { inline_keyboard: inlineKeyboard }
-  );
+  const text = "📋 Langkah 3/7 — Pilih Ruangan.\nBisa pilih lebih dari satu. Klik ruangan untuk centang/uncheck, lalu tekan ➡️ Selesai Memilih.";
+  const replyMarkup = { inline_keyboard: inlineKeyboard };
+
+  if (messageId) {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    if (token) {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/editMessageText`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            message_id: messageId,
+            text,
+            parse_mode: "Markdown",
+            reply_markup: replyMarkup,
+          }),
+        });
+        const data = await res.json();
+        if (data.ok) return;
+      } catch (err) {}
+    }
+  }
+
+  await sendTelegramMessage(chatId, text, replyMarkup);
 }
 
 async function sendRoomList(chatId: number) {
