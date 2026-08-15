@@ -31,6 +31,8 @@ import {
   ImageIcon,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
+  Send,
   Package,
   Menu,
   MoreHorizontal,
@@ -49,38 +51,14 @@ import {
   Cloud,
 } from "lucide-react";
 
-const attendanceTrend = [
-  { label: "Sen", value: 91, present: "27/30" },
-  { label: "Sel", value: 94, present: "28/30" },
-  { label: "Rab", value: 86, present: "26/30" },
-  { label: "Kam", value: 97, present: "29/30" },
-  { label: "Jum", value: 90, present: "27/30" },
-  { label: "Sab", value: 74, present: "14/19" },
-];
-
-const staffPerformance = [
-  { name: "Dimas Pratama", role: "Operations", initials: "DP", attendance: "96%", late: 1, incomplete: 0, trend: "up", tone: "emerald" },
-  { name: "Alya Rahmawati", role: "Marketing", initials: "AR", attendance: "92%", late: 2, incomplete: 1, trend: "up", tone: "emerald" },
-  { name: "Sinta Maharani", role: "Finance", initials: "SM", attendance: "88%", late: 4, incomplete: 2, trend: "down", tone: "amber" },
-  { name: "Rafi Nugraha", role: "Engineering", initials: "RN", attendance: "81%", late: 6, incomplete: 3, trend: "down", tone: "rose" },
-];
-
-const attendanceRows = [
-  { date: "15 Agu 2026", staff: "Alya Rahmawati", id: "STF-001", in: "08:01", out: "17:06", status: "Hadir" },
-  { date: "15 Agu 2026", staff: "Dimas Pratama", id: "STF-002", in: "07:52", out: "17:11", status: "Hadir" },
-  { date: "15 Agu 2026", staff: "Sinta Maharani", id: "STF-003", in: "08:24", out: "17:02", status: "Terlambat" },
-  { date: "15 Agu 2026", staff: "Rafi Nugraha", id: "STF-004", in: "08:10", out: "—", status: "Belum checkout" },
-  { date: "15 Agu 2026", staff: "Nadia Putri", id: "STF-005", in: "—", out: "—", status: "Tidak hadir" },
-];
-
-const leaveRequests = [
-  { id: 1, name: "Alya Rahmawati", initials: "AR", type: "Cuti keluarga", period: "18–19 Agustus 2026", days: "2 hari", submitted: "12 Agu 2026", reason: "Menghadiri acara keluarga." },
-  { id: 2, name: "Rafi Nugraha", initials: "RN", type: "Cuti tahunan", period: "25–27 Agustus 2026", days: "3 hari", submitted: "13 Agu 2026", reason: "Keperluan pribadi." },
-  { id: 3, name: "Nadia Putri", initials: "NP", type: "Cuti sakit", period: "15 Agustus 2026", days: "1 hari", submitted: "15 Agu 2026", reason: "Pemulihan kesehatan." },
-];
+const attendanceTrend: Array<{ label: string; value: number; present: string }> = [];
+const staffPerformance: any[] = [];
+const attendanceRows: any[] = [];
+const leaveRequests: any[] = [];
 
 const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
+  { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
@@ -152,20 +130,22 @@ export default function AdminPortalMockup() {
   const [leaveNoteDraft, setLeaveNoteDraft] = useState<Record<number, string>>({});
   const [itemNoteDraft, setItemNoteDraft] = useState<Record<number, string>>({});
   const [toastNotificationMsg, setToastMsg] = useState("");
+  const [adminChatTab, setAdminChatTab] = useState<"general" | "private">("general");
+  const [adminChatRecipientId, setAdminChatRecipientId] = useState("");
+  const [adminChatInput, setAdminChatInput] = useState("");
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
-  const [demoStaffList, setDemoStaffList] = useState<any[]>([
-    { id: 1, name: "Florence Mareta", divisi: "Pastoral (Kids, Diakonia & Admin), General Affair", jabatan: "Staff", accessCode: "EMP-V7B9SZ", canManageRoomBooking: true, status: "Aktif" },
-    { id: 2, name: "Michael Riady Paat", divisi: "Multimedia (Church Branding, Designer)", jabatan: "Staff", accessCode: "EMP-9YDYBV", canManageRoomBooking: false, status: "Aktif" },
-    { id: 3, name: "Zakaria Immanuel", divisi: "Community (Admin), Pastoral (Teaching)", jabatan: "Staff", accessCode: "EMP-TV02IS", canManageRoomBooking: false, status: "Aktif" },
-    { id: 4, name: "Reynhart Reflando", divisi: "Multimedia (Editor)", jabatan: "Staff", accessCode: "EMP-6E402B", canManageRoomBooking: true, status: "Aktif" },
-    { id: 5, name: "Idawanti Grace Purba", divisi: "Pastoral (Kids), Operation (Admin, Purchasing)", jabatan: "Staff", accessCode: "EMP-4N1WXT", canManageRoomBooking: true, status: "Aktif" },
-    { id: 6, name: "Liena Setyowati", divisi: "Pastoral (Admin)", jabatan: "Staff", accessCode: "EMP-7MR1MA", canManageRoomBooking: false, status: "Aktif" },
-    { id: 7, name: "Setiawan", divisi: "Operation (GA), Humas, Pastoral (Kedukaan)", jabatan: "Staff", accessCode: "EMP-SYX7AU", canManageRoomBooking: false, status: "Aktif" },
-    { id: 8, name: "Erwin", divisi: "Operation (IT, Sound, Lighting & Admin)", jabatan: "Staff", accessCode: "EMP-0SZMI5", canManageRoomBooking: true, status: "Aktif" },
-  ]);
+  const [demoStaffList, setDemoStaffList] = useState<any[]>([]);
   const utils = trpc.useUtils();
+  const handleAdminLogout = async () => {
+    try {
+      await logout();
+      window.location.replace("/");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Logout gagal. Silakan coba lagi.");
+    }
+  };
   const periodInput = useMemo(() => {
     const ranges: Record<string, { startDate: string; endDate: string }> = {
       "11–15 Agustus 2026": { startDate: "2026-08-11", endDate: "2026-08-15" },
@@ -205,18 +185,11 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 3000);
     }
   });
-  const [demoTelegramCodes, setDemoTelegramCodes] = useState<Array<{ id: number; code: string; description: string; isActive: boolean; createdAt: string }>>([
-    { id: 1, code: "RUANGIC", description: "Akses Umum Jemaat", isActive: true, createdAt: new Date().toISOString() },
-    { id: 2, code: "RUANGPIC", description: "Akses Khusus PIC / Leader", isActive: true, createdAt: new Date().toISOString() }
-  ]);
+  const [demoTelegramCodes, setDemoTelegramCodes] = useState<Array<{ id: number; code: string; description: string; isActive: boolean; createdAt: string }>>([]);
   const [roomFormOpen, setRoomFormOpen] = useState(false);
   const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
-  const [demoRoomCatalog, setDemoRoomCatalog] = useState<any[]>([
-    { id: 1, roomName: "Main Hall Puri", branch: "Puri", capacity: 500, description: "Ibadah / acara utama" },
-    { id: 2, roomName: "Main Hall HOB", branch: "HOB", capacity: 1100, description: "Ibadah / acara utama" },
-    { id: 3, roomName: "Ruang Serbaguna LOT", branch: "LOT", capacity: 80, description: "Pertemuan komunitas" },
-  ]);
+  const [demoRoomCatalog, setDemoRoomCatalog] = useState<any[]>([]);
   const [roomForm, setRoomForm] = useState<{ roomName: string; branch: "Puri" | "HOB" | "LOT"; capacity: string; description: string }>({ roomName: "", branch: "Puri", capacity: "", description: "" });
   const resetRoomForm = () => {
     setRoomForm({ roomName: "", branch: "Puri", capacity: "", description: "" });
@@ -298,6 +271,17 @@ export default function AdminPortalMockup() {
 
   const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const adminChatQuery = trpc.tasks.listChatMessages.useQuery(
+    { isGeneral: adminChatTab === "general" ? 1 : 0, receiverId: adminChatTab === "private" ? adminChatRecipientId : undefined },
+    { enabled: isLiveAdmin && (adminChatTab === "general" || Boolean(adminChatRecipientId)), refetchInterval: 3000, retry: false },
+  );
+  const adminSendChatMutation = trpc.tasks.sendChatMessage.useMutation({
+    onSuccess: async () => {
+      setAdminChatInput("");
+      await utils.tasks.listChatMessages.invalidate();
+    },
+    onError: (error) => toast.error("Pesan gagal dikirim: " + error.message),
+  });
   const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const [routineFreqType, setRoutineFreqType] = useState("Mingguan");
@@ -306,11 +290,7 @@ export default function AdminPortalMockup() {
   const [invSearchQuery, setInvSearchQuery] = useState("");
   const [showAddInvModal, setShowAddInvModal] = useState(false);
   const [editingInv, setEditingInv] = useState<any>(null);
-  const [demoInventory, setDemoInventory] = useState([
-    { id: 1, inventoryCode: "INV-PURI-2026-0001", itemName: "Projector Epson EB-X500", serialNumber: "PRJ-99821", branch: "Puri", room: "Auditorium Utama", description: "Kondisi baik, terpasang di plafon", photoUrl: "" },
-    { id: 2, inventoryCode: "INV-HOB-2026-0002", itemName: "Wireless Mic Shure BLX24R", serialNumber: "SHR-44102", branch: "HOB", room: "Studio Musik", description: "Cadangan baterai tersedia", photoUrl: "" },
-    { id: 3, inventoryCode: "INV-LOT-2026-0003", itemName: "Meja Kantor L-Shape", serialNumber: "ML-11029", branch: "LOT", room: "Ruang Pastoral", description: "Kayu jati lapis melamin", photoUrl: "" },
-  ]);
+  const [demoInventory, setDemoInventory] = useState<any[]>([]);
 
   const inventoryQuery = trpc.attendance.listInventory.useQuery({ branch: invBranchFilter, room: invRoomFilter, searchQuery: invSearchQuery }, { enabled: isLiveAdmin });
   const addInventoryMutation = trpc.attendance.addInventory.useMutation({
@@ -401,10 +381,24 @@ export default function AdminPortalMockup() {
     trend: staff.attendanceRate >= 85 ? "up" : "down",
     tone: staff.attendanceRate < 80 ? "rose" : staff.attendanceRate < 85 ? "amber" : "emerald",
   })), [analyticsQuery.data?.staffList]);
-  const activeStaff = isLiveAdmin ? liveStaff : staffPerformance;
-  const visibleStaffProfiles = useMemo(() => isLiveAdmin ? (staffProfilesQuery.data ?? []) : demoStaffList, [isLiveAdmin, staffProfilesQuery.data, demoStaffList]);
+  const activeStaff = liveStaff;
+  const visibleStaffProfiles = useMemo(() => staffProfilesQuery.data ?? [], [staffProfilesQuery.data]);
   const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
   const liveTasks = tasksQuery.data ?? [];
+  const adminChatStaff = staffProfilesQuery.data ?? [];
+  const sendAdminChatMessage = () => {
+    const message = adminChatInput.trim();
+    if (!message) return;
+    if (adminChatTab === "private" && !adminChatRecipientId) {
+      toast.error("Pilih rekan staff terlebih dahulu.");
+      return;
+    }
+    adminSendChatMutation.mutate({
+      message,
+      isGeneral: adminChatTab === "general" ? 1 : 0,
+      receiverId: adminChatTab === "private" ? adminChatRecipientId : undefined,
+    });
+  };
   const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasks.map((task) => task.staffName))), [liveTasks]);
   const filteredTasks = useMemo(() => liveTasks.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasks, taskStatusFilter, taskStaffFilter]);
   const averageKpi = useMemo(() => {
@@ -424,12 +418,9 @@ export default function AdminPortalMockup() {
     adminNote: request.adminNote,
     backendStatus: request.status,
   })), [leaveQuery.data]);
-  const activeRequests = isLiveAdmin ? liveRequests : leaveRequests;
+  const activeRequests = liveRequests;
   
-  const demoItemRequests = [
-    { id: 101, name: "Dimas Pratama", initials: "DP", itemName: "Kertas A4 80gsm (5 Rim)", branch: "Puri", room: "Ruang Admin", quantity: 5, price: "Rp 275.000", submitted: "14 Agu 2026", description: "Keperluan cetak laporan bulanan", adminNote: undefined, backendStatus: "pending" },
-    { id: 102, name: "Alya Rahmawati", initials: "AR", itemName: "Toner Printer HP LaserJet", branch: "HOB LOT", room: "Ruang Kasir", quantity: 1, price: "Rp 850.000", submitted: "13 Agu 2026", description: "Toner habis untuk cetak nota pelanggan", adminNote: undefined, backendStatus: "pending" },
-  ];
+  const demoItemRequests: any[] = [];
 
   const liveItemRequests = useMemo(() => (itemRequestsQuery.data ?? []).map((req) => ({
     id: req.id,
@@ -446,15 +437,15 @@ export default function AdminPortalMockup() {
     backendStatus: req.status,
   })), [itemRequestsQuery.data]);
 
-  const activeItemRequests = isLiveAdmin ? liveItemRequests : demoItemRequests;
-  const pendingLeaveCount = isLiveAdmin ? liveRequests.filter((request) => request.backendStatus === "pending").length : 3;
-  const pendingItemCount = isLiveAdmin ? activeItemRequests.filter((request) => request.backendStatus === "pending").length : 2;
-  const pendingReviewCount = isLiveAdmin ? liveTasks.filter((task) => task.status === "Submit Done").length : 1;
+  const activeItemRequests = liveItemRequests;
+  const pendingLeaveCount = liveRequests.filter((request) => request.backendStatus === "pending").length;
+  const pendingItemCount = activeItemRequests.filter((request) => request.backendStatus === "pending").length;
+  const pendingReviewCount = liveTasks.filter((task) => task.status === "Submit Done").length;
   const pendingCount = pendingLeaveCount;
   const filteredStaff = useMemo(() => activeStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [activeStaff, query]);
   const liveAverage = liveStaff.length ? Math.round(liveStaff.reduce((sum, staff) => sum + staff.attendanceRate, 0) / liveStaff.length) : 0;
-  const displayTrend = isLiveAdmin ? [{ label: "Periode", value: liveAverage, present: `${liveStaff.reduce((sum, staff) => sum + staff.presentDays, 0)} hari hadir` }] : attendanceTrend;
-  const attendanceRowsForView = isLiveAdmin ? liveStaff.map((staff) => ({ date: analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period, staff: staff.name, id: "Person ID terpetakan", in: `${staff.presentDays} hari hadir`, out: `${staff.presentDays + staff.incomplete} hari terukur`, status: staff.attendanceRate >= 85 ? "Hadir" : "Perlu perhatian" })) : attendanceRows;
+  const displayTrend = liveStaff.length ? [{ label: "Periode", value: liveAverage, present: `${liveStaff.reduce((sum, staff) => sum + staff.presentDays, 0)} hari hadir` }] : [];
+  const attendanceRowsForView = liveStaff.map((staff) => ({ date: analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period, staff: staff.name, id: "Person ID terpetakan", in: `${staff.presentDays} hari hadir`, out: `${staff.presentDays + staff.incomplete} hari terukur`, status: staff.attendanceRate >= 85 ? "Hadir" : "Perlu perhatian" }));
   const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
 
   const updateRequest = (id: number, status: "Disetujui" | "Ditolak", note = "") => {
@@ -463,7 +454,7 @@ export default function AdminPortalMockup() {
       return;
     }
     setRequestStates((current) => ({ ...current, [id]: status }));
-    setToastMsg(status === "Disetujui" ? "Pengajuan cuti disetujui dalam mode demo." : "Pengajuan cuti ditolak dalam mode demo.");
+    setToastMsg(status === "Disetujui" ? "Pengajuan cuti disetujui." : "Pengajuan cuti ditolak.");
     window.setTimeout(() => setToastMsg(""), 3000);
   };
 
@@ -486,26 +477,61 @@ export default function AdminPortalMockup() {
             })}
           </nav>
           <div className="mt-auto rounded-2xl border border-amber-100 bg-amber-50/60 p-4"><div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><ShieldCheck className="h-4 w-4 text-amber-700" />Data terkelola aman</div><p className="text-xs leading-5 text-slate-500">Perubahan persetujuan dan saldo cuti tercatat untuk audit HR.</p></div>
-          <button type="button" onClick={() => { void logout(); }} className="mt-5 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"><LogOut className="h-4 w-4" />Keluar dari portal</button>
+          <button type="button" onClick={() => { void handleAdminLogout(); }} disabled={authLoading} className="mt-5 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"><LogOut className="h-4 w-4" />{authLoading ? "Menyiapkan sesi..." : "Keluar dari portal"}</button>
         </aside>
         {mobileMenuOpen && <button type="button" aria-label="Tutup menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-900/20 lg:hidden" />}
 
         <main className="min-w-0 flex-1 px-4 pb-10 sm:px-8 lg:px-10">
-          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-amber-700">{displayedPeriod}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Pusat kendali kehadiran</h1></div></div><div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Data contoh untuk pratinjau"}</div><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
+          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-amber-700">{displayedPeriod}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Pusat kendali kehadiran</h1></div></div><div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Belum ada sesi Admin aktif"}</div><Button type="button" variant="outline" onClick={() => { void handleAdminLogout(); }} disabled={authLoading} className="hidden border-amber-200 bg-white/70 text-slate-700 hover:bg-amber-50 sm:inline-flex"><LogOut className="mr-2 h-4 w-4" />{authLoading ? "Keluar..." : "Keluar"}</Button><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
 
-          {(authLoading || accessDenied || (isLiveAdmin && (analyticsQuery.isError || leaveQuery.isError))) && <div className={`rounded-2xl border px-4 py-3 text-sm ${authLoading ? "border-slate-200 bg-white/80 text-slate-600" : accessDenied || analyticsQuery.isError || leaveQuery.isError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{authLoading ? "Memeriksa akses admin…" : accessDenied ? "Akun ini dapat melihat mockup, tetapi tidak memiliki akses Portal Admin produksi." : `Data admin belum dapat dimuat: ${analyticsQuery.error?.message ?? leaveQuery.error?.message ?? "periksa konfigurasi dataset terbaru."}`}</div>}
+          {(authLoading || accessDenied || (isLiveAdmin && (analyticsQuery.isError || leaveQuery.isError))) && <div className={`rounded-2xl border px-4 py-3 text-sm ${authLoading ? "border-slate-200 bg-white/80 text-slate-600" : accessDenied || analyticsQuery.isError || leaveQuery.isError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{authLoading ? "Memeriksa akses admin…" : accessDenied ? "Akun ini tidak memiliki akses ke Portal Admin. Silakan gunakan akun Admin yang terdaftar." : `Data admin belum dapat dimuat: ${analyticsQuery.error?.message ?? leaveQuery.error?.message ?? "periksa konfigurasi dataset terbaru."}`}</div>}
 
           <section className="flex flex-col gap-4 py-7 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 text-sm font-medium text-amber-700">Ringkasan operasional</p><h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat pagi, {user?.name ? user.name.split(" ")[0] : "Admin"}</h2><p className="mt-2 text-sm text-slate-500">Pantau kehadiran, cuti, dan tindak lanjut tim dalam satu layar.</p></div><div className="flex items-center gap-2"><div className="relative"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-700" /><select value={period} onChange={(event) => setPeriod(event.target.value)} className="h-10 appearance-none rounded-xl border border-amber-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-700 shadow-sm outline-none focus:border-amber-400"><option>11–15 Agustus 2026</option><option>01–15 Agustus 2026</option><option>01–31 Juli 2026</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /></div><Button type="button" className="h-10 bg-[#17233d] text-white hover:bg-[#223252]"><FileBarChart className="mr-2 h-4 w-4" />Export laporan</Button></div></section>
 
           {activeNav === "Ringkasan" && <>
             <section className="mb-5 rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-700" /><div><p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p><p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p></div></div><div className="grid gap-3 md:grid-cols-3"><button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span><FileCheck2 className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Laporan Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span><ClipboardList className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span><Package className="h-5 w-5 text-amber-700" /></button></div></section>
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "4,3/5"} detail="Prioritas evaluasi kinerja" trend={isLiveAdmin ? undefined : "+0,4 bulan ini"} tone="gold" />
-              <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "27"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "90% dari total staff"} trend={isLiveAdmin ? undefined : "+4,2% vs kemarin"} tone="green" />
-              <MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "30"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Dari 32 akun terdaftar"} trend={isLiveAdmin ? undefined : "+2 bulan ini"} tone="blue" />
-              <MetricCard icon={AlertTriangle} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "5"} detail="Kehadiran atau tugas yang perlu ditindaklanjuti" trend={isLiveAdmin ? undefined : "-2 dari kemarin"} tone="purple" />
+              <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Prioritas evaluasi kinerja" tone="gold" />
+              <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "—"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "Belum ada data"} tone="green" />
+              <MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "—"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Belum ada data"} tone="blue" />
+              <MetricCard icon={AlertTriangle} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "—"} detail="Kehadiran atau tugas yang perlu ditindaklanjuti" tone="purple" />
             </section>
           </>}
+
+          {activeNav === "Chat" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="flex items-center gap-2 text-base"><MessageSquare className="h-4 w-4 text-amber-700" />Chat Staff</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Gunakan Forum Umum untuk pengumuman bersama atau Chat Pribadi untuk berkomunikasi dengan satu staff.</p>
+                </CardHeader>
+                <CardContent className="space-y-4 p-5">
+                  <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+                    <div className="flex gap-2">
+                      <Button type="button" size="sm" variant={adminChatTab === "general" ? "default" : "outline"} onClick={() => setAdminChatTab("general")} className={adminChatTab === "general" ? "bg-[#17233d] text-white hover:bg-[#223252]" : "text-slate-700"}>Forum Umum</Button>
+                      <Button type="button" size="sm" variant={adminChatTab === "private" ? "default" : "outline"} onClick={() => setAdminChatTab("private")} className={adminChatTab === "private" ? "bg-[#17233d] text-white hover:bg-[#223252]" : "text-slate-700"}>Chat Pribadi</Button>
+                    </div>
+                    {adminChatTab === "private" && (
+                      <select value={adminChatRecipientId} onChange={(event) => setAdminChatRecipientId(event.target.value)} className="h-9 min-w-56 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400">
+                        <option value="">Pilih staff</option>
+                        {adminChatStaff.filter((staff: any) => String(staff.userId) !== String(user?.id)).map((staff: any) => <option key={staff.id} value={String(staff.userId)}>{staff.personName} {staff.divisi ? `(${staff.divisi})` : ""}</option>)}
+                      </select>
+                    )}
+                  </div>
+                  <div className="flex h-[28rem] flex-col gap-3 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    {!isLiveAdmin ? <div className="flex h-full items-center justify-center text-center text-xs text-slate-400">Masuk sebagai Admin untuk melihat pesan.</div> : adminChatQuery.isLoading ? <div className="flex h-full items-center justify-center text-xs text-slate-400">Memuat pesan...</div> : (adminChatQuery.data ?? []).length === 0 ? <div className="flex h-full items-center justify-center text-center text-xs text-slate-400">Belum ada pesan di ruang ini.</div> : (adminChatQuery.data ?? []).map((message: any) => {
+                      const ownMessage = String(message.senderId) === String(user?.id);
+                      return <div key={message.id} className={`max-w-[85%] rounded-xl border p-3 shadow-sm ${ownMessage ? "ml-auto border-amber-200 bg-amber-50" : "border-slate-100 bg-white"}`}><div className="flex items-center justify-between gap-4"><p className="text-xs font-semibold text-amber-900">{message.senderName || "Staff"}</p><span className="text-[10px] text-slate-400">{new Date(message.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span></div><p className="mt-1 text-sm leading-6 text-slate-700">{message.message}</p></div>;
+                    })}
+                  </div>
+                  <form onSubmit={(event) => { event.preventDefault(); sendAdminChatMessage(); }} className="flex gap-2">
+                    <Input value={adminChatInput} onChange={(event) => setAdminChatInput(event.target.value)} placeholder={adminChatTab === "private" && !adminChatRecipientId ? "Pilih staff terlebih dahulu..." : "Tulis pesan..."} disabled={!isLiveAdmin || (adminChatTab === "private" && !adminChatRecipientId)} className="h-11 border-slate-200 bg-white" />
+                    <Button type="submit" disabled={!isLiveAdmin || adminSendChatMutation.isPending || (adminChatTab === "private" && !adminChatRecipientId)} className="h-11 bg-[#17233d] text-white hover:bg-[#223252]"><Send className="mr-2 h-4 w-4" />Kirim</Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
           {activeNav === "Kelola Karyawan" && (
             <section className="space-y-5">
@@ -592,7 +618,7 @@ export default function AdminPortalMockup() {
 
           {activeNav === "Persetujuan Cuti" && (
             <section className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingLeaveCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Sudah direspons" value={String(activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").length)} detail="Disetujui atau ditolak" tone="green" /><MetricCard icon={WalletCards} label="Saldo cuti tim" value={isLiveAdmin ? `${(staffProfilesQuery.data ?? []).reduce((sum, profile) => sum + Number(profile.annualLeaveBalance ?? 0), 0)} hari` : "78 hari"} detail="Dapat diubah di Kelola Karyawan" tone="gold" /></div>
+              <div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingLeaveCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Sudah direspons" value={String(activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").length)} detail="Disetujui atau ditolak" tone="green" /><MetricCard icon={WalletCards} label="Saldo cuti tim" value={isLiveAdmin ? `${(staffProfilesQuery.data ?? []).reduce((sum, profile) => sum + Number(profile.annualLeaveBalance ?? 0), 0)} hari` : "—"} detail="Dapat diubah di Kelola Karyawan" tone="gold" /></div>
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, saldo, dan berikan keterangan sebelum mengambil keputusan.</p></CardHeader><CardContent className="space-y-4 p-5">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").map((request) => { const profile = (staffProfilesQuery.data ?? []).find((item) => item.userId === (request as any).userId); return <div key={request.id} className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-4"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-900">{request.name}</p><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{request.type}</Badge></div><p className="mt-2 text-sm text-slate-600">{request.period} · {request.days}</p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p>{profile && <p className="mt-2 text-xs font-medium text-emerald-700">Saldo tersedia: {profile.annualLeaveBalance} hari</p>}</div><div className="flex min-w-[230px] flex-col gap-2"><textarea value={leaveNoteDraft[request.id] ?? ""} onChange={(event) => setLeaveNoteDraft((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib diisi saat menolak)" className="h-20 rounded-xl border border-slate-200 bg-white p-3 text-xs outline-none focus:border-amber-400" /><div className="flex justify-end gap-2"><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui", leaveNoteDraft[request.id])} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (!leaveNoteDraft[request.id]?.trim()) { setToastMsg("Keterangan wajib diisi untuk penolakan cuti."); window.setTimeout(() => setToastMsg(""), 3000); return; } updateRequest(request.id, "Ditolak", leaveNoteDraft[request.id]); }} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></div></div></div></div>; })}{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").length === 0 && <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada pengajuan cuti yang menunggu keputusan.</div>}</CardContent></Card>
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Riwayat respons cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Pengajuan yang sudah disetujui atau ditolak ditampilkan di tabel histori.</p></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Karyawan</th><th className="px-5 py-4 font-medium">Periode</th><th className="px-5 py-4 font-medium">Keterangan Pengajuan</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Catatan Admin</th></tr></thead><tbody className="divide-y divide-slate-100">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").map((request) => { const status = requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "rejected" ? "Ditolak" : "Disetujui"); return <tr key={request.id}><td className="px-5 py-4 font-medium text-slate-800">{request.name}</td><td className="px-5 py-4 text-slate-600">{request.period} · {request.days}</td><td className="px-5 py-4 text-slate-600">{request.reason}</td><td className="px-5 py-4"><Badge className={status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50"}>{status}</Badge></td><td className="px-5 py-4 text-xs text-slate-500">{leaveNoteDraft[request.id] || (request as any).adminNote || "—"}</td></tr>; })}</tbody></table></CardContent></Card>
             </section>
@@ -700,7 +726,7 @@ export default function AdminPortalMockup() {
                       createTelegramCodeMutation.mutate({ code: code.toUpperCase().trim(), description: desc });
                     } else {
                       setDemoTelegramCodes([{ id: Date.now(), code: code.toUpperCase().trim(), description: desc, isActive: true, createdAt: new Date().toISOString() }, ...demoTelegramCodes]);
-                      setToastMsg("Kode akses ditambahkan (mode demo).");
+                      setToastMsg("Kode akses ditambahkan.");
                       window.setTimeout(() => setToastMsg(""), 3000);
                     }
                   }} className="bg-[#17233d] text-white hover:bg-[#223252]">
@@ -845,7 +871,7 @@ export default function AdminPortalMockup() {
                                 if (isLiveAdmin) deleteInventoryMutation.mutate({ id: item.id });
                                 else {
                                   setDemoInventory(demoInventory.filter(i => i.id !== item.id));
-                                  setToastMsg("Barang dihapus (mode demo).");
+                                  setToastMsg("Barang dihapus.");
                                   window.setTimeout(() => setToastMsg(""), 3000);
                                 }
                               }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
@@ -907,7 +933,7 @@ export default function AdminPortalMockup() {
                           } else {
                             setDemoRoomCatalog((rooms) => [...rooms, { id: Date.now(), ...payload, description: payload.description || "" }]);
                           }
-                          setToastMsg(editingRoom ? "Ruangan diperbarui (mode demo)." : "Ruangan ditambahkan (mode demo).");
+                          setToastMsg(editingRoom ? "Ruangan diperbarui." : "Ruangan ditambahkan.");
                           window.setTimeout(() => setToastMsg(""), 3000);
                           resetRoomForm();
                         }
@@ -950,7 +976,7 @@ export default function AdminPortalMockup() {
                           <td className="px-5 py-4 text-xs text-slate-500">{room.description || "—"}</td>
                           <td className="px-5 py-4 text-right"><div className="flex justify-end gap-2">
                             <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomCatalogOpen(true); setRoomFormOpen(true); window.setTimeout(() => document.getElementById("room-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
-                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setDemoRoomCatalog((rooms) => rooms.filter((item) => item.id !== room.id)); setToastMsg("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToastMsg(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setDemoRoomCatalog((rooms) => rooms.filter((item) => item.id !== room.id)); setToastMsg("Ruangan dihapus."); window.setTimeout(() => setToastMsg(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                           </div></td>
                         </tr>
                       ))}
@@ -981,9 +1007,7 @@ export default function AdminPortalMockup() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(isLiveAdmin ? (roomBookingsQuery.data ?? []) : [
-                        { id: 1, bookingCode: "RB-2026-X9Z12", applicantName: "Bpk. Yohanes", organization: "Komisi Pemuda", applicantPhone: "08123456789", eventDate: "2026-08-20", startTime: "10:00", endTime: "12:00", eventPurpose: "Rapat Koordinasi Pemuda", status: "Pending", rooms: [{ roomName: "Main Hall Puri", branch: "Puri" }] }
-                      ]).map((b: any) => (
+                      {(isLiveAdmin ? (roomBookingsQuery.data ?? []) : []).map((b: any) => (
                         <tr key={b.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4">
                             <div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>
@@ -1243,15 +1267,11 @@ export default function AdminPortalMockup() {
                       <div className="flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => setTaskViewMode("list")} className={`rounded-lg p-2 ${taskViewMode === "list" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan daftar"><List className="h-4 w-4" /></button><button type="button" onClick={() => setTaskViewMode("grid")} className={`rounded-lg p-2 ${taskViewMode === "grid" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan grid"><LayoutGrid className="h-4 w-4" /></button></div>
                     </div>
                   </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{isLiveAdmin ? `${filteredTasks.length} tugas ditemukan` : "3 tugas contoh"}</Badge><Badge className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">Rata-rata KPI: {isLiveAdmin ? `${averageKpi}/5` : "4,3/5"}</Badge><Badge className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review pending: {pendingReviewCount}</Badge></div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{isLiveAdmin ? `${filteredTasks.length} tugas ditemukan` : "Belum ada data"}</Badge><Badge className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">Rata-rata KPI: {isLiveAdmin ? `${averageKpi}/5` : "—"}</Badge><Badge className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review pending: {pendingReviewCount}</Badge></div>
                 </CardHeader>
                 <CardContent className="p-5">
                   <div className={taskViewMode === "grid" ? "grid gap-4 xl:grid-cols-2" : "space-y-4"}>
-                    {(isLiveAdmin ? filteredTasks : [
-                      { id: 101, staffName: "Rafi Nugraha", title: "Penyusunan Jadwal Ibadah Raya Minggu", description: "Menyusun jadwal dan materi pendukung ibadah.", status: "Submit Done", dueDate: "2026-08-15", priority: "Tinggi", proofPhotoUrl: "", kpiScore: null, adminReviewNotes: null, adminEstimatedDueDate: null },
-                      { id: 102, staffName: "Alya Rahmawati", title: "Rekonsiliasi Keuangan Bulanan Cabang Puri", description: "Rekonsiliasi transaksi dan laporan bulanan.", status: "Dalam Proses", dueDate: "2026-08-18", priority: "Sedang", proofPhotoUrl: "", kpiScore: "3/5", adminReviewNotes: null, adminEstimatedDueDate: null },
-                      { id: 103, staffName: "Nadia Putri", title: "Maintenance Sound System Utama", description: "Pemeriksaan perangkat audio utama.", status: "Terlambat", dueDate: "2026-08-12", priority: "Tinggi", proofPhotoUrl: "", kpiScore: "2/5", adminReviewNotes: "Menunggu koordinasi teknis.", adminEstimatedDueDate: "2026-08-19" },
-                    ]).map((task: any) => {
+                    {(isLiveAdmin ? filteredTasks : []).map((task: any) => {
                       const draft = taskReviewState[task.id] ?? { hasCommunication: Boolean(task.hasCommunication), hasCreativity: Boolean(task.hasCreativity), isAccurate: true, isOnTime: task.status !== "Terlambat", isDelayed: Boolean(task.isDelayedForOther), notes: task.adminReviewNotes ?? "", estimatedDueDate: task.adminEstimatedDueDate ?? task.dueDate ?? "" };
                       const score = Number((Number(draft.hasCommunication) + Number(draft.hasCreativity) + Number(draft.isAccurate) * 2 + Number(draft.isOnTime)).toFixed(1));
                       const isSubmitted = task.status === "Submit Done" || task.status === "Terlambat";
@@ -1292,7 +1312,7 @@ export default function AdminPortalMockup() {
                     if (isLiveAdmin) {
                       addAdminMutation.mutate({ email });
                     } else {
-                      setToastMsg(`Email ${email} ditambahkan sebagai Admin (mode demo).`);
+                      setToastMsg(`Email ${email} ditambahkan sebagai Admin.`);
                       window.setTimeout(() => setToastMsg(""), 3000);
                     }
                     form.reset();
@@ -1312,10 +1332,7 @@ export default function AdminPortalMockup() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(isLiveAdmin ? (adminsQuery.data ?? []) : [
-                        { id: 1, email: "nadia.hartono@puriintergen.org", addedBy: "Owner", createdAt: new Date(), permissions: '["*"]' },
-                        { id: 2, email: "hr.support@puriintergen.org", addedBy: "Owner", createdAt: new Date(), permissions: '["Upload CSV Absensi", "Persetujuan Cuti"]' },
-                      ]).map((admin) => {
+                      {(isLiveAdmin ? (adminsQuery.data ?? []) : []).map((admin) => {
                         const parsedPerms = (() => {
                           try {
                             return typeof admin.permissions === 'string' ? JSON.parse(admin.permissions) : (admin.permissions || ["*"]);
@@ -1372,7 +1389,7 @@ export default function AdminPortalMockup() {
                                 if (isLiveAdmin) {
                                   removeAdminMutation.mutate({ id: admin.id });
                                 } else {
-                                  setToastMsg(`Admin ${admin.email} dihapus (mode demo).`);
+                                  setToastMsg(`Admin ${admin.email} dihapus.`);
                                   window.setTimeout(() => setToastMsg(""), 3000);
                                 }
                               }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">
@@ -1389,7 +1406,7 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          <footer className="mt-8 flex flex-col gap-2 border-t border-amber-100/80 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Portal Admin / HR · {isLiveAdmin ? "Mode produksi" : "Mode mockup"}</span><span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-amber-600" />Aksi persetujuan tercatat untuk audit</span></footer>
+          <footer className="mt-8 flex flex-col gap-2 border-t border-amber-100/80 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Portal Admin / HR · {isLiveAdmin ? "Data produksi" : "Menunggu sesi"}</span><span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-amber-600" />Aksi persetujuan tercatat untuk audit</span></footer>
         </main>
       </div>
       {toastNotificationMsg && <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#17233d] px-4 py-3 text-sm text-white shadow-xl"><CheckCircle2 className="h-4 w-4 text-emerald-300" />{toastNotificationMsg}</div>}
@@ -1483,7 +1500,7 @@ export default function AdminPortalMockup() {
               } else {
                 setDemoInventory([{ id: Date.now(), inventoryCode, itemName, serialNumber, branch, room, description, photoUrl }, ...demoInventory]);
                 setShowAddInvModal(false);
-                setToastMsg("Barang inventaris ditambahkan (mode demo).");
+                setToastMsg("Barang inventaris ditambahkan.");
                 window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">
@@ -1637,7 +1654,7 @@ export default function AdminPortalMockup() {
               } else {
                 setDemoInventory(demoInventory.map(i => i.id === editingInv.id ? { ...i, itemName, serialNumber, branch, room, description, photoUrl } : i));
                 setEditingInv(null);
-                setToastMsg("Barang diperbarui (mode demo).");
+                setToastMsg("Barang diperbarui.");
                 window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">

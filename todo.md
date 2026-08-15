@@ -3139,3 +3139,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 - [x] Pindahkan fitur Chat Forum Umum dan Chat Pribadi ke Tombol Melayang (Floating Action Button) di pojok kanan bawah Portal Staff
 - [x] Implementasi pemilihan penerima chat pribadi dan sinkronisasi pesan real-time dengan database tRPC
+
+- [x] Hapus seluruh data demo/mockup dari tampilan Staff Portal, termasuk pesan Alya dan grafik/aktivitas contoh; tampilkan hanya data database atau keadaan kosong
+- [x] Perbaiki tombol logout Portal Admin agar memanggil alur logout autentikasi dan mengarahkan kembali ke halaman login
+- [x] Tambahkan atau jelaskan menu Chat Admin dengan akses Forum Umum dan Chat Pribadi menggunakan data pesan nyata, tanpa data demo
+- [x] Verifikasi regresi: type-check, test, build, dan tampilan Portal Staff/Admin setelah perubahan
+- [x] Simpan checkpoint versi live setelah seluruh item perubahan selesai
+- [x] Laporkan hasil dan lokasi menu Chat Admin kepada pengguna

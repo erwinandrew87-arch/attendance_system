@@ -35,21 +35,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 
-const attendanceRows = [
-  { date: "Sen, 11 Agu", in: "08:01", out: "17:05", total: "9j 04m", status: "Hadir" },
-  { date: "Sel, 12 Agu", in: "07:55", out: "17:10", total: "9j 15m", status: "Hadir" },
-  { date: "Rab, 13 Agu", in: "08:15", out: "16:50", total: "8j 35m", status: "Hadir" },
-  { date: "Kam, 14 Agu", in: "08:02", out: "17:06", total: "9j 04m", status: "Hadir" },
-  { date: "Jum, 15 Agu", in: "08:00", out: "-", total: "Belum lengkap", status: "Hadir" }
-];
-
-const weeklyBars = [
-  { day: "Sen", label: "9j 04m", height: "85%" },
-  { day: "Sel", label: "9j 15m", height: "92%" },
-  { day: "Rab", label: "8j 35m", height: "78%" },
-  { day: "Kam", label: "9j 04m", height: "85%" },
-  { day: "Jum", label: "Aktif", height: "60%" }
-];
+const attendanceRows: any[] = [];
+const weeklyBars: any[] = [];
 
 function LoginMockup() {
   const [, setLocation] = useLocation();
@@ -57,15 +44,14 @@ function LoginMockup() {
   const [role, setRole] = useState<"staff" | "admin">("staff");
   const [accessCode, setAccessCode] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [showDemoHint, setShowDemoHint] = useState(false);
 
   const staffLoginMutation = trpc.attendance.staffLogin.useMutation({
     onSuccess: (data) => {
       if (data.success) {
         if (role === "admin") {
-          setLocation("/mockup/admin");
+          setLocation("/admin");
         } else {
-          setLocation("/mockup/staff");
+          setLocation("/staff");
         }
       }
     },
@@ -100,20 +86,20 @@ function LoginMockup() {
 
             <div className="mt-8 space-y-6">
               <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
-                <button type="button" onClick={() => { setRole("staff"); setAccessCode("STF-001"); setLoginError(""); }} className={`rounded-xl py-2.5 text-xs font-semibold transition ${role === "staff" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
+                <button type="button" onClick={() => {           setRole("staff"); setAccessCode(""); setLoginError(""); }} className={`rounded-xl py-2.5 text-xs font-semibold transition ${role === "staff" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
                   Portal Staff
                 </button>
-                <button type="button" onClick={() => { setRole("admin"); setAccessCode("ADM-001"); setLoginError(""); }} className={`rounded-xl py-2.5 text-xs font-semibold transition ${role === "admin" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
+                <button type="button" onClick={() => {           setRole("admin"); setAccessCode(""); setLoginError(""); }} className={`rounded-xl py-2.5 text-xs font-semibold transition ${role === "admin" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
                   Portal Admin
                 </button>
               </div>
 
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="mockup-access-code">Kode akses</Label>
+                  <Label htmlFor="access-code">Kode akses</Label>
                   <div className="relative">
                     <Fingerprint className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input id="mockup-access-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value)} placeholder={role === "staff" ? "Contoh: STF-001" : "Contoh: ADM-001"} className="h-12 border-slate-200 bg-white pl-10 focus-visible:ring-amber-500" />
+                    <Input id="access-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value)} placeholder={role === "staff" ? "Masukkan kode akses staff" : "Masukkan kode akses admin"} className="h-12 border-slate-200 bg-white pl-10 focus-visible:ring-amber-500" />
                   </div>
                 </div>
                 <Button type="button" onClick={submitLogin} disabled={staffLoginMutation.isPending} className="h-12 w-full bg-[#17233d] text-white hover:bg-[#223252]">
@@ -128,21 +114,9 @@ function LoginMockup() {
 
               {loginError && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700" role="alert">{loginError}</div>}
 
-              {showDemoHint && (
-                <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm leading-6 text-slate-600">
-                  <div className="flex items-start gap-3">
-                    <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
-                    <p>
-                      Ini adalah mockup. Untuk melihat tampilan portal, gunakan tombol di bagian atas atau <button type="button" className="font-semibold text-amber-800 underline underline-offset-2" onClick={() => setLocation("/mockup/staff")}>buka Portal Staff</button>.
-                      {accessCode ? ` Kode “${accessCode}” sudah tertangkap sebagai contoh input.` : ""}
-                    </p>
-                  </div>
-                </div>
-              )}
-
               <div className="mt-10 flex items-center justify-between border-t border-slate-200 pt-5 text-xs text-slate-500">
                 <span>Butuh bantuan akses?</span>
-                <button type="button" onClick={() => setShowDemoHint(true)} className="font-medium text-amber-700 hover:text-amber-800">Hubungi Admin</button>
+                <span className="font-medium text-amber-700">Hubungi Admin</span>
               </div>
             </div>
           </section>
@@ -185,9 +159,9 @@ function StaffPortalDashboard() {
   });
   const [showLeaveForm, setShowLeaveForm] = useState(false);
   const [leaveSubmitted, setLeaveSubmitted] = useState(false);
-  const [leaveStart, setLeaveStart] = useState("2026-08-18");
-  const [leaveEnd, setLeaveEnd] = useState("2026-08-19");
-  const [leaveReason, setLeaveReason] = useState("Keperluan keluarga");
+  const [leaveStart, setLeaveStart] = useState("");
+  const [leaveEnd, setLeaveEnd] = useState("");
+  const [leaveReason, setLeaveReason] = useState("");
   const [leaveError, setLeaveError] = useState("");
   const [periodStart, setPeriodStart] = useState("2026-08-01");
   const [periodEnd, setPeriodEnd] = useState("2026-08-31");
@@ -200,7 +174,7 @@ function StaffPortalDashboard() {
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
 
   const [activityModalOpen, setActivityModalOpen] = useState(false);
-  const [activityDate, setActivityDate] = useState("2026-08-15");
+  const [activityDate, setActivityDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [activityTitle, setActivityTitle] = useState("");
   const [activityNotes, setActivityNotes] = useState("");
   const [chatTab, setChatTab] = useState<"general" | "private">("general");
@@ -211,7 +185,7 @@ function StaffPortalDashboard() {
   const staffList = staffProfilesQuery.data ?? [];
 
   const handleSend = () => {
-    if (!chatInput.trim()) return;
+    if (!isLive || !chatInput.trim()) return;
     if (chatTab === "private" && !selectedRecipientId) {
       alert("Pilih rekan staff terlebih dahulu.");
       return;
@@ -222,9 +196,6 @@ function StaffPortalDashboard() {
         isGeneral: chatTab === "general" ? 1 : 0,
         receiverId: chatTab === "private" ? selectedRecipientId : undefined,
       });
-    } else {
-      alert("Pesan berhasil dikirim (mode demo).");
-      setChatInput("");
     }
   };
   const chatQuery = trpc.tasks.listChatMessages.useQuery(
@@ -287,23 +258,23 @@ function StaffPortalDashboard() {
     status: row.check_in === "-" ? "Tidak hadir" : row.check_out === "-" ? "Perlu perhatian" : "Hadir",
   })), [attendanceQuery.data?.attendance]);
   const currentAttendance = attendanceQuery.data?.attendance?.[0];
-  const currentCheckIn = isLive ? currentAttendance?.check_in || "-" : "08:01";
+  const currentCheckIn = isLive ? currentAttendance?.check_in || "-" : "-";
   const latestCheckOut = isLive
     ? currentAttendance?.check_out && currentAttendance.check_out !== "-"
       ? currentAttendance.check_out
       : attendanceQuery.data?.attendance?.find((row) => row.check_out && row.check_out !== "-")?.check_out || "-"
-    : "17:06";
-  const latestCheckOutLabel = isLive ? (latestCheckOut === "-" ? "Belum tercatat" : "Terakhir tercatat") : "Kemarin, 14 Agustus";
-  const rows = isLive ? liveRows : attendanceRows;
-  const displayName = isLive ? attendanceQuery.data?.personName || user?.name || "Staff" : "Alya Rahmawati";
-  const leaveBalance = isLive ? attendanceQuery.data?.leaveBalance ?? 0 : 8;
+    : "-";
+  const latestCheckOutLabel = latestCheckOut === "-" ? "Belum tercatat" : "Terakhir tercatat";
+  const rows = isLive ? liveRows : [];
+  const displayName = attendanceQuery.data?.personName || user?.name || "Staff";
+  const leaveBalance = attendanceQuery.data?.leaveBalance ?? 0;
   const liveRequests = leaveQuery.data ?? [];
   const latestRequest = liveRequests[0];
-  const requestStatus = latestRequest?.status || "pending";
-  const requestStatusLabel = requestStatus === "approved" ? "Disetujui Admin" : requestStatus === "rejected" ? "Ditolak Admin" : "Menunggu Persetujuan";
-  const requestPeriod = latestRequest ? `${latestRequest.startDate} s.d. ${latestRequest.endDate}` : "18–19 Agustus 2026";
-  const requestReason = latestRequest?.reason || "Ajukan cuti melalui formulir di portal.";
-  const leaveDayCount = Math.max(1, Math.floor((Date.parse(leaveEnd) - Date.parse(leaveStart)) / 86400000) + 1);
+  const requestStatus = latestRequest?.status || "none";
+  const requestStatusLabel = requestStatus === "approved" ? "Disetujui Admin" : requestStatus === "rejected" ? "Ditolak Admin" : requestStatus === "pending" ? "Menunggu Persetujuan" : "Belum ada pengajuan";
+  const requestPeriod = latestRequest ? `${latestRequest.startDate} s.d. ${latestRequest.endDate}` : "Belum ada pengajuan";
+  const requestReason = latestRequest?.reason || "Belum ada pengajuan cuti.";
+  const leaveDayCount = leaveStart && leaveEnd ? Math.max(1, Math.floor((Date.parse(leaveEnd) - Date.parse(leaveStart)) / 86400000) + 1) : 0;
   const liveProfileMapped = attendanceQuery.data?.profileMapped === true;
   const liveDatasetAvailable = attendanceQuery.data?.datasetAvailable === true;
 
@@ -326,7 +297,7 @@ function StaffPortalDashboard() {
     }
   ];
 
-  const pendingCount = isLive ? liveRequests.filter((r) => r.status === "pending").length : 1;
+  const pendingCount = liveRequests.filter((r) => r.status === "pending").length;
 
   return (
     <div className="min-h-screen bg-[#fffdf8] font-sans text-slate-800">
@@ -434,41 +405,15 @@ function StaffPortalDashboard() {
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle><Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
-                    <div className="flex items-start justify-between">
-                      <div><div className="flex items-center gap-2"><h3 className="font-semibold text-slate-900">Penyusunan Laporan Bulanan PIC</h3><Badge className="border-amber-200 bg-amber-50 text-amber-800">Normal</Badge></div><p className="mt-1 text-xs text-slate-500">Kategori: Administrasi · Deadline: 25 Agu 2026</p></div>
-                      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">Dalam Proses</Badge>
-                    </div>
-                    <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setActivityModalOpen(true)}>+ Tambah Aktivitas</Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => alert("Submit Done dikirim ke Atasan untuk review.")}>Submit Done</Button>
-                      <Button type="button" variant="ghost" size="sm" className="text-rose-600 hover:bg-rose-50" onClick={() => alert("Permintaan hapus dikirim ke Admin.")}>Request Hapus</Button>
-                    </div>
-                  </div>
-                </CardContent>
+                  <CardContent className="space-y-4">
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada tugas yang ditugaskan kepada Anda.</div>
+                  </CardContent>
               </Card>
             </div>
           )}
 
           {activeNav === "Chat" && (() => {
-            const messages = isLive ? (chatQuery.data ?? []) : [
-              { id: 1, senderName: "Admin PIC", message: "Selamat pagi rekan-rekan, mohon update laporan mingguan sebelum hari Jumat ya.", createdAt: Date.now() - 3600000, isGeneral: 1 },
-              { id: 2, senderName: "Alya Rahmawati", message: "Baik, laporan sedang diproses.", createdAt: Date.now() - 1800000, isGeneral: 1 }
-            ];
-            const handleSend = () => {
-              if (!chatInput.trim()) return;
-              if (chatTab === "private" && !selectedRecipientId) {
-                return;
-              }
-              if (isLive) {
-                sendChatMutation.mutate({
-                  message: chatInput.trim(),
-                  isGeneral: chatTab === "general" ? 1 : 0,
-                  receiverId: chatTab === "private" ? selectedRecipientId : undefined,
-                });
-              }
-            };
+            const messages = isLive ? (chatQuery.data ?? []) : [];
             return (
               <div className="space-y-6">
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
@@ -644,10 +589,10 @@ function StaffPortalDashboard() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{currentCheckIn}</p><p className="mt-1 text-xs text-emerald-600">Tepat waktu</p></CardContent></Card>
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{currentCheckIn}</p><p className={`mt-1 text-xs ${currentCheckIn === "-" ? "text-slate-500" : "text-emerald-600"}`}>{currentCheckIn === "-" ? "Belum tercatat" : "Tepat waktu"}</p></CardContent></Card>
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-out terakhir</span><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><LogOut className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{latestCheckOut}</p><p className="mt-1 text-xs text-slate-500">{latestCheckOutLabel}</p></CardContent></Card>
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Sisa cuti tahunan</span><span className="rounded-xl bg-amber-50 p-2 text-amber-700"><CalendarDays className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{leaveBalance} <span className="text-sm font-normal text-slate-500">hari</span></p><p className="mt-1 text-xs text-slate-500">Dari total 12 hari</p></CardContent></Card>
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Pengajuan aktif</span><span className="rounded-xl bg-violet-50 p-2 text-violet-600"><FileText className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{pendingCount}</p><p className="mt-1 text-xs text-violet-600">{isLive ? "Dari akun Anda" : "Menunggu persetujuan"}</p></CardContent></Card>
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Sisa cuti tahunan</span><span className="rounded-xl bg-amber-50 p-2 text-amber-700"><CalendarDays className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{leaveBalance} <span className="text-sm font-normal text-slate-500">hari</span></p><p className="mt-1 text-xs text-slate-500">Saldo cuti tahunan</p></CardContent></Card>
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Pengajuan aktif</span><span className="rounded-xl bg-violet-50 p-2 text-violet-600"><FileText className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{pendingCount}</p><p className="mt-1 text-xs text-violet-600">{isLive ? "Dari akun Anda" : "Belum ada data"}</p></CardContent></Card>
               </div>
 
               <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
@@ -673,21 +618,12 @@ function StaffPortalDashboard() {
 
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                   <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base text-slate-900">Pengumuman & Jadwal</CardTitle><p className="mt-1 text-xs text-slate-500">Agenda penting gereja minggu ini</p></CardHeader>
-                  <CardContent className="space-y-4 p-5">
-                    <div className="rounded-2xl border border-amber-100 bg-amber-50/50 p-4">
-                      <p className="text-xs font-semibold text-amber-900">Briefing Fulltimer & Doa Pagi</p>
-                      <p className="mt-1 text-xs text-slate-600">Setiap Senin, pukul 08:30 WIB di Ruang Utama.</p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-100 bg-white p-4">
-                      <p className="text-xs font-semibold text-slate-900">Batas Submit Laporan KPI</p>
-                      <p className="mt-1 text-xs text-slate-600">Jumat, 22 Agustus 2026 pukul 17:00 WIB.</p>
-                    </div>
-                  </CardContent>
+                  <CardContent className="p-5"><div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada pengumuman atau jadwal.</div></CardContent>
                 </Card>
               </div>
             </>
           )}
-          <footer className="border-t border-amber-100 py-5 text-xs text-slate-400">{isLive ? "Data absensi dan cuti dimuat dari akun Anda." : "Data terakhir diperbarui oleh Admin pada 15 Agustus 2026, 08:20 WIB. Mode demo aktif."}</footer>
+          <footer className="border-t border-amber-100 py-5 text-xs text-slate-400">{isLive ? "Data absensi dan cuti dimuat dari akun Anda." : "Masuk untuk memuat data absensi dan cuti dari akun Anda."}</footer>
         </main>
       </div>
 
@@ -696,7 +632,7 @@ function StaffPortalDashboard() {
           <div className="w-full max-w-lg rounded-t-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl sm:rounded-3xl sm:p-8">
             <div className="flex items-start justify-between gap-4"><div><p className="text-sm font-medium text-amber-700">Pengajuan baru</p><h2 className="mt-1 text-2xl font-semibold text-slate-950">Ajukan cuti</h2></div><button type="button" onClick={() => setShowLeaveForm(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button></div>
             {leaveSubmitted ? (
-              <div className="py-10 text-center"><CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" /><h3 className="mt-4 text-lg font-semibold text-slate-900">{isLive ? "Pengajuan berhasil dikirim" : "Pengajuan tersimpan di mockup"}</h3><p className="mt-2 text-sm text-slate-500">{isLive ? "Admin akan memeriksa pengajuan Anda. Statusnya dapat dipantau di portal." : "Pada sistem produksi, pengajuan ini akan masuk ke antrean persetujuan Admin."}</p><Button type="button" onClick={() => { setLeaveSubmitted(false); setShowLeaveForm(false); }} className="mt-6 bg-[#17233d] text-white hover:bg-[#223252]">Kembali ke portal</Button></div>
+              <div className="py-10 text-center"><CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" /><h3 className="mt-4 text-lg font-semibold text-slate-900">Pengajuan berhasil dikirim</h3><p className="mt-2 text-sm text-slate-500">Admin akan memeriksa pengajuan Anda. Statusnya dapat dipantau di portal.</p><Button type="button" onClick={() => { setLeaveSubmitted(false); setShowLeaveForm(false); }} className="mt-6 bg-[#17233d] text-white hover:bg-[#223252]">Kembali ke portal</Button></div>
             ) : (
               <div className="mt-7 space-y-5"><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="leave-start">Mulai</Label><div className="relative"><CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="leave-start" type="date" value={leaveStart} onChange={(event) => setLeaveStart(event.target.value)} className="h-11 border-slate-200 pl-10" /></div></div><div className="space-y-2"><Label htmlFor="leave-end">Selesai</Label><div className="relative"><CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="leave-end" type="date" value={leaveEnd} onChange={(event) => setLeaveEnd(event.target.value)} className="h-11 border-slate-200 pl-10" /></div></div></div><div className="space-y-2"><Label htmlFor="leave-reason">Keperluan</Label><textarea id="leave-reason" value={leaveReason} onChange={(event) => setLeaveReason(event.target.value)} className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100" /></div><div className="rounded-xl border border-amber-100 bg-amber-50/60 p-3 text-xs leading-5 text-slate-600"><span className="font-semibold text-slate-800">Ringkasan:</span> {leaveDayCount} hari cuti akan diajukan. Saldo setelah disetujui menjadi {Math.max(0, leaveBalance - leaveDayCount)} hari.</div>{leaveError && <p className="text-sm text-rose-600">{leaveError}</p>}<Button type="button" disabled={requestLeaveMutation.isPending} onClick={submitLeave} className="h-11 w-full bg-[#17233d] text-white hover:bg-[#223252]">{requestLeaveMutation.isPending ? "Mengirim..." : "Kirim pengajuan"} <ArrowRight className="ml-2 h-4 w-4" /></Button></div>
             )}
@@ -780,10 +716,7 @@ function StaffPortalDashboard() {
 
             <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50/30">
               {(() => {
-                const rawMsgs = isLive ? (chatQuery.data ?? []) : [
-                  { id: 1, senderName: "Admin PIC", message: "Selamat pagi rekan-rekan, mohon update laporan mingguan.", createdAt: Date.now() - 3600000, isGeneral: 1 },
-                  { id: 2, senderName: "Alya Rahmawati", message: "Baik, laporan sedang diproses.", createdAt: Date.now() - 1800000, isGeneral: 1 }
-                ];
+                const rawMsgs = isLive ? (chatQuery.data ?? []) : [];
                 const filtered = rawMsgs.filter((m: any) => {
                   if (chatTab === "general") return Number(m.isGeneral) === 1;
                   return Number(m.isGeneral) === 0 && (String(m.receiverId) === String(selectedRecipientId) || String(m.senderId) === String(selectedRecipientId));
@@ -830,8 +763,7 @@ function StaffPortalDashboard() {
           className="group flex h-14 w-14 items-center justify-center rounded-full bg-[#17233d] text-white shadow-2xl transition hover:bg-[#223252] hover:scale-105 active:scale-95"
           title="Buka Chat Gereja"
         >
-          <span className="text-2xl">💬</span>
-          <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white shadow">new</span>
+          <MessageSquare className="h-6 w-6" />
         </button>
       </div>
     </div>
