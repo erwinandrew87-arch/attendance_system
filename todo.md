@@ -3068,6 +3068,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan uji unit Vitest dan type-check untuk memastikan callback berjalan stabil.
 
 ### PublicRoomBook Maximum Update Depth Fix (React #185)
-- [ ] Audit `PublicRoomBook.tsx` untuk mengidentifikasi pemanggilan `useEffect` atau `setState` yang tidak terkontrol saat memuat katalog ruangan.
-- [ ] Pastikan pemanggilan `seedDefaultRooms` menggunakan ref satu kali atau dihapus dari render effect otomatis agar tidak memicu mutasi-query loop.
+- [x] Audit `PublicRoomBook.tsx` untuk mengidentifikasi pemanggilan `useEffect` atau `setState` yang tidak terkontrol saat memuat katalog ruangan.
+- [x] Pastikan pemanggilan `seedDefaultRooms` menggunakan ref satu kali atau dihapus dari render effect otomatis agar tidak memicu mutasi-query loop.
+- [x] Jalankan type-check dan build produksi.
+
+### Deep Fix PublicRoomBook Maximum Update Depth (React #185)
+- [ ] Audit menyeluruh kode `PublicRoomBook.tsx` untuk mendeteksi state setter di dalam render atau efek mutation yang tidak distabilkan.
+- [ ] Refactor komponen form booking agar terisolasi dari pemanggilan tRPC mutation otomatis yang memicu re-render tak berujung.
 - [ ] Jalankan type-check dan build produksi.

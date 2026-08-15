@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export default function PublicRoomBook() {
   const seedMutation = trpc.roomBooking.seedDefaultRooms.useMutation({
     onSuccess: () => utils.roomBooking.listCatalogs.invalidate(),
   });
-  const seedAttemptedRef = React.useRef(false);
+  const seedAttemptedRef = useRef(false);
 
   const createBookingMutation = trpc.roomBooking.createBooking.useMutation({
     onSuccess: (res) => {
@@ -43,13 +43,13 @@ export default function PublicRoomBook() {
     },
   });
 
-  // Seed the catalog at most once per page mount. Without this guard,
-  // an empty query during invalidate/refetch can start a mutation loop.
-  React.useEffect(() => {
-    if (seedAttemptedRef.current || isLoading || rooms.length > 0 || seedMutation.isPending) return;
-    seedAttemptedRef.current = true;
-    seedMutation.mutate();
-  }, [rooms.length, isLoading, seedMutation.isPending]);
+  useEffect(() => {
+    if (seedAttemptedRef.current) return;
+    if (!isLoading && rooms.length === 0 && !seedMutation.isPending) {
+      seedAttemptedRef.current = true;
+      seedMutation.mutate();
+    }
+  }, [rooms.length, isLoading]);
 
   const filteredRooms = selectedBranch === "All" 
     ? rooms 
