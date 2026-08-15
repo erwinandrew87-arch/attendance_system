@@ -3113,16 +3113,16 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan unit test Vitest, type-check, dan build produksi.
 
 ### Fix Tambah Tugas Staff & SubCategory + Flexible Recurring Tasks
-- [ ] Pastikan query `staffProfiles` dan `taskCategories` di-fetch dan di-map dengan benar ke dropdown form "Tambah Tugas" dan "Tugas Rutin" di `AdminPortalMockup.tsx`.
-- [ ] Tambahkan pilihan frekuensi pengulangan fleksibel (Harian, Mingguan, Bulanan) beserta opsi detail hari/waktu pada form "Tugas Rutin".
-- [ ] Jalankan unit test Vitest, type-check, dan build produksi.
+- [x] Pastikan query `staffProfiles` dan `taskCategories` di-fetch dan di-map dengan benar ke dropdown form "Tambah Tugas" dan "Tugas Rutin" di `AdminPortalMockup.tsx`.
+- [x] Tambahkan pilihan frekuensi pengulangan fleksibel (Harian, Mingguan, Bulanan) beserta opsi detail hari/waktu pada form "Tugas Rutin".
+- [x] Jalankan unit test Vitest, type-check, dan build produksi.
 
 ### Fix React Hook Order Error in AdminPortalMockup.tsx
-- [ ] Pindahkan state `freqType` dari dalam blok render kondisional `{activeNav === "Tugas Rutin" && (() => { ... })}` ke level atas komponen `AdminPortalMockup`.
-- [ ] Jalankan type-check dan build produksi.
+- [x] Pindahkan state `freqType` dari dalam blok render kondisional `{activeNav === "Tugas Rutin" && (() => { ... })}` ke level atas komponen `AdminPortalMockup`.
+- [x] Jalankan type-check dan build produksi.
 
 ### Implementasi Chat (Forum Umum & Antar Staff)
-- [ ] Buat tabel database `chats` atau `messages` di `drizzle/schema.ts` untuk menyimpan pesan (channel/general atau direct message antar user).
-- [ ] Tambahkan prosedur tRPC untuk mengirim pesan dan mengambil daftar pesan di `server/routers.ts`.
-- [ ] Perbarui halaman Portal Staff (`StaffPortalMockup.tsx`) pada menu Chat agar menampilkan tab Forum Umum dan tab Chat Pribadi dengan daftar rekan kerja dan riwayat pesan interaktif.
-- [ ] Jalankan migrasi database, test, build produksi, dan verifikasi.
+- [x] Buat tabel database `chats` atau `messages` di `drizzle/schema.ts` untuk menyimpan pesan (channel/general atau direct message antar user).
+- [x] Tambahkan prosedur tRPC untuk mengirim pesan dan mengambil daftar pesan di `server/routers.ts`.
+- [x] Perbarui halaman Portal Staff (`StaffPortalMockup.tsx`) pada menu Chat agar menampilkan tab Forum Umum dan tab Chat Pribadi dengan daftar rekan kerja dan riwayat pesan interaktif.
+- [x] Jalankan migrasi database, test, build produksi, dan verifikasi.
