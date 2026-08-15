@@ -3116,3 +3116,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Pastikan query `staffProfiles` dan `taskCategories` di-fetch dan di-map dengan benar ke dropdown form "Tambah Tugas" dan "Tugas Rutin" di `AdminPortalMockup.tsx`.
 - [ ] Tambahkan pilihan frekuensi pengulangan fleksibel (Harian, Mingguan, Bulanan) beserta opsi detail hari/waktu pada form "Tugas Rutin".
 - [ ] Jalankan unit test Vitest, type-check, dan build produksi.
+
+### Fix React Hook Order Error in AdminPortalMockup.tsx
+- [ ] Pindahkan state `freqType` dari dalam blok render kondisional `{activeNav === "Tugas Rutin" && (() => { ... })}` ke level atas komponen `AdminPortalMockup`.
+- [ ] Jalankan type-check dan build produksi.

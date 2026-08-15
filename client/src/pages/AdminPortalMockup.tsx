@@ -300,6 +300,7 @@ export default function AdminPortalMockup() {
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const [routineFreqType, setRoutineFreqType] = useState("Mingguan");
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
   const [invSearchQuery, setInvSearchQuery] = useState("");
@@ -1148,7 +1149,8 @@ export default function AdminPortalMockup() {
           })()}
 
           {activeNav === "Tugas Rutin" && (() => {
-            const [freqType, setFreqType] = useState("Mingguan");
+            const freqType = routineFreqType;
+            const setFreqType = setRoutineFreqType;
             return (
               <section className="space-y-5">
                 <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
