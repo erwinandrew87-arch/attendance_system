@@ -3062,3 +3062,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Stabilkan referensi query dengan fallback aman `(telegramCodesQuery.data ?? [])` dan pastikan tidak ada state mutation di dalam render
 - [x] Jalankan type-check, tes Vitest, dan build produksi
 - [x] Simpan checkpoint dan publikasikan perbaikan stabil
+
+### Telegram Room Selection Callback Fix (React #185)
+- [x] Perbaiki handler callback inline keyboard pemilihan ruangan di `server/telegramBot.ts` agar menggunakan `editMessageText` alih-alih mengirim pesan baru berulang yang memicu spam dan render loop Telegram.
+- [x] Jalankan uji unit Vitest dan type-check untuk memastikan callback berjalan stabil.
