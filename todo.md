@@ -3111,3 +3111,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 ### Fix Tambah Tugas Staff and SubCategory Dropdowns
 - [x] Periksa `AdminPortalMockup.tsx` pada form "Tambah Tugas" untuk memastikan daftar karyawan ditarik secara dinamis dari `staffList` atau database dan sub kategori dirender sesuai kategori yang dipilih.
 - [x] Jalankan unit test Vitest, type-check, dan build produksi.
+
+### Fix Tambah Tugas Staff & SubCategory + Flexible Recurring Tasks
+- [ ] Pastikan query `staffProfiles` dan `taskCategories` di-fetch dan di-map dengan benar ke dropdown form "Tambah Tugas" dan "Tugas Rutin" di `AdminPortalMockup.tsx`.
+- [ ] Tambahkan pilihan frekuensi pengulangan fleksibel (Harian, Mingguan, Bulanan) beserta opsi detail hari/waktu pada form "Tugas Rutin".
+- [ ] Jalankan unit test Vitest, type-check, dan build produksi.

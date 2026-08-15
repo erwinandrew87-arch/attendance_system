@@ -299,6 +299,7 @@ export default function AdminPortalMockup() {
   const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
   const [invSearchQuery, setInvSearchQuery] = useState("");
@@ -1056,99 +1057,174 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Tambah Tugas" && (
-            <section className="space-y-5">
-              <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                <CardHeader className="border-b border-slate-100 pb-4">
-                  <CardTitle className="text-lg">Tambah Tugas Baru ke Karyawan</CardTitle>
-                  <p className="mt-1 text-xs text-slate-500">Buat tugas baru, tentukan kategori, sub-kategori, estimasi waktu, dan tingkat prioritas untuk dikirimkan ke staff.</p>
-                </CardHeader>
-                <CardContent className="pt-6">
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    toast.success("Tugas berhasil ditambahkan dan dikirim ke karyawan!");
-                  }} className="space-y-4 max-w-2xl">
-                    <div className="space-y-2">
-                      <Label>Pilih Karyawan</Label>
-                      <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                        <option>Semua Staff (Umum)</option>
-                        {taskStaffOptions.map(s => <option key={s}>{s}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Nama Tugas *</Label>
-                      <Input placeholder="Contoh: Persiapan Ruang Ibadah & Multimedia" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Deskripsi Pekerjaan *</Label>
-                      <Textarea placeholder="Rincian tugas yang harus dikerjakan..." rows={3} required />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
+          {activeNav === "Tambah Tugas" && (() => {
+            const categoriesList = taskCategoriesQuery.data ?? [];
+            const uniqueCategories = Array.from(new Set(categoriesList.map((c: any) => c.categoryName)));
+            return (
+              <section className="space-y-5">
+                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="border-b border-slate-100 pb-4">
+                    <CardTitle className="text-lg">Tambah Tugas Baru ke Karyawan</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Buat tugas baru, tentukan kategori, sub-kategori, estimasi waktu, dan tingkat prioritas untuk dikirimkan ke staff.</p>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    <form onSubmit={(e) => {
+                      e.preventDefault();
+                      toast.success("Tugas berhasil ditambahkan dan dikirim ke karyawan!");
+                    }} className="space-y-4 max-w-2xl">
                       <div className="space-y-2">
-                        <Label>Kategori Tugas</Label>
+                        <Label>Pilih Karyawan</Label>
                         <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                          <option>Communication & Administration</option>
-                          <option>Operational & Facility</option>
-                          <option>Creative & Media</option>
+                          <option value="">Semua Staff (Umum)</option>
+                          {visibleStaffProfiles.map((s: any) => (
+                            <option key={s.id ?? s.userId} value={s.personName ?? s.name}>
+                              {s.personName ?? s.name} {s.divisi ? `(${s.divisi})` : ""}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Tingkat Prioritas</Label>
-                        <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                          <option>Tinggi</option>
-                          <option>Sedang</option>
-                          <option>Rendah</option>
-                        </select>
+                        <Label>Nama Tugas *</Label>
+                        <Input placeholder="Contoh: Persiapan Ruang Ibadah & Multimedia" required />
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Estimasi Waktu Selesai (Deadline) *</Label>
-                      <Input type="date" required />
-                    </div>
-                    <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas ke Staff</Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </section>
-          )}
+                      <div className="space-y-2">
+                        <Label>Deskripsi Pekerjaan *</Label>
+                        <Textarea placeholder="Rincian tugas yang harus dikerjakan..." rows={3} required />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Kategori Tugas</Label>
+                          <select 
+                            id="admin-task-cat" 
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"
+                            onChange={(e) => {
+                              const subSelect = document.getElementById("admin-task-subcat") as HTMLSelectElement;
+                              if (subSelect) {
+                                const selCat = e.target.value;
+                                const matchedSubs = categoriesList.filter((c: any) => c.categoryName === selCat);
+                                subSelect.innerHTML = matchedSubs.map((sub: any) => `<option value="${sub.subCategoryName}">${sub.subCategoryName}</option>`).join("") || '<option value="">(Tidak ada sub kategori)</option>';
+                              }
+                            }}
+                          >
+                            {uniqueCategories.length > 0 ? uniqueCategories.map((cat: any) => <option key={cat} value={String(cat)}>{String(cat)}</option>) : (
+                              <>
+                                <option value="Communication & Administration">Communication & Administration</option>
+                                <option value="Operational & Facility">Operational & Facility</option>
+                                <option value="Creative & Media">Creative & Media</option>
+                              </>
+                            )}
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Sub Kategori</Label>
+                          <select id="admin-task-subcat" className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                            {categoriesList.filter((c: any) => uniqueCategories.length === 0 || c.categoryName === uniqueCategories[0]).map((sub: any) => (
+                              <option key={sub.id} value={String(sub.subCategoryName)}>{String(sub.subCategoryName)}</option>
+                            ))}
+                            {categoriesList.length === 0 && <option value="Umum">Umum</option>}
+                          </select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Tingkat Prioritas</Label>
+                          <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                            <option>Tinggi</option>
+                            <option>Sedang</option>
+                            <option>Rendah</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Estimasi Waktu Selesai (Deadline) *</Label>
+                          <Input type="date" required />
+                        </div>
+                      </div>
+                      <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas ke Staff</Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </section>
+            );
+          })()}
 
-          {activeNav === "Tugas Rutin" && (
-            <section className="space-y-5">
-              <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                <CardHeader className="border-b border-slate-100 pb-4">
-                  <CardTitle className="text-lg">Kelola Tugas Rutin (Berulang)</CardTitle>
-                  <p className="mt-1 text-xs text-slate-500">Atur tugas berulang otomatis, misalnya Doa Setia setiap hari Senin jam 16:00, yang otomatis masuk ke daftar tugas karyawan.</p>
-                </CardHeader>
-                <CardContent className="pt-6">
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    toast.success("Tugas rutin berhasil dijadwalkan!");
-                  }} className="space-y-4 max-w-2xl">
-                    <div className="space-y-2">
-                      <Label>Nama Tugas Rutin *</Label>
-                      <Input placeholder="Contoh: Doa Setia Mingguan" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Frekuensi Pengulangan</Label>
-                      <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                        <option>Setiap Hari Senin (16:00)</option>
-                        <option>Setiap Minggu</option>
-                        <option>Setiap Bulan</option>
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Ditujukan Kepada Karyawan</Label>
-                      <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                        <option>Semua Staff Fulltimer</option>
-                        {taskStaffOptions.map(s => <option key={s}>{s}</option>)}
-                      </select>
-                    </div>
-                    <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Tugas Rutin</Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </section>
-          )}
+          {activeNav === "Tugas Rutin" && (() => {
+            const [freqType, setFreqType] = useState("Mingguan");
+            return (
+              <section className="space-y-5">
+                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="border-b border-slate-100 pb-4">
+                    <CardTitle className="text-lg">Kelola Tugas Rutin (Berulang)</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Atur tugas berulang otomatis dengan frekuensi fleksibel (Harian, Mingguan, Bulanan) yang otomatis masuk ke kalender dan daftar tugas karyawan.</p>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    <form onSubmit={(e) => {
+                      e.preventDefault();
+                      toast.success("Tugas rutin fleksibel berhasil dijadwalkan!");
+                    }} className="space-y-4 max-w-2xl">
+                      <div className="space-y-2">
+                        <Label>Nama Tugas Rutin *</Label>
+                        <Input placeholder="Contoh: Doa Setia Mingguan / Maintenance Ruangan" required />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Frekuensi Pengulangan</Label>
+                          <select 
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"
+                            value={freqType}
+                            onChange={(e) => setFreqType(e.target.value)}
+                          >
+                            <option value="Harian">Harian (Setiap Hari)</option>
+                            <option value="Mingguan">Mingguan (Pilih Hari)</option>
+                            <option value="Bulanan">Bulanan (Tanggal Tertentu)</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Detail Waktu & Hari</Label>
+                          {freqType === "Harian" && (
+                            <Input placeholder="Contoh: Setiap jam 16:00" defaultValue="Pukul 08:00 WIB" required />
+                          )}
+                          {freqType === "Mingguan" && (
+                            <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                              <option>Setiap Hari Senin (16:00)</option>
+                              <option>Setiap Hari Selasa (16:00)</option>
+                              <option>Setiap Hari Rabu (16:00)</option>
+                              <option>Setiap Hari Kamis (16:00)</option>
+                              <option>Setiap Hari Jumat (16:00)</option>
+                              <option>Setiap Hari Sabtu (10:00)</option>
+                              <option>Setiap Hari Minggu (08:00)</option>
+                            </select>
+                          )}
+                          {freqType === "Bulanan" && (
+                            <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                              <option>Tanggal 1 Setiap Bulan</option>
+                              <option>Tanggal 15 Setiap Bulan</option>
+                              <option>Akhir Bulan (Tanggal 28)</option>
+                            </select>
+                          )}
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Ditujukan Kepada Karyawan</Label>
+                        <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                          <option value="">Semua Staff Fulltimer (Umum)</option>
+                          {visibleStaffProfiles.map((s: any) => (
+                            <option key={s.id ?? s.userId} value={s.personName ?? s.name}>
+                              {s.personName ?? s.name} {s.divisi ? `(${s.divisi})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Deskripsi / Instruksi Tugas</Label>
+                        <Textarea placeholder="Instruksi detail pelaksanaan tugas rutin..." rows={2} />
+                      </div>
+                      <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Tugas Rutin</Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </section>
+            );
+          })()}
 
           {activeNav === "Laporan Tugas" && (
             <section className="space-y-5">
