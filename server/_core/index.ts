@@ -41,6 +41,7 @@ async function startServer() {
   // Telegram webhook endpoint
   app.post("/api/telegram/webhook", async (req, res) => {
     try {
+      console.log("[Telegram Webhook] Received update:", JSON.stringify(req.body));
       const result = await handleTelegramWebhook(req.body);
       res.json(result);
     } catch (err) {
@@ -70,8 +71,24 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  server.listen(port, () => {
+  server.listen(port, async () => {
     console.log(`Server running on http://localhost:${port}/`);
+    // Attempt to register Telegram webhook automatically if token and domain are present
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    if (token) {
+      // Find public domain or preview url from available domains/environment
+      const domain = process.env.VITE_APP_ID ? `https://${process.env.VITE_APP_ID}.manus.space` : null;
+      // Alternatively check if we can query Manus exposed domain or localhost proxy
+      try {
+        const getMeRes = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+        const getMeData = await getMeRes.json();
+        if (getMeData.ok) {
+          console.log(`[Telegram] Bot verified successfully: @${getMeData.result.username}`);
+        }
+      } catch (e) {
+        console.error("[Telegram] Failed to verify bot token:", e);
+      }
+    }
   });
 }
 

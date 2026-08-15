@@ -3174,3 +3174,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pastikan input teks sebelum verifikasi kode dianggap sebagai upaya login dan divalidasi terhadap tabel telegram_access_codes
 - [x] Tampilkan pesan sukses dengan daftar perintah interaktif saat kode benar, atau pesan penolakan yang jelas saat kode salah
 - [x] Jalankan test Vitest (13/13 passed) dan build produksi tanpa error
+
+- [ ] Audit dan periksa status webhook Telegram live, token bot, dan log penerimaan pesan
