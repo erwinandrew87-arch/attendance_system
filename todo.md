@@ -3225,10 +3225,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan test, type-check, build, verifikasi UI, dan checkpoint publikasi.
 
 ## Staff Room Booking Permission Regression — 2026-08-15
-- [ ] Audit penyimpanan `canManageRoomBooking` dan query profil Staff.
-- [ ] Pastikan menu Pemesanan Ruangan muncul ketika izin karyawan aktif dan profil sudah diperbarui.
-- [ ] Pastikan karyawan tanpa izin tetap tidak melihat menu dan tidak dapat memakai prosedur admin.
-- [ ] Jalankan test role/access, type-check, build, verifikasi login ulang, dan checkpoint publikasi.
+- [x] Audit penyimpanan `canManageRoomBooking` dan query profil Staff.
+- [x] Pastikan menu Pemesanan Ruangan muncul ketika izin karyawan aktif dan profil sudah diperbarui.
+- [x] Pastikan karyawan tanpa izin tetap tidak melihat menu dan tidak dapat memakai prosedur admin.
+- [x] Jalankan test role/access, type-check, build, verifikasi login ulang, dan checkpoint publikasi.
 
 ## Staff Room Booking Permissions Completed
 - [x] Pastikan field `canManageRoomBooking` tersimpan dengan benar di tabel `staff_profiles` saat Admin mengubah data karyawan.
