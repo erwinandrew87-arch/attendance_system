@@ -3102,3 +3102,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 ### Update Room Conflict Alert Text
 - [ ] Ubah teks pesan error bentrok di `PublicRoomBook.tsx` menjadi: "Maaf, Anda tidak dapat melakukan pengajuan penggunaan ruangan dikarenakan ruangan tidak tersedia."
 - [ ] Jalankan unit test Vitest, type-check, dan build produksi.
+
+### Fix Admin Auto-Login & Restore Admin Task/Routine Menus
+- [ ] Periksa endpoint auth / `server/_core/oauth.ts` atau middleware agar akun Google Owner (`erwin.andrew87@gmail.com`) selalu dikenali sebagai admin dan tidak tertimpa nama demo default.
+- [ ] Periksa `AdminPortalMockup.tsx` untuk mengembalikan dan memastikan sub-menu "Tugas", "Tambah Tugas", dan "Tugas Rutin" muncul dengan lengkap di bawah grup Laporan / Operasional Admin.
+- [ ] Jalankan unit test Vitest, type-check, dan build produksi.

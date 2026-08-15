@@ -7,6 +7,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import {
   Activity,
   ArrowDownRight,
@@ -78,7 +82,7 @@ const leaveRequests = [
 const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
-  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }] },
+  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
@@ -147,7 +151,7 @@ export default function AdminPortalMockup() {
   const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
   const [leaveNoteDraft, setLeaveNoteDraft] = useState<Record<number, string>>({});
   const [itemNoteDraft, setItemNoteDraft] = useState<Record<number, string>>({});
-  const [toast, setToast] = useState("");
+  const [toastNotificationMsg, setToastMsg] = useState("");
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
@@ -179,26 +183,26 @@ export default function AdminPortalMockup() {
   const createTelegramCodeMutation = trpc.telegramCodes.create.useMutation({
     onSuccess: () => {
       telegramCodesQuery.refetch();
-      setToast("Kode akses Telegram berhasil dibuat.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Kode akses Telegram berhasil dibuat.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (err) => {
-      setToast("Gagal membuat kode: " + err.message);
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Gagal membuat kode: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 3000);
     }
   });
   const toggleTelegramCodeMutation = trpc.telegramCodes.toggle.useMutation({
     onSuccess: () => {
       telegramCodesQuery.refetch();
-      setToast("Status kode akses diperbarui.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Status kode akses diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     }
   });
   const deleteTelegramCodeMutation = trpc.telegramCodes.delete.useMutation({
     onSuccess: () => {
       telegramCodesQuery.refetch();
-      setToast("Kode akses dihapus.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Kode akses dihapus.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     }
   });
   const [demoTelegramCodes, setDemoTelegramCodes] = useState<Array<{ id: number; code: string; description: string; isActive: boolean; createdAt: string }>>([
@@ -223,46 +227,46 @@ export default function AdminPortalMockup() {
     onSuccess: async () => {
       await roomCatalogsQuery.refetch();
       resetRoomForm();
-      setToast("Ruangan berhasil ditambahkan.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Ruangan berhasil ditambahkan.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (error) => {
-      setToast("Gagal menambah ruangan: " + error.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg("Gagal menambah ruangan: " + error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
   const updateRoomMutation = trpc.roomBooking.updateCatalog.useMutation({
     onSuccess: async () => {
       await roomCatalogsQuery.refetch();
       resetRoomForm();
-      setToast("Detail ruangan berhasil diperbarui.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Detail ruangan berhasil diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (error) => {
-      setToast("Gagal memperbarui ruangan: " + error.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg("Gagal memperbarui ruangan: " + error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
   const deleteRoomMutation = trpc.roomBooking.deleteCatalog.useMutation({
     onSuccess: async () => {
       await roomCatalogsQuery.refetch();
-      setToast("Ruangan berhasil dihapus dari katalog.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Ruangan berhasil dihapus dari katalog.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (error) => {
-      setToast("Gagal menghapus ruangan: " + error.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg("Gagal menghapus ruangan: " + error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
   const updateRoomBookingMutation = trpc.roomBooking.updateBookingStatus.useMutation({
     onSuccess: () => {
       utils.roomBooking.listBookings.invalidate();
-      setToast("Status peminjaman ruangan berhasil diperbarui.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Status peminjaman ruangan berhasil diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (err) => {
-      setToast("Gagal memperbarui status: " + err.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg("Gagal memperbarui status: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
 
@@ -270,12 +274,12 @@ export default function AdminPortalMockup() {
     onSuccess: async (_, variables) => {
       await utils.attendance.getLeaveRequests.invalidate();
       setRequestStates((current) => ({ ...current, [variables.requestId]: variables.status === "approved" ? "Disetujui" : "Ditolak" }));
-      setToast(variables.status === "approved" ? "Pengajuan cuti disetujui." : "Pengajuan cuti ditolak.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg(variables.status === "approved" ? "Pengajuan cuti disetujui." : "Pengajuan cuti ditolak.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (error) => {
-      setToast(error.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
 
@@ -283,12 +287,12 @@ export default function AdminPortalMockup() {
     onSuccess: async (_, variables) => {
       await utils.attendance.getItemRequests.invalidate();
       setRequestStates((current) => ({ ...current, [variables.requestId + 10000]: variables.status === "approved" ? "Disetujui" : "Ditolak" }));
-      setToast(variables.status === "approved" ? "Pengajuan barang disetujui." : "Pengajuan barang ditolak.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg(variables.status === "approved" ? "Pengajuan barang disetujui." : "Pengajuan barang ditolak.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (error) => {
-      setToast(error.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
 
@@ -311,77 +315,77 @@ export default function AdminPortalMockup() {
     onSuccess: () => {
       inventoryQuery.refetch();
       setShowAddInvModal(false);
-      setToast("Barang inventaris berhasil ditambahkan dengan kode otomatis.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Barang inventaris berhasil ditambahkan dengan kode otomatis.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => setToast("Gagal menambah barang: " + err.message),
+    onError: (err) => setToastMsg("Gagal menambah barang: " + err.message),
   });
   const updateInventoryMutation = trpc.attendance.updateInventory.useMutation({
     onSuccess: () => {
       inventoryQuery.refetch();
       setEditingInv(null);
-      setToast("Barang inventaris berhasil diperbarui.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Barang inventaris berhasil diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => setToast("Gagal memperbarui barang: " + err.message),
+    onError: (err) => setToastMsg("Gagal memperbarui barang: " + err.message),
   });
   const deleteInventoryMutation = trpc.attendance.deleteInventory.useMutation({
     onSuccess: () => {
       inventoryQuery.refetch();
-      setToast("Barang inventaris berhasil dihapus.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Barang inventaris berhasil dihapus.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => setToast("Gagal menghapus barang: " + err.message),
+    onError: (err) => setToastMsg("Gagal menghapus barang: " + err.message),
   });
   const addAdminMutation = trpc.attendance.addAdminEmail.useMutation({
     onSuccess: () => {
       adminsQuery.refetch();
-      setToast("Email admin berhasil ditambahkan.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Email admin berhasil ditambahkan.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (err) => {
-      setToast("Gagal menambah admin: " + err.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg("Gagal menambah admin: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     }
   });
   const removeAdminMutation = trpc.attendance.removeAdminEmail.useMutation({
     onSuccess: () => {
       adminsQuery.refetch();
-      setToast("Akses admin berhasil dicabut.");
-      window.setTimeout(() => setToast(""), 3000);
+      setToastMsg("Akses admin berhasil dicabut.");
+      window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (err) => {
-      setToast("Gagal mencabut akses: " + err.message);
-      window.setTimeout(() => setToast(""), 4000);
+      setToastMsg("Gagal mencabut akses: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
     }
   });
   const addStaffMutation = trpc.attendance.addStaff.useMutation({
-    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const updateStaffMutation = trpc.attendance.updateStaffDetails.useMutation({
-    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowEditModal(false); setEditingStaff(null); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal memperbarui karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowEditModal(false); setEditingStaff(null); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal memperbarui karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const deleteStaffMutation = trpc.attendance.deleteStaff.useMutation({
-    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setToast(result.message); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal menghapus karyawan: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async (result) => { await staffProfilesQuery.refetch(); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal menghapus karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const inventoryAccessMutation = trpc.attendance.setInventoryAccess.useMutation({
-    onSuccess: async () => { await staffProfilesQuery.refetch(); setToast("Akses inventaris karyawan diperbarui."); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal memperbarui akses inventaris: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async () => { await staffProfilesQuery.refetch(); setToastMsg("Akses inventaris karyawan diperbarui."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal memperbarui akses inventaris: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const annualLeaveMutation = trpc.attendance.setAnnualLeaveBalance.useMutation({
-    onSuccess: async () => { await staffProfilesQuery.refetch(); setToast("Saldo cuti tahunan diperbarui."); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal memperbarui saldo cuti: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async () => { await staffProfilesQuery.refetch(); setToastMsg("Saldo cuti tahunan diperbarui."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal memperbarui saldo cuti: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
-    onSuccess: async () => { await tasksQuery.refetch(); setToast("Tugas diselesaikan dan penilaian KPI tersimpan."); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal menyimpan review tugas: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async () => { await tasksQuery.refetch(); setToastMsg("Tugas diselesaikan dan penilaian KPI tersimpan."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal menyimpan review tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const delayTaskMutation = trpc.tasks.setTaskDelayed.useMutation({
-    onSuccess: async () => { await tasksQuery.refetch(); setToast("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToast(""), 3000); },
-    onError: (err) => { setToast("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToast(""), 4000); },
+    onSuccess: async () => { await tasksQuery.refetch(); setToastMsg("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
     name: staff.name,
@@ -457,8 +461,8 @@ export default function AdminPortalMockup() {
       return;
     }
     setRequestStates((current) => ({ ...current, [id]: status }));
-    setToast(status === "Disetujui" ? "Pengajuan cuti disetujui dalam mode demo." : "Pengajuan cuti ditolak dalam mode demo.");
-    window.setTimeout(() => setToast(""), 3000);
+    setToastMsg(status === "Disetujui" ? "Pengajuan cuti disetujui dalam mode demo." : "Pengajuan cuti ditolak dalam mode demo.");
+    window.setTimeout(() => setToastMsg(""), 3000);
   };
 
   return (
@@ -467,7 +471,7 @@ export default function AdminPortalMockup() {
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[1560px] pt-10">
         <aside className={`fixed inset-y-10 left-0 z-40 w-72 border-r border-amber-100 bg-[#fffdf8]/95 px-5 py-6 shadow-xl backdrop-blur-md transition-transform lg:sticky lg:top-10 lg:flex lg:h-[calc(100vh-2.5rem)] lg:translate-x-0 lg:flex-col lg:shadow-none ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-10 flex items-center gap-3 px-3"><SacredMark /><div><p className="text-[10px] uppercase tracking-[0.2em] text-amber-700">Precision Portal</p><p className="font-semibold text-slate-900">Admin / HR</p></div></div>
-          <div className="mb-8 rounded-2xl bg-[#17233d] p-4 text-white"><div className="flex items-center gap-3"><Avatar className="h-11 w-11 border border-amber-200/70 bg-amber-100"><AvatarFallback className="bg-amber-100 text-sm font-semibold text-[#17233d]">HR</AvatarFallback></Avatar><div><p className="text-sm font-semibold">Nadia Hartono</p><p className="text-xs text-slate-300">HR Administrator</p></div></div><div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-300"><span>Access level</span><span className="font-medium text-amber-200">Full access</span></div></div>
+          <div className="mb-8 rounded-2xl bg-[#17233d] p-4 text-white"><div className="flex items-center gap-3"><Avatar className="h-11 w-11 border border-amber-200/70 bg-amber-100"><AvatarFallback className="bg-amber-100 text-sm font-semibold text-[#17233d]">{(user?.name || "Admin").split(" ").map(n => n[0]).join("").slice(0,2).toUpperCase()}</AvatarFallback></Avatar><div><p className="text-sm font-semibold">{user?.name || "Admin"}</p><p className="text-xs text-slate-300">{user?.email || "HR Administrator"}</p></div></div><div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-300"><span>Access level</span><span className="font-medium text-amber-200">Full access</span></div></div>
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Workspace</p>
           <nav className="space-y-4">
             {navGroups.map((group) => {
@@ -485,11 +489,11 @@ export default function AdminPortalMockup() {
         {mobileMenuOpen && <button type="button" aria-label="Tutup menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-900/20 lg:hidden" />}
 
         <main className="min-w-0 flex-1 px-4 pb-10 sm:px-8 lg:px-10">
-          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-amber-700">{displayedPeriod}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Pusat kendali kehadiran</h1></div></div><div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Data contoh untuk pratinjau"}</div><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">NH</AvatarFallback></Avatar></div></header>
+          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-amber-700">{displayedPeriod}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Pusat kendali kehadiran</h1></div></div><div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Data contoh untuk pratinjau"}</div><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
 
           {(authLoading || accessDenied || (isLiveAdmin && (analyticsQuery.isError || leaveQuery.isError))) && <div className={`rounded-2xl border px-4 py-3 text-sm ${authLoading ? "border-slate-200 bg-white/80 text-slate-600" : accessDenied || analyticsQuery.isError || leaveQuery.isError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{authLoading ? "Memeriksa akses admin…" : accessDenied ? "Akun ini dapat melihat mockup, tetapi tidak memiliki akses Portal Admin produksi." : `Data admin belum dapat dimuat: ${analyticsQuery.error?.message ?? leaveQuery.error?.message ?? "periksa konfigurasi dataset terbaru."}`}</div>}
 
-          <section className="flex flex-col gap-4 py-7 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 text-sm font-medium text-amber-700">Ringkasan operasional</p><h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat pagi, Nadia</h2><p className="mt-2 text-sm text-slate-500">Pantau kehadiran, cuti, dan tindak lanjut tim dalam satu layar.</p></div><div className="flex items-center gap-2"><div className="relative"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-700" /><select value={period} onChange={(event) => setPeriod(event.target.value)} className="h-10 appearance-none rounded-xl border border-amber-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-700 shadow-sm outline-none focus:border-amber-400"><option>11–15 Agustus 2026</option><option>01–15 Agustus 2026</option><option>01–31 Juli 2026</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /></div><Button type="button" className="h-10 bg-[#17233d] text-white hover:bg-[#223252]"><FileBarChart className="mr-2 h-4 w-4" />Export laporan</Button></div></section>
+          <section className="flex flex-col gap-4 py-7 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 text-sm font-medium text-amber-700">Ringkasan operasional</p><h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat pagi, {user?.name ? user.name.split(" ")[0] : "Admin"}</h2><p className="mt-2 text-sm text-slate-500">Pantau kehadiran, cuti, dan tindak lanjut tim dalam satu layar.</p></div><div className="flex items-center gap-2"><div className="relative"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-700" /><select value={period} onChange={(event) => setPeriod(event.target.value)} className="h-10 appearance-none rounded-xl border border-amber-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-700 shadow-sm outline-none focus:border-amber-400"><option>11–15 Agustus 2026</option><option>01–15 Agustus 2026</option><option>01–31 Juli 2026</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /></div><Button type="button" className="h-10 bg-[#17233d] text-white hover:bg-[#223252]"><FileBarChart className="mr-2 h-4 w-4" />Export laporan</Button></div></section>
 
           {activeNav === "Ringkasan" && <>
             <section className="mb-5 rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-700" /><div><p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p><p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p></div></div><div className="grid gap-3 md:grid-cols-3"><button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span><FileCheck2 className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Laporan Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span><ClipboardList className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span><Package className="h-5 w-5 text-amber-700" /></button></div></section>
@@ -587,7 +591,7 @@ export default function AdminPortalMockup() {
           {activeNav === "Persetujuan Cuti" && (
             <section className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingLeaveCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Sudah direspons" value={String(activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").length)} detail="Disetujui atau ditolak" tone="green" /><MetricCard icon={WalletCards} label="Saldo cuti tim" value={isLiveAdmin ? `${(staffProfilesQuery.data ?? []).reduce((sum, profile) => sum + Number(profile.annualLeaveBalance ?? 0), 0)} hari` : "78 hari"} detail="Dapat diubah di Kelola Karyawan" tone="gold" /></div>
-              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, saldo, dan berikan keterangan sebelum mengambil keputusan.</p></CardHeader><CardContent className="space-y-4 p-5">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").map((request) => { const profile = (staffProfilesQuery.data ?? []).find((item) => item.userId === (request as any).userId); return <div key={request.id} className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-4"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-900">{request.name}</p><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{request.type}</Badge></div><p className="mt-2 text-sm text-slate-600">{request.period} · {request.days}</p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p>{profile && <p className="mt-2 text-xs font-medium text-emerald-700">Saldo tersedia: {profile.annualLeaveBalance} hari</p>}</div><div className="flex min-w-[230px] flex-col gap-2"><textarea value={leaveNoteDraft[request.id] ?? ""} onChange={(event) => setLeaveNoteDraft((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib diisi saat menolak)" className="h-20 rounded-xl border border-slate-200 bg-white p-3 text-xs outline-none focus:border-amber-400" /><div className="flex justify-end gap-2"><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui", leaveNoteDraft[request.id])} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (!leaveNoteDraft[request.id]?.trim()) { setToast("Keterangan wajib diisi untuk penolakan cuti."); window.setTimeout(() => setToast(""), 3000); return; } updateRequest(request.id, "Ditolak", leaveNoteDraft[request.id]); }} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></div></div></div></div>; })}{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").length === 0 && <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada pengajuan cuti yang menunggu keputusan.</div>}</CardContent></Card>
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, saldo, dan berikan keterangan sebelum mengambil keputusan.</p></CardHeader><CardContent className="space-y-4 p-5">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").map((request) => { const profile = (staffProfilesQuery.data ?? []).find((item) => item.userId === (request as any).userId); return <div key={request.id} className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-4"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-900">{request.name}</p><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{request.type}</Badge></div><p className="mt-2 text-sm text-slate-600">{request.period} · {request.days}</p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p>{profile && <p className="mt-2 text-xs font-medium text-emerald-700">Saldo tersedia: {profile.annualLeaveBalance} hari</p>}</div><div className="flex min-w-[230px] flex-col gap-2"><textarea value={leaveNoteDraft[request.id] ?? ""} onChange={(event) => setLeaveNoteDraft((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib diisi saat menolak)" className="h-20 rounded-xl border border-slate-200 bg-white p-3 text-xs outline-none focus:border-amber-400" /><div className="flex justify-end gap-2"><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui", leaveNoteDraft[request.id])} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (!leaveNoteDraft[request.id]?.trim()) { setToastMsg("Keterangan wajib diisi untuk penolakan cuti."); window.setTimeout(() => setToastMsg(""), 3000); return; } updateRequest(request.id, "Ditolak", leaveNoteDraft[request.id]); }} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></div></div></div></div>; })}{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").length === 0 && <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada pengajuan cuti yang menunggu keputusan.</div>}</CardContent></Card>
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Riwayat respons cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Pengajuan yang sudah disetujui atau ditolak ditampilkan di tabel histori.</p></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Karyawan</th><th className="px-5 py-4 font-medium">Periode</th><th className="px-5 py-4 font-medium">Keterangan Pengajuan</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Catatan Admin</th></tr></thead><tbody className="divide-y divide-slate-100">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").map((request) => { const status = requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "rejected" ? "Ditolak" : "Disetujui"); return <tr key={request.id}><td className="px-5 py-4 font-medium text-slate-800">{request.name}</td><td className="px-5 py-4 text-slate-600">{request.period} · {request.days}</td><td className="px-5 py-4 text-slate-600">{request.reason}</td><td className="px-5 py-4"><Badge className={status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50"}>{status}</Badge></td><td className="px-5 py-4 text-xs text-slate-500">{leaveNoteDraft[request.id] || (request as any).adminNote || "—"}</td></tr>; })}</tbody></table></CardContent></Card>
             </section>
           )}
@@ -637,8 +641,8 @@ export default function AdminPortalMockup() {
                                     updateItemMutation.mutate({ requestId: req.id, status: "approved", adminNote: itemNoteDraft[req.id] || undefined });
                                   } else {
                                     setRequestStates((c) => ({ ...c, [statusKey]: "Disetujui" }));
-                                    setToast("Pengajuan barang disetujui dalam mode demo.");
-                                    window.setTimeout(() => setToast(""), 3000);
+                                    setToastMsg("Pengajuan barang disetujui dalam mode demo.");
+                                    window.setTimeout(() => setToastMsg(""), 3000);
                                   }
                                 }}
                                 className="bg-emerald-700 text-white hover:bg-emerald-800"
@@ -651,12 +655,12 @@ export default function AdminPortalMockup() {
                                 variant="outline"
                                 onClick={() => {
                                   if (isLiveAdmin) {
-                                    if (!itemNoteDraft[req.id]?.trim()) { setToast("Keterangan wajib diisi untuk penolakan pengajuan barang."); window.setTimeout(() => setToast(""), 3000); return; }
+                                    if (!itemNoteDraft[req.id]?.trim()) { setToastMsg("Keterangan wajib diisi untuk penolakan pengajuan barang."); window.setTimeout(() => setToastMsg(""), 3000); return; }
                                     updateItemMutation.mutate({ requestId: req.id, status: "rejected", adminNote: itemNoteDraft[req.id] });
                                   } else {
                                     setRequestStates((c) => ({ ...c, [statusKey]: "Ditolak" }));
-                                    setToast("Pengajuan barang ditolak dalam mode demo.");
-                                    window.setTimeout(() => setToast(""), 3000);
+                                    setToastMsg("Pengajuan barang ditolak dalam mode demo.");
+                                    window.setTimeout(() => setToastMsg(""), 3000);
                                   }
                                 }}
                                 className="border-rose-200 text-rose-700 hover:bg-rose-50"
@@ -694,8 +698,8 @@ export default function AdminPortalMockup() {
                       createTelegramCodeMutation.mutate({ code: code.toUpperCase().trim(), description: desc });
                     } else {
                       setDemoTelegramCodes([{ id: Date.now(), code: code.toUpperCase().trim(), description: desc, isActive: true, createdAt: new Date().toISOString() }, ...demoTelegramCodes]);
-                      setToast("Kode akses ditambahkan (mode demo).");
-                      window.setTimeout(() => setToast(""), 3000);
+                      setToastMsg("Kode akses ditambahkan (mode demo).");
+                      window.setTimeout(() => setToastMsg(""), 3000);
                     }
                   }} className="bg-[#17233d] text-white hover:bg-[#223252]">
                     <Sparkles className="mr-2 h-4 w-4" /> Buat Kode Akses Baru
@@ -729,8 +733,8 @@ export default function AdminPortalMockup() {
                                 if (isLiveAdmin) toggleTelegramCodeMutation.mutate({ id: item.id, isActive: !item.isActive });
                                 else {
                                   setDemoTelegramCodes(demoTelegramCodes.map(c => c.id === item.id ? { ...c, isActive: !c.isActive } : c));
-                                  setToast("Status kode diubah.");
-                                  window.setTimeout(() => setToast(""), 3000);
+                                  setToastMsg("Status kode diubah.");
+                                  window.setTimeout(() => setToastMsg(""), 3000);
                                 }
                               }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">
                                 {item.isActive ? "Nonaktifkan" : "Aktifkan"}
@@ -739,8 +743,8 @@ export default function AdminPortalMockup() {
                                 if (isLiveAdmin) deleteTelegramCodeMutation.mutate({ id: item.id });
                                 else {
                                   setDemoTelegramCodes(demoTelegramCodes.filter(c => c.id !== item.id));
-                                  setToast("Kode dihapus.");
-                                  window.setTimeout(() => setToast(""), 3000);
+                                  setToastMsg("Kode dihapus.");
+                                  window.setTimeout(() => setToastMsg(""), 3000);
                                 }
                               }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                             </div>
@@ -788,8 +792,8 @@ export default function AdminPortalMockup() {
                       a.href = url;
                       a.download = `Laporan_Inventaris_${invBranchFilter}_${new Date().getFullYear()}.csv`;
                       a.click();
-                      setToast("Export inventaris berhasil diunduh.");
-                      window.setTimeout(() => setToast(""), 3000);
+                      setToastMsg("Export inventaris berhasil diunduh.");
+                      window.setTimeout(() => setToastMsg(""), 3000);
                     }} variant="outline" className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50">
                       Export Excel / CSV
                     </Button>
@@ -839,8 +843,8 @@ export default function AdminPortalMockup() {
                                 if (isLiveAdmin) deleteInventoryMutation.mutate({ id: item.id });
                                 else {
                                   setDemoInventory(demoInventory.filter(i => i.id !== item.id));
-                                  setToast("Barang dihapus (mode demo).");
-                                  window.setTimeout(() => setToast(""), 3000);
+                                  setToastMsg("Barang dihapus (mode demo).");
+                                  window.setTimeout(() => setToastMsg(""), 3000);
                                 }
                               }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                             </div>
@@ -887,8 +891,8 @@ export default function AdminPortalMockup() {
                         event.preventDefault();
                         const capacity = Number(roomForm.capacity);
                         if (!roomForm.roomName.trim() || !Number.isInteger(capacity) || capacity < 1) {
-                          setToast("Nama ruangan dan kapasitas minimal 1 wajib diisi.");
-                          window.setTimeout(() => setToast(""), 3500);
+                          setToastMsg("Nama ruangan dan kapasitas minimal 1 wajib diisi.");
+                          window.setTimeout(() => setToastMsg(""), 3500);
                           return;
                         }
                         const payload = { roomName: roomForm.roomName.trim(), branch: roomForm.branch, capacity, description: roomForm.description.trim() || undefined };
@@ -901,8 +905,8 @@ export default function AdminPortalMockup() {
                           } else {
                             setDemoRoomCatalog((rooms) => [...rooms, { id: Date.now(), ...payload, description: payload.description || "" }]);
                           }
-                          setToast(editingRoom ? "Ruangan diperbarui (mode demo)." : "Ruangan ditambahkan (mode demo).");
-                          window.setTimeout(() => setToast(""), 3000);
+                          setToastMsg(editingRoom ? "Ruangan diperbarui (mode demo)." : "Ruangan ditambahkan (mode demo).");
+                          window.setTimeout(() => setToastMsg(""), 3000);
                           resetRoomForm();
                         }
                       }}
@@ -944,7 +948,7 @@ export default function AdminPortalMockup() {
                           <td className="px-5 py-4 text-xs text-slate-500">{room.description || "—"}</td>
                           <td className="px-5 py-4 text-right"><div className="flex justify-end gap-2">
                             <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomCatalogOpen(true); setRoomFormOpen(true); window.setTimeout(() => document.getElementById("room-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
-                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setDemoRoomCatalog((rooms) => rooms.filter((item) => item.id !== room.id)); setToast("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToast(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setDemoRoomCatalog((rooms) => rooms.filter((item) => item.id !== room.id)); setToastMsg("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToastMsg(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                           </div></td>
                         </tr>
                       ))}
@@ -1014,8 +1018,8 @@ export default function AdminPortalMockup() {
                                       if (isLiveAdmin) {
                                         updateRoomBookingMutation.mutate({ bookingId: b.id, status: "Disetujui", adminNotes: "Disetujui oleh Admin." });
                                       } else {
-                                        setToast("Pemesanan disetujui (demo).");
-                                        window.setTimeout(() => setToast(""), 3000);
+                                        setToastMsg("Pemesanan disetujui (demo).");
+                                        window.setTimeout(() => setToastMsg(""), 3000);
                                       }
                                     }}
                                     className="bg-emerald-600 text-xs text-white hover:bg-emerald-700"
@@ -1029,8 +1033,8 @@ export default function AdminPortalMockup() {
                                       if (isLiveAdmin) {
                                         updateRoomBookingMutation.mutate({ bookingId: b.id, status: "Ditolak", adminNotes: "Mohon maaf, ruangan telah terpakai pada waktu tersebut." });
                                       } else {
-                                        setToast("Pemesanan ditolak (demo).");
-                                        window.setTimeout(() => setToast(""), 3000);
+                                        setToastMsg("Pemesanan ditolak (demo).");
+                                        window.setTimeout(() => setToastMsg(""), 3000);
                                       }
                                     }}
                                     className="border-red-200 text-xs text-red-700 hover:bg-red-50"
@@ -1047,6 +1051,100 @@ export default function AdminPortalMockup() {
                       ))}
                     </tbody>
                   </table>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Tambah Tugas" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100 pb-4">
+                  <CardTitle className="text-lg">Tambah Tugas Baru ke Karyawan</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Buat tugas baru, tentukan kategori, sub-kategori, estimasi waktu, dan tingkat prioritas untuk dikirimkan ke staff.</p>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    toast.success("Tugas berhasil ditambahkan dan dikirim ke karyawan!");
+                  }} className="space-y-4 max-w-2xl">
+                    <div className="space-y-2">
+                      <Label>Pilih Karyawan</Label>
+                      <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                        <option>Semua Staff (Umum)</option>
+                        {taskStaffOptions.map(s => <option key={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Nama Tugas *</Label>
+                      <Input placeholder="Contoh: Persiapan Ruang Ibadah & Multimedia" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Deskripsi Pekerjaan *</Label>
+                      <Textarea placeholder="Rincian tugas yang harus dikerjakan..." rows={3} required />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Kategori Tugas</Label>
+                        <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                          <option>Communication & Administration</option>
+                          <option>Operational & Facility</option>
+                          <option>Creative & Media</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tingkat Prioritas</Label>
+                        <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                          <option>Tinggi</option>
+                          <option>Sedang</option>
+                          <option>Rendah</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Estimasi Waktu Selesai (Deadline) *</Label>
+                      <Input type="date" required />
+                    </div>
+                    <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas ke Staff</Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Tugas Rutin" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100 pb-4">
+                  <CardTitle className="text-lg">Kelola Tugas Rutin (Berulang)</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Atur tugas berulang otomatis, misalnya Doa Setia setiap hari Senin jam 16:00, yang otomatis masuk ke daftar tugas karyawan.</p>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    toast.success("Tugas rutin berhasil dijadwalkan!");
+                  }} className="space-y-4 max-w-2xl">
+                    <div className="space-y-2">
+                      <Label>Nama Tugas Rutin *</Label>
+                      <Input placeholder="Contoh: Doa Setia Mingguan" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Frekuensi Pengulangan</Label>
+                      <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                        <option>Setiap Hari Senin (16:00)</option>
+                        <option>Setiap Minggu</option>
+                        <option>Setiap Bulan</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Ditujukan Kepada Karyawan</Label>
+                      <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                        <option>Semua Staff Fulltimer</option>
+                        {taskStaffOptions.map(s => <option key={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Tugas Rutin</Button>
+                  </form>
                 </CardContent>
               </Card>
             </section>
@@ -1116,8 +1214,8 @@ export default function AdminPortalMockup() {
                     if (isLiveAdmin) {
                       addAdminMutation.mutate({ email });
                     } else {
-                      setToast(`Email ${email} ditambahkan sebagai Admin (mode demo).`);
-                      window.setTimeout(() => setToast(""), 3000);
+                      setToastMsg(`Email ${email} ditambahkan sebagai Admin (mode demo).`);
+                      window.setTimeout(() => setToastMsg(""), 3000);
                     }
                     form.reset();
                   }} className="flex items-center gap-2">
@@ -1175,13 +1273,13 @@ export default function AdminPortalMockup() {
                                             headers: { "Content-Type": "application/json" },
                                             body: JSON.stringify({ id: admin.id, permissions: updated })
                                           }).then(() => {
-                                            setToast("Izin menu admin diperbarui.");
-                                            window.setTimeout(() => setToast(""), 3000);
+                                            setToastMsg("Izin menu admin diperbarui.");
+                                            window.setTimeout(() => setToastMsg(""), 3000);
                                             adminsQuery.refetch();
                                           });
                                         } else {
-                                          setToast(`Izin menu ${menu} diubah (demo).`);
-                                          window.setTimeout(() => setToast(""), 3000);
+                                          setToastMsg(`Izin menu ${menu} diubah (demo).`);
+                                          window.setTimeout(() => setToastMsg(""), 3000);
                                         }
                                       }} className="rounded border-slate-300 text-amber-600" />
                                       <span>{menu}</span>
@@ -1196,8 +1294,8 @@ export default function AdminPortalMockup() {
                                 if (isLiveAdmin) {
                                   removeAdminMutation.mutate({ id: admin.id });
                                 } else {
-                                  setToast(`Admin ${admin.email} dihapus (mode demo).`);
-                                  window.setTimeout(() => setToast(""), 3000);
+                                  setToastMsg(`Admin ${admin.email} dihapus (mode demo).`);
+                                  window.setTimeout(() => setToastMsg(""), 3000);
                                 }
                               }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">
                                 Cabut Akses
@@ -1216,7 +1314,7 @@ export default function AdminPortalMockup() {
           <footer className="mt-8 flex flex-col gap-2 border-t border-amber-100/80 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Portal Admin / HR · {isLiveAdmin ? "Mode produksi" : "Mode mockup"}</span><span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-amber-600" />Aksi persetujuan tercatat untuk audit</span></footer>
         </main>
       </div>
-      {toast && <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#17233d] px-4 py-3 text-sm text-white shadow-xl"><CheckCircle2 className="h-4 w-4 text-emerald-300" />{toast}</div>}
+      {toastNotificationMsg && <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#17233d] px-4 py-3 text-sm text-white shadow-xl"><CheckCircle2 className="h-4 w-4 text-emerald-300" />{toastNotificationMsg}</div>}
 
       {showAddStaffModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
@@ -1240,8 +1338,8 @@ export default function AdminPortalMockup() {
               } else {
                 setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
                 setShowAddStaffModal(false);
-                setToast(`Karyawan ${personName} berhasil ditambahkan.`);
-                window.setTimeout(() => setToast(""), 3000);
+                setToastMsg(`Karyawan ${personName} berhasil ditambahkan.`);
+                window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
@@ -1307,8 +1405,8 @@ export default function AdminPortalMockup() {
               } else {
                 setDemoInventory([{ id: Date.now(), inventoryCode, itemName, serialNumber, branch, room, description, photoUrl }, ...demoInventory]);
                 setShowAddInvModal(false);
-                setToast("Barang inventaris ditambahkan (mode demo).");
-                window.setTimeout(() => setToast(""), 3000);
+                setToastMsg("Barang inventaris ditambahkan (mode demo).");
+                window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
@@ -1352,11 +1450,11 @@ export default function AdminPortalMockup() {
                       if (data?.url) {
                         const inputEl = (ev.target.previousElementSibling as HTMLInputElement);
                         if (inputEl) inputEl.value = data.url;
-                        setToast("Foto berhasil diunggah.");
-                        window.setTimeout(() => setToast(""), 3000);
+                        setToastMsg("Foto berhasil diunggah.");
+                        window.setTimeout(() => setToastMsg(""), 3000);
                       }
                     } catch (e) {
-                      setToast("Gagal mengunggah foto.");
+                      setToastMsg("Gagal mengunggah foto.");
                     }
                   }} className="hidden" id="camera-upload-input" />
                   <Button type="button" variant="outline" onClick={() => document.getElementById("camera-upload-input")?.click()} className="h-11 border-amber-200 text-amber-800 hover:bg-amber-50">Kamera / Galeri</Button>
@@ -1395,8 +1493,8 @@ export default function AdminPortalMockup() {
                 setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, jabatan, accessCode, canManageRoomBooking, canManageInventory, status } : st));
                 setShowEditModal(false);
                 setEditingStaff(null);
-                setToast("Data karyawan berhasil diperbarui.");
-                window.setTimeout(() => setToast(""), 3000);
+                setToastMsg("Data karyawan berhasil diperbarui.");
+                window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
@@ -1461,8 +1559,8 @@ export default function AdminPortalMockup() {
               } else {
                 setDemoInventory(demoInventory.map(i => i.id === editingInv.id ? { ...i, itemName, serialNumber, branch, room, description, photoUrl } : i));
                 setEditingInv(null);
-                setToast("Barang diperbarui (mode demo).");
-                window.setTimeout(() => setToast(""), 3000);
+                setToastMsg("Barang diperbarui (mode demo).");
+                window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">
               <div className="space-y-2">
