@@ -20,6 +20,16 @@ interface TelegramSession {
 
 const sessions = new Map<number, TelegramSession>();
 
+/**
+ * Telegram Markdown is fragile when user-provided text contains characters such as
+ * underscores or backticks. Messages are intentionally sent as plain text after
+ * removing the small formatting subset used by the bot, so names, phone numbers,
+ * purposes, and booking notes cannot break delivery.
+ */
+export function stripTelegramFormatting(text: string): string {
+  return text.replace(/[\\*_`]/g, "");
+}
+
 async function isValidAccessCode(code: string): Promise<boolean> {
   const database = await getDb();
   if (!database) return code === "RUANGIC"; // fallback
@@ -241,36 +251,37 @@ export async function handleTelegramWebhook(update: any) {
 async function sendTelegramMessage(chatId: number, text: string, replyMarkup?: any) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) {
-    console.error("Telegram send error: TELEGRAM_BOT_TOKEN is missing");
+    console.error("[Telegram] Send skipped: TELEGRAM_BOT_TOKEN is missing");
     return;
   }
+
+  const body: Record<string, unknown> = {
+    chat_id: chatId,
+    text: stripTelegramFormatting(text),
+  };
+  if (replyMarkup) body.reply_markup = replyMarkup;
+
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "Markdown",
-        reply_markup: replyMarkup,
-      }),
+      body: JSON.stringify(body),
     });
     const data = await res.json();
     if (!data.ok) {
-      console.error("Telegram API error response:", data);
-      // Fallback without parse_mode if Markdown parsing failed
-      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: text.replace(/[*_`]/g, ""),
-          reply_markup: replyMarkup,
-        }),
+      console.error("[Telegram] sendMessage failed:", {
+        chatId,
+        errorCode: data.error_code,
+        description: data.description,
       });
+      return;
     }
+    console.log("[Telegram] Message sent:", {
+      chatId,
+      messageId: data.result?.message_id,
+    });
   } catch (err) {
-    console.error("Telegram send exception:", err);
+    console.error("[Telegram] sendMessage exception:", err);
   }
 }
 
@@ -326,8 +337,7 @@ async function renderRoomSelectionKeyboard(chatId: number, selectedIds: number[]
           body: JSON.stringify({
             chat_id: chatId,
             message_id: messageId,
-            text,
-            parse_mode: "Markdown",
+            text: stripTelegramFormatting(text),
             reply_markup: replyMarkup,
           }),
         });

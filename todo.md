@@ -3176,3 +3176,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan test Vitest (13/13 passed) dan build produksi tanpa error
 
 - [x] Audit dan periksa status webhook Telegram live, token bot, dan log penerimaan pesan
+
+- [x] Jalankan skrip diagnostik webhook Telegram live dan periksa status getWebhookInfo serta log server
+
+## Telegram Follow-up — 2026-08-15
+- [x] Perkuat route webhook Telegram agar memisahkan penerimaan update dari pemrosesan async, mencatat hasil pengiriman, dan tetap mengembalikan HTTP 200 dengan cepat.
+- [x] Gunakan URL publik produksi yang stabil untuk registrasi webhook; jangan membentuk URL dari VITE_APP_ID karena itu adalah OAuth App ID.
+- [x] Tambahkan logging aman untuk hasil sendMessage Telegram tanpa mencatat token atau isi sensitif.
+- [x] Uji /start, verifikasi kode akses, dan langkah awal wizard melalui webhook tanpa membuat booking uji palsu.
+- [x] Jalankan test, type-check, build, dan checkpoint setelah perbaikan Telegram selesai.
