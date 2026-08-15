@@ -3131,3 +3131,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan properti `overflow-y-auto` dan tinggi fleksibel pada sidebar Portal Admin (`AdminPortalMockup.tsx`) agar seluruh menu (termasuk tombol Logout di bagian bawah) dapat di-scroll.
 - [x] Pastikan menu "Chat" (Forum Umum & Chat Pribadi) tampil secara jelas di Portal Staff (`StaffPortalMockup.tsx`) dan dapat diakses dengan mudah dari menu utama / sub-menu tugas.
 - [x] Jalankan unit test Vitest, type-check, dan build produksi.
+
+### Floating Chat Button (Bottom-Right) in StaffPortalMockup.tsx
+- [ ] Buat tombol mengambang (floating action button) di pojok kanan bawah Portal Staff (`StaffPortalMockup.tsx`) dengan ikon pesan.
+- [ ] Tambahkan modal/panel dialog chat interaktif saat tombol diklik, berisi tab Forum Umum dan Chat Pribadi.
+- [ ] Jalankan unit test Vitest, type-check, dan build produksi.
+
+- [x] Pindahkan fitur Chat Forum Umum dan Chat Pribadi ke Tombol Melayang (Floating Action Button) di pojok kanan bawah Portal Staff
+- [x] Implementasi pemilihan penerima chat pribadi dan sinkronisasi pesan real-time dengan database tRPC

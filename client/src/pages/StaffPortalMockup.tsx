@@ -206,8 +206,27 @@ function StaffPortalDashboard() {
   const [chatTab, setChatTab] = useState<"general" | "private">("general");
   const [selectedRecipientId, setSelectedRecipientId] = useState<string>("");
   const [chatInput, setChatInput] = useState("");
+  const [floatingChatOpen, setFloatingChatOpen] = useState(false);
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLive && chatTab === "private" });
   const staffList = staffProfilesQuery.data ?? [];
+
+  const handleSend = () => {
+    if (!chatInput.trim()) return;
+    if (chatTab === "private" && !selectedRecipientId) {
+      alert("Pilih rekan staff terlebih dahulu.");
+      return;
+    }
+    if (isLive) {
+      sendChatMutation.mutate({
+        message: chatInput.trim(),
+        isGeneral: chatTab === "general" ? 1 : 0,
+        receiverId: chatTab === "private" ? selectedRecipientId : undefined,
+      });
+    } else {
+      alert("Pesan berhasil dikirim (mode demo).");
+      setChatInput("");
+    }
+  };
   const chatQuery = trpc.tasks.listChatMessages.useQuery(
     { isGeneral: chatTab === "general" ? 1 : 0, receiverId: chatTab === "private" ? selectedRecipientId : undefined },
     { enabled: isLive && (chatTab === "general" || (chatTab === "private" && !!selectedRecipientId)), refetchInterval: 3000 }
@@ -720,6 +739,101 @@ function StaffPortalDashboard() {
           </div>
         </div>
       )}
+
+      {/* Floating Chat Button at Bottom-Right */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+        {floatingChatOpen && (
+          <div className="mb-3 flex h-[480px] w-[360px] flex-col rounded-2xl border border-amber-200 bg-white shadow-2xl sm:w-[400px]">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-[#17233d] px-4 py-3 text-white rounded-t-2xl">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-white font-bold text-xs">💬</div>
+                <div>
+                  <h4 className="text-sm font-semibold">Pusat Pesan Gereja</h4>
+                  <p className="text-[10px] text-slate-300">Forum Umum & Chat Pribadi</p>
+                </div>
+              </div>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setFloatingChatOpen(false)} className="h-8 w-8 p-0 text-white hover:bg-white/10">✕</Button>
+            </div>
+            
+            <div className="flex border-b border-slate-100 bg-slate-50 p-2">
+              <button type="button" onClick={() => setChatTab("general")} className={`flex-1 rounded-lg py-1.5 text-xs font-medium transition ${chatTab === "general" ? "bg-amber-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-200/60"}`}>Forum Umum</button>
+              <button type="button" onClick={() => setChatTab("private")} className={`flex-1 rounded-lg py-1.5 text-xs font-medium transition ${chatTab === "private" ? "bg-amber-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-200/60"}`}>Chat Pribadi</button>
+            </div>
+
+            {chatTab === "private" && (
+              <div className="border-b border-slate-100 bg-amber-50/50 px-3 py-2 flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-slate-700">Kepada:</span>
+                <select
+                  value={selectedRecipientId}
+                  onChange={(e) => setSelectedRecipientId(e.target.value)}
+                  className="h-8 flex-1 rounded border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none"
+                >
+                  <option value="">-- Pilih Rekan Staff --</option>
+                  {staffList.map((st: any) => (
+                    <option key={st.id} value={st.userId}>
+                      {st.personName} ({st.divisi})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50/30">
+              {(() => {
+                const rawMsgs = isLive ? (chatQuery.data ?? []) : [
+                  { id: 1, senderName: "Admin PIC", message: "Selamat pagi rekan-rekan, mohon update laporan mingguan.", createdAt: Date.now() - 3600000, isGeneral: 1 },
+                  { id: 2, senderName: "Alya Rahmawati", message: "Baik, laporan sedang diproses.", createdAt: Date.now() - 1800000, isGeneral: 1 }
+                ];
+                const filtered = rawMsgs.filter((m: any) => {
+                  if (chatTab === "general") return Number(m.isGeneral) === 1;
+                  return Number(m.isGeneral) === 0 && (String(m.receiverId) === String(selectedRecipientId) || String(m.senderId) === String(selectedRecipientId));
+                });
+                if (filtered.length === 0) {
+                  return (
+                    <div className="flex h-full flex-col items-center justify-center text-center text-slate-400 p-4">
+                      <p className="text-xs">Belum ada pesan di ruang ini.</p>
+                      <p className="text-[10px] mt-1">Kirim pesan pertama Anda di bawah.</p>
+                    </div>
+                  );
+                }
+                return filtered.map((m: any) => (
+                  <div key={m.id} className="flex flex-col rounded-xl bg-white p-2.5 shadow-xs border border-slate-100">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-amber-900">
+                      <span>{m.senderName ?? "Staff"}</span>
+                      <span className="text-[10px] font-normal text-slate-400">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-700 leading-relaxed">{m.message}</p>
+                  </div>
+                ));
+              })()}
+            </div>
+
+            <div className="border-t border-slate-100 bg-white p-3 rounded-b-2xl">
+              <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder={chatTab === "private" && !selectedRecipientId ? "Pilih rekan staff dulu..." : "Tulis pesan..."}
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  disabled={chatTab === "private" && !selectedRecipientId}
+                  className="h-10 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-amber-400 focus:bg-white"
+                />
+                <Button type="submit" disabled={chatTab === "private" && !selectedRecipientId} className="h-10 bg-[#17233d] px-4 text-xs text-white hover:bg-[#223252]">Kirim</Button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setFloatingChatOpen(!floatingChatOpen)}
+          className="group flex h-14 w-14 items-center justify-center rounded-full bg-[#17233d] text-white shadow-2xl transition hover:bg-[#223252] hover:scale-105 active:scale-95"
+          title="Buka Chat Gereja"
+        >
+          <span className="text-2xl">💬</span>
+          <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white shadow">new</span>
+        </button>
+      </div>
     </div>
   );
 }
