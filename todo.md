@@ -3083,6 +3083,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan type-check dan build produksi.
 
 ### Fix 'Booking tidak ditemukan' API Error on Home/Check
-- [ ] Periksa penggunaan `useQuery` untuk cek status booking di `PublicRoomCheck.tsx` atau komponen terkait agar menggunakan `enabled: !!bookingCode` atau penanganan error yang benar.
-- [ ] Pastikan halaman utama tidak otomatis memicu query booking kosong.
-- [ ] Jalankan type-check dan build produksi.
+- [x] Periksa penggunaan `useQuery` untuk cek status booking di `PublicRoomCheck.tsx` atau komponen terkait agar menggunakan `enabled: !!bookingCode` atau penanganan error yang benar.
+- [x] Pastikan halaman utama tidak otomatis memicu query booking kosong.
+- [x] Jalankan type-check dan build produksi.
+
+### Telegram Bot Access Code Authentication Flow
+- [ ] Update `server/telegramBot.ts` agar perintah `/start` meminta Kode Akses terlebih dahulu dan menyimpan status sesi belum terverifikasi.
+- [ ] Tangani input teks bebas sebagai Kode Akses jika user belum terverifikasi, validasi dengan database `telegram_access_codes` (aktif).
+- [ ] Jika valid, tampilkan menu utama pemesanan ruangan dan tombol wizard /pesan; jika tidak, berikan pesan error dan minta ulang.
+- [ ] Jalankan pengujian Vitest dan build produksi.
