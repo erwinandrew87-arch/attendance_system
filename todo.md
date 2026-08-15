@@ -3024,3 +3024,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbarui `PublicRoomBook.tsx` agar email opsional dan input Telegram dilengkapi keterangan reminder
 - [x] Tambahkan manajemen Katalog Ruangan di `AdminPortalMockup.tsx` (tambah, edit kapasitas, hapus)
 - [x] Jalankan unit test kontrak tRPC dan pastikan seluruh test Vitest lulus
+
+### Room Booking Edit Catalog Bug Fix
+- [x] Periksa dan perbaiki implementasi tombol Edit katalog ruangan pada `AdminPortalMockup.tsx`
+- [x] Pastikan modal/form edit terisi data ruangan yang dipilih dan mutation `updateCatalog` terpanggil dengan benar
+- [x] Jalankan type-check dan test Vitest untuk memverifikasi perbaikan

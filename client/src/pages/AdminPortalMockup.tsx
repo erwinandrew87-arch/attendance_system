@@ -177,6 +177,11 @@ export default function AdminPortalMockup() {
   const roomCatalogsQuery = trpc.roomBooking.listCatalogs.useQuery();
   const [roomFormOpen, setRoomFormOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [demoRoomCatalog, setDemoRoomCatalog] = useState<any[]>([
+    { id: 1, roomName: "Main Hall Puri", branch: "Puri", capacity: 500, description: "Ibadah / acara utama" },
+    { id: 2, roomName: "Main Hall HOB", branch: "HOB", capacity: 1100, description: "Ibadah / acara utama" },
+    { id: 3, roomName: "Ruang Serbaguna LOT", branch: "LOT", capacity: 80, description: "Pertemuan komunitas" },
+  ]);
   const [roomForm, setRoomForm] = useState<{ roomName: string; branch: "Puri" | "HOB" | "LOT"; capacity: string; description: string }>({ roomName: "", branch: "Puri", capacity: "", description: "" });
   const resetRoomForm = () => {
     setRoomForm({ roomName: "", branch: "Puri", capacity: "", description: "" });
@@ -757,6 +762,7 @@ export default function AdminPortalMockup() {
                 {roomFormOpen && (
                   <CardContent className="border-b border-slate-100 bg-amber-50/30 p-5">
                     <form
+                      id="room-catalog-form"
                       className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
                       onSubmit={(event) => {
                         event.preventDefault();
@@ -771,6 +777,11 @@ export default function AdminPortalMockup() {
                           if (editingRoom) updateRoomMutation.mutate({ id: editingRoom.id, ...payload });
                           else createRoomMutation.mutate(payload);
                         } else {
+                          if (editingRoom) {
+                            setDemoRoomCatalog((rooms) => rooms.map((room) => room.id === editingRoom.id ? { ...room, ...payload } : room));
+                          } else {
+                            setDemoRoomCatalog((rooms) => [...rooms, { id: Date.now(), ...payload, description: payload.description || "" }]);
+                          }
                           setToast(editingRoom ? "Ruangan diperbarui (mode demo)." : "Ruangan ditambahkan (mode demo).");
                           window.setTimeout(() => setToast(""), 3000);
                           resetRoomForm();
@@ -806,19 +817,15 @@ export default function AdminPortalMockup() {
                   <table className="w-full min-w-[720px] text-sm">
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Ruangan</th><th className="px-5 py-4 font-medium">Cabang</th><th className="px-5 py-4 font-medium">Kapasitas</th><th className="px-5 py-4 font-medium">Keterangan</th><th className="px-5 py-4 text-right font-medium">Aksi</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(isLiveAdmin ? (roomCatalogsQuery.data ?? []) : [
-                        { id: 1, roomName: "Main Hall Puri", branch: "Puri", capacity: 500, description: "Ibadah / acara utama" },
-                        { id: 2, roomName: "Main Hall HOB", branch: "HOB", capacity: 1100, description: "Ibadah / acara utama" },
-                        { id: 3, roomName: "Ruang Serbaguna LOT", branch: "LOT", capacity: 80, description: "Pertemuan komunitas" },
-                      ]).map((room: any) => (
+                      {(isLiveAdmin ? (roomCatalogsQuery.data ?? []) : demoRoomCatalog).map((room: any) => (
                         <tr key={room.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4 font-medium text-slate-900">{room.roomName}</td>
                           <td className="px-5 py-4"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{room.branch}</Badge></td>
                           <td className="px-5 py-4 text-slate-700">{room.capacity} orang</td>
                           <td className="px-5 py-4 text-xs text-slate-500">{room.description || "—"}</td>
                           <td className="px-5 py-4 text-right"><div className="flex justify-end gap-2">
-                            <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomFormOpen(true); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
-                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setToast("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToast(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomFormOpen(true); window.setTimeout(() => document.getElementById("room-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setDemoRoomCatalog((rooms) => rooms.filter((item) => item.id !== room.id)); setToast("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToast(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                           </div></td>
                         </tr>
                       ))}
