@@ -141,8 +141,7 @@ export type InsertInventoryItem = typeof inventory.$inferInsert;
 export const taskCategories = mysqlTable("task_categories", {
   id: int("id").primaryKey().autoincrement(),
   categoryName: varchar("categoryName", { length: 128 }).notNull(),
-  parentId: int("parentId"), // null for main category, categoryId for sub-category
-  subCategoryName: varchar("subCategoryName", { length: 128 }),
+  subCategoryName: varchar("subCategoryName", { length: 128 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
@@ -171,8 +170,6 @@ export const tasks = mysqlTable("tasks", {
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
   isRecurring: int("isRecurring").default(0), // 1 if weekly recurring
   scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
-  recurringTaskId: int("recurringTaskId"),
-  recurrenceDate: varchar("recurrenceDate", { length: 32 }), // YYYY-MM-DD occurrence key
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -205,19 +202,45 @@ export const chatMessages = mysqlTable("chat_messages", {
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = typeof chatMessages.$inferInsert;
 
-export const recurringTasks = mysqlTable("recurring_tasks", {
+export const roomCatalogs = mysqlTable("room_catalogs", {
   id: int("id").primaryKey().autoincrement(),
-  title: varchar("title", { length: 255 }).notNull(),
+  roomName: varchar("roomName", { length: 255 }).notNull(),
+  branch: mysqlEnum("branch", ["Puri", "HOB", "LOT"]).notNull(),
+  capacity: int("capacity").notNull(),
   description: text("description"),
-  categoryId: int("categoryId").notNull(),
-  priority: mysqlEnum("priority", ["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang").notNull(),
-  staffId: varchar("staffId", { length: 128 }).notNull(),
-  staffName: varchar("staffName", { length: 255 }).notNull(),
-  dayOfWeek: varchar("dayOfWeek", { length: 32 }).notNull(), // e.g. "Monday", "Tuesday", etc. or "Everyday"
-  timeStr: varchar("timeStr", { length: 16 }).notNull(), // e.g. "16:00"
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type RoomCatalog = typeof roomCatalogs.$inferSelect;
+export type InsertRoomCatalog = typeof roomCatalogs.$inferInsert;
+
+export const roomBookings = mysqlTable("room_bookings", {
+  id: int("id").primaryKey().autoincrement(),
+  bookingCode: varchar("bookingCode", { length: 64 }).notNull().unique(),
+  applicantName: varchar("applicantName", { length: 255 }).notNull(),
+  applicantEmail: varchar("applicantEmail", { length: 320 }).notNull(),
+  applicantPhone: varchar("applicantPhone", { length: 64 }).notNull(),
+  organization: varchar("organization", { length: 255 }),
+  eventPurpose: text("eventPurpose").notNull(),
+  eventDate: varchar("eventDate", { length: 64 }).notNull(),
+  startTime: varchar("startTime", { length: 32 }).notNull(),
+  endTime: varchar("endTime", { length: 32 }).notNull(),
+  status: mysqlEnum("status", ["Pending", "Disetujui", "Ditolak"]).default("Pending").notNull(),
+  adminNotes: text("adminNotes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-export type RecurringTask = typeof recurringTasks.$inferSelect;
-export type InsertRecurringTask = typeof recurringTasks.$inferInsert;
+export type RoomBooking = typeof roomBookings.$inferSelect;
+export type InsertRoomBooking = typeof roomBookings.$inferInsert;
+
+export const bookingRooms = mysqlTable("booking_rooms", {
+  id: int("id").primaryKey().autoincrement(),
+  bookingId: int("bookingId").notNull(), // references roomBookings.id
+  roomId: int("roomId").notNull(), // references roomCatalogs.id
+  roomName: varchar("roomName", { length: 255 }).notNull(),
+  branch: varchar("branch", { length: 64 }).notNull(),
+});
+
+export type BookingRoom = typeof bookingRooms.$inferSelect;
+export type InsertBookingRoom = typeof bookingRooms.$inferInsert;

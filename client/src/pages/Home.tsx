@@ -28,6 +28,33 @@ export default function Home() {
 
         {/* Main Selection Cards */}
         <main className="flex-1 px-4 pb-16 sm:px-8">
+          {/* Public Room Booking Banner */}
+          <div className="mx-auto mb-8 max-w-4xl rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-white to-blue-50 p-6 shadow-md backdrop-blur-md">
+            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+              <div>
+                <span className="inline-block rounded-full bg-amber-600 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
+                  Layanan Publik
+                </span>
+                <h2 className="mt-2 text-xl font-bold text-slate-900">Peminjaman / Pemesanan Ruangan Gereja</h2>
+                <p className="text-sm text-slate-600">
+                  Ajukan peminjaman ruangan di cabang Puri, HOB, dan LOT. Periksa status booking dengan kode Anda.
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-3">
+                <Link href="/rooms/book">
+                  <Button className="bg-amber-600 font-medium text-white hover:bg-amber-700">
+                    Pesan Ruangan
+                  </Button>
+                </Link>
+                <Link href="/rooms/check">
+                  <Button variant="outline" className="border-amber-300 bg-white text-slate-800 hover:bg-amber-50">
+                    Cek Status Booking
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+
           <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
             {/* Admin / HR Portal Card */}
             <Card className="group relative overflow-hidden border-amber-200 bg-white/85 shadow-lg backdrop-blur-md transition-all duration-300 hover:border-amber-400 hover:shadow-xl">
@@ -55,7 +82,7 @@ export default function Home() {
                   </li>
                 </ul>
                 <div className="pt-4">
-                  <Link href="/admin">
+                  <Link href="/mockup/admin">
                     <Button className="w-full bg-[#17233d] py-6 text-base font-medium text-white shadow-md hover:bg-[#223252]">
                       <span>Masuk ke Portal Admin</span>
                       <ArrowRight className="ml-2 h-4 w-4" />
@@ -91,7 +118,7 @@ export default function Home() {
                   </li>
                 </ul>
                 <div className="pt-4">
-                  <Link href="/staff">
+                  <Link href="/mockup/staff">
                     <Button variant="outline" className="w-full border-amber-300 bg-white py-6 text-base font-medium text-slate-900 shadow-sm hover:bg-amber-50">
                       <span>Masuk ke Portal Staff</span>
                       <ArrowRight className="ml-2 h-4 w-4" />

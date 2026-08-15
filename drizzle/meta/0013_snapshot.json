@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "ce586b15-ef0d-4c3a-b128-c9922e5d9b87",
+  "id": "71e66b7e-5249-4119-a474-743eaa4e0e8c",
   "prevId": "61edf884-7fe7-444e-a2ac-c04c047b29cf",
   "tables": {
     "admin_whitelist": {
@@ -212,6 +212,58 @@
       "compositePrimaryKeys": {
         "attendance_reports_id": {
           "name": "attendance_reports_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "booking_rooms": {
+      "name": "booking_rooms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "bookingId": {
+          "name": "bookingId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "roomId": {
+          "name": "roomId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "roomName": {
+          "name": "roomName",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "branch": {
+          "name": "branch",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "booking_rooms_id": {
+          "name": "booking_rooms_id",
           "columns": [
             "id"
           ]
@@ -581,8 +633,8 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
-    "recurring_tasks": {
-      "name": "recurring_tasks",
+    "room_bookings": {
+      "name": "room_bookings",
       "columns": {
         "id": {
           "name": "id",
@@ -591,61 +643,82 @@
           "notNull": true,
           "autoincrement": true
         },
-        "title": {
-          "name": "title",
+        "bookingCode": {
+          "name": "bookingCode",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "applicantName": {
+          "name": "applicantName",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "description": {
-          "name": "description",
-          "type": "text",
+        "applicantEmail": {
+          "name": "applicantEmail",
+          "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "applicantPhone": {
+          "name": "applicantPhone",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organization": {
+          "name": "organization",
+          "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "categoryId": {
-          "name": "categoryId",
-          "type": "int",
+        "eventPurpose": {
+          "name": "eventPurpose",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "priority": {
-          "name": "priority",
-          "type": "enum('Rendah','Sedang','Tinggi','Darurat')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'Sedang'"
-        },
-        "staffId": {
-          "name": "staffId",
-          "type": "varchar(128)",
+        "eventDate": {
+          "name": "eventDate",
+          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "staffName": {
-          "name": "staffName",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "dayOfWeek": {
-          "name": "dayOfWeek",
+        "startTime": {
+          "name": "startTime",
           "type": "varchar(32)",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "timeStr": {
-          "name": "timeStr",
-          "type": "varchar(16)",
+        "endTime": {
+          "name": "endTime",
+          "type": "varchar(32)",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enum('Pending','Disetujui','Ditolak')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Pending'"
+        },
+        "adminNotes": {
+          "name": "adminNotes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "createdAt": {
@@ -669,8 +742,75 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "recurring_tasks_id": {
-          "name": "recurring_tasks_id",
+        "room_bookings_id": {
+          "name": "room_bookings_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "room_bookings_bookingCode_unique": {
+          "name": "room_bookings_bookingCode_unique",
+          "columns": [
+            "bookingCode"
+          ]
+        }
+      },
+      "checkConstraint": {}
+    },
+    "room_catalogs": {
+      "name": "room_catalogs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "roomName": {
+          "name": "roomName",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "branch": {
+          "name": "branch",
+          "type": "enum('Puri','HOB','LOT')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "room_catalogs_id": {
+          "name": "room_catalogs_id",
           "columns": [
             "id"
           ]

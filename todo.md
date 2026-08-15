@@ -2849,11 +2849,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Kelola Admin & Hak Akses Berbasis Email
-- [x] Buat tabel database atau kolom role/admin whitelist untuk email Admin/HR
-- [x] Tambahkan tRPC procedures `listAdmins`, `addAdminEmail`, dan `removeAdminEmail` (hanya dapat diakses Owner)
-- [x] Integrasikan menu "Kelola Admin" di Portal Admin dengan form input email dan tabel daftar admin
-- [x] Uji fungsionalitas penambahan dan pencabutan akses admin
-- [x] Simpan checkpoint dan publikasikan
+- [ ] Buat tabel database atau kolom role/admin whitelist untuk email Admin/HR
+- [ ] Tambahkan tRPC procedures `listAdmins`, `addAdminEmail`, dan `removeAdminEmail` (hanya dapat diakses Owner)
+- [ ] Integrasikan menu "Kelola Admin" di Portal Admin dengan form input email dan tabel daftar admin
+- [ ] Uji fungsionalitas penambahan dan pencabutan akses admin
+- [ ] Simpan checkpoint dan publikasikan
 
 
 ## Kelola Admin & Hak Akses Berbasis Email
@@ -2865,13 +2865,13 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Otorisasi Admin & Modul Inventaris
-- [x] Batasi hak akses Admin hanya untuk email yang terdaftar di `admin_whitelist` (selain Owner).
-- [x] Tambahkan pengaturan izin menu per admin (hanya Owner yang memiliki akses penuh ke semua menu).
-- [x] Buat tabel database `inventory` untuk modul inventaris (nama barang, serial number, cabang Puri/HOB/LOT, ruangan, keterangan, foto, kode inventaris tahunan).
-- [x] Implementasikan tRPC procedures untuk CRUD inventaris dan upload foto (kamera / galeri).
-- [x] Buat UI menu Inventaris di Portal Admin dengan fitur tambah, edit, delete, dan filter berdasarkan cabang serta ruangan.
-- [x] Uji fungsionalitas otorisasi admin dan modul inventaris, pastikan tes lulus.
-- [x] Simpan checkpoint dan publikasikan.
+- [ ] Batasi hak akses Admin hanya untuk email yang terdaftar di `admin_whitelist` (selain Owner).
+- [ ] Tambahkan pengaturan izin menu per admin (hanya Owner yang memiliki akses penuh ke semua menu).
+- [ ] Buat tabel database `inventory` untuk modul inventaris (nama barang, serial number, cabang Puri/HOB/LOT, ruangan, keterangan, foto, kode inventaris tahunan).
+- [ ] Implementasikan tRPC procedures untuk CRUD inventaris dan upload foto (kamera / galeri).
+- [ ] Buat UI menu Inventaris di Portal Admin dengan fitur tambah, edit, delete, dan filter berdasarkan cabang serta ruangan.
+- [ ] Uji fungsionalitas otorisasi admin dan modul inventaris, pastikan tes lulus.
+- [ ] Simpan checkpoint dan publikasikan.
 
 
 ## Otorisasi Admin & Modul Inventaris
@@ -2892,12 +2892,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Export Inventaris & Pengaturan Izin Menu Admin
-- [x] Tambahkan kolom izin menu (JSON / boolean flags) pada tabel `admin_whitelist` untuk mengatur hak akses halaman per Admin/HR.
-- [x] Tambahkan prosedur tRPC untuk mengupdate izin menu admin oleh Owner.
-- [x] Tambahkan UI pengaturan izin menu di halaman Kelola Admin (dengan checklist menu: Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa, Manajemen Karyawan, Inventaris, Kelola Admin).
-- [x] Tambahkan fitur Export Inventaris ke Excel (.xlsx) dan PDF dengan opsi filter cabang dan ruangan.
-- [x] Uji fungsionalitas, pastikan tes Vitest serta type-check lulus.
-- [x] Simpan checkpoint dan publikasikan.
+- [ ] Tambahkan kolom izin menu (JSON / boolean flags) pada tabel `admin_whitelist` untuk mengatur hak akses halaman per Admin/HR.
+- [ ] Tambahkan prosedur tRPC untuk mengupdate izin menu admin oleh Owner.
+- [ ] Tambahkan UI pengaturan izin menu di halaman Kelola Admin (dengan checklist menu: Upload CSV, Persetujuan Barang, Persetujuan Cuti, Performa, Manajemen Karyawan, Inventaris, Kelola Admin).
+- [ ] Tambahkan fitur Export Inventaris ke Excel (.xlsx) dan PDF dengan opsi filter cabang dan ruangan.
+- [ ] Uji fungsionalitas, pastikan tes Vitest serta type-check lulus.
+- [ ] Simpan checkpoint dan publikasikan.
 
 
 ## Export Inventaris & Pengaturan Izin Menu Admin
@@ -2908,34 +2908,34 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Pencarian Inventaris & Modul Tugas Staff
-- [x] Tambahkan input pencarian spesifik (berdasarkan nama barang atau serial number) pada halaman Inventaris.
-- [x] Tambahkan tabel database `task_categories` (kategori & subkategori) dan `tasks` serta `task_activities` di `drizzle/schema.ts`.
-- [x] Buat prosedur tRPC untuk admin mengelola kategori/subkategori tugas.
-- [x] Buat prosedur tRPC untuk staff membuat tugas baru dengan judul, deskripsi, kategori, subkategori, estimasi selesai, dan prioritas.
-- [x] Buat prosedur tRPC untuk menambah aktivitas ke dalam tugas berulang kali (tanggal, keterangan, catatan).
-- [x] Integrasikan form "Tambah Tugas Baru" di Portal Staff dengan modal interaktif sesuai referensi gambar.
-- [x] Integrasikan penambahan aktivitas (tombol "+") pada detail tugas Staff.
-- [x] Uji fungsionalitas pencarian inventaris dan alur tugas staff, pastikan type-check dan test lulus.
-- [x] Simpan checkpoint dan publikasikan.
+- [ ] Tambahkan input pencarian spesifik (berdasarkan nama barang atau serial number) pada halaman Inventaris.
+- [ ] Tambahkan tabel database `task_categories` (kategori & subkategori) dan `tasks` serta `task_activities` di `drizzle/schema.ts`.
+- [ ] Buat prosedur tRPC untuk admin mengelola kategori/subkategori tugas.
+- [ ] Buat prosedur tRPC untuk staff membuat tugas baru dengan judul, deskripsi, kategori, subkategori, estimasi selesai, dan prioritas.
+- [ ] Buat prosedur tRPC untuk menambah aktivitas ke dalam tugas berulang kali (tanggal, keterangan, catatan).
+- [ ] Integrasikan form "Tambah Tugas Baru" di Portal Staff dengan modal interaktif sesuai referensi gambar.
+- [ ] Integrasikan penambahan aktivitas (tombol "+") pada detail tugas Staff.
+- [ ] Uji fungsionalitas pencarian inventaris dan alur tugas staff, pastikan type-check dan test lulus.
+- [ ] Simpan checkpoint dan publikasikan.
 
 ## Task Management & KPI Extension (New Requirements)
-- [x] Tambah status tugas (Pending, Dalam Proses, Submit Done, Selesai, Ditunda) dan kolom KPI / review atasan di database
-- [x] Implementasi form submit done oleh staff beserta review atasan, penundaan tugas, dan penilaian KPI berbobot (poin 5: kreativitas, komunikasi, ketepatan, tepat waktu)
-- [x] Implementasi kalender tugas bulanan di portal Staff dan kalender keseluruhan tugas di portal Admin
-- [x] Implementasi filter status serta pilihan tampilan Grid View dan List View untuk tugas Staff
-- [x] Implementasi chat pribadi antarstaff dan forum umum internal
-- [x] Implementasi CRUD kategori/subkategori dan penugasan langsung kepada karyawan tertentu oleh Admin
-- [x] Implementasi tugas rutin mingguan dengan materialisasi occurrence idempoten berdasarkan rentang tanggal yang diminta
+- [ ] Tambah status tugas (Pending, Dalam Proses, Submit Done, Selesai, Ditunda) dan kolom KPI / review atasan di database
+- [ ] Implementasi form submit done oleh staff beserta review atasan, penundaan tugas, dan penilaian KPI berbobot (poin 5: kreativitas, komunikasi, ketepatan, tepat waktu)
+- [ ] Implementasi kalender tugas bulanan di portal Staff dan kalender keseluruhan tugas di portal Admin
+- [ ] Implementasi filter status serta pilihan tampilan Grid View dan List View untuk tugas Staff
+- [ ] Implementasi chat pribadi antarstaff dan forum umum internal
+- [ ] Implementasi CRUD kategori/subkategori dan penugasan langsung kepada karyawan tertentu oleh Admin
+- [ ] Implementasi tugas rutin mingguan (recurring tasks) menggunakan mekanisme terjadwal Heartbeat
 
 ## UI & Realtime Notifications Extension
-- [x] Buat halaman / modal review tugas di AdminPortal dengan form penilaian KPI berbobot (Komunikasi, Kreativitas, Ketepatan, Tepat Waktu) serta visualisasi grafik & grade
-- [x] Implementasi sistem notifikasi real-time / toast dinamis untuk pesan chat baru dan perubahan status tugas di kedua portal
-- [x] Buat kalender interaktif bulanan di StaffPortal dengan penanda deadline tugas dan tombol aksi untuk menambah aktivitas harian
+- [ ] Buat halaman / modal review tugas di AdminPortal dengan form penilaian KPI berbobot (Komunikasi, Kreativitas, Ketepatan, Tepat Waktu) serta visualisasi grafik & grade
+- [ ] Implementasi sistem notifikasi real-time / toast dinamis untuk pesan chat baru dan perubahan status tugas di kedua portal
+- [ ] Buat kalender interaktif bulanan di StaffPortal dengan penanda deadline tugas dan tombol aksi untuk menambah aktivitas harian
 
 ## Portal Staff Sidebar & Inventory Permission Extension
-- [x] Merapikan side menu Portal Staff menjadi: Ringkasan, Tugas (Tambah Tugas, Daftar Tugas, Chat), Absensi (Kehadiran Hari Ini, Pulang Hari Ini, Pengajuan Cuti, Status Pengajuan), Operasional (Inventaris, Pengajuan Barang, Riwayat).
-- [x] Menambahkan guard izin "Inventaris Staff" dari Admin sehingga menu Inventaris staff hanya menyala dan dapat diakses jika diizinkan oleh Admin.
-- [x] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
+- [ ] Merapikan side menu Portal Staff menjadi: Ringkasan, Tugas (Tambah Tugas, Daftar Tugas, Chat), Absensi (Kehadiran Hari Ini, Pulang Hari Ini, Pengajuan Cuti, Status Pengajuan), Operasional (Inventaris, Pengajuan Barang, Riwayat).
+- [ ] Menambahkan guard izin "Inventaris Staff" dari Admin sehingga menu Inventaris staff hanya menyala dan dapat diakses jika diizinkan oleh Admin.
+- [ ] Memastikan modul Inventaris Staff mendukung tambah/opname barang tanpa tombol Hapus.
 
 - [x] Fix React warning: replace direct selected attribute on task priority option with select defaultValue/value
 
@@ -2946,9 +2946,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tampilkan tabel status pengajuan cuti pada halaman Pengajuan Cuti
 
 ## Staff Chat & Task Feedback
-- [x] Perbaiki navigasi dan rendering menu Chat (pribadi dan forum umum) di Portal Staff
-- [x] Pastikan pengiriman dan pemuatan pesan chat tersambung ke prosedur tRPC chatMessages
-- [x] Pertahankan dialog notifikasi sukses pada Tambah Tugas dan Tambah Activity
+- [ ] Perbaiki navigasi dan rendering menu Chat (pribadi dan forum umum) di Portal Staff
+- [ ] Pastikan pengiriman dan pemuatan pesan chat tersambung ke prosedur tRPC chatMessages
+- [ ] Pertahankan dialog notifikasi sukses pada Tambah Tugas dan Tambah Activity
 
 - [x] Sempurnakan menu Chat Portal Staff agar terhubung ke prosedur tRPC listChatMessages dan sendChatMessage (forum umum & chat pribadi) dengan feedback submit tugas/aktivitas yang konsisten.
 
@@ -2995,79 +2995,24 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan type-check, test, dan verifikasi visual seluruh Portal Admin.
 
 # Perubahan Login dan Owner
-- [x] Hilangkan top navigation Login, Portal Staff, dan Portal Admin dari halaman portal agar login dipusatkan.
-- [x] Ganti identitas Owner dari konfigurasi default ke email Owner yang dikonfirmasi pengguna.
-- [x] Verifikasi akses Owner/Admin dan tampilan login setelah perubahan.
+- [ ] Hilangkan top navigation Login, Portal Staff, dan Portal Admin dari halaman portal agar login dipusatkan.
+- [ ] Ganti identitas Owner dari konfigurasi default ke email Owner yang dikonfirmasi pengguna.
+- [ ] Verifikasi akses Owner/Admin dan tampilan login setelah perubahan.
 
-# Backup Google Drive dan Sheets
-- [x] Normalisasi dan validasi JSON Service Account Google secara server-side.
-- [x] Tambahkan prosedur Admin untuk backup snapshot seluruh tabel ke Google Drive dan/atau Google Sheets.
-- [x] Hubungkan halaman Backup Google di Portal Admin dengan Folder ID dan Spreadsheet ID.
-- [x] Tampilkan status hasil backup dan link tujuan tanpa mengekspos credentials.
-- [x] Tambahkan test integrasi ringan untuk kredensial dan helper backup Google.
+## Modul Pemesanan Ruangan (Room Booking)
+- [ ] Buat tabel database `rooms` (katalog ruangan di Puri, HOB, LOT dengan kapasitas & deskripsi) dan `room_bookings` serta `booking_rooms` untuk multi-ruangan.
+- [ ] Buat prosedur tRPC publik untuk katalog ruangan, pengajuan booking multi-ruangan, dan pengecekan status via kode booking.
+- [ ] Buat prosedur tRPC admin untuk menyetujui atau menolak booking ruangan.
+- [ ] Buat halaman publik form pemesanan ruangan dan halaman cek status dengan kode booking.
+- [ ] Tambahkan menu workspace khusus Admin untuk mengelola dan menyetujui/menolak peminjaman ruangan.
+- [ ] Tambahkan integrasi webhook / pengiriman notifikasi Telegram opsional saat status booking berubah.
+- [ ] Tambahkan regression test dan verifikasi tampilan live.
 
-# Perbaikan Portal Staff
-- [x] Tambahkan menu Keluar pada Portal Staff.
-- [x] Hapus sesi melalui auth.logout dan arahkan kembali ke halaman login.
-- [x] Tambahkan test logout serta verifikasi visual Portal Staff.
-
-# Bugfix Logout Portal Admin
-- [x] Pastikan Portal Admin memiliki tombol Keluar yang terlihat dan dapat diklik.
-- [x] Hubungkan tombol Keluar ke auth.logout, hapus sesi, dan arahkan ke halaman login.
-- [x] Tambahkan atau perbarui test logout dan verifikasi Portal Admin.
-
-# Perbaikan URL Portal Admin
-- [x] Ganti navigasi tombol Portal Admin dari `/mockup/admin` ke route Admin production yang bersih.
-- [x] Pertahankan kompatibilitas route lama tanpa menampilkan label mockup pada akses baru.
-- [x] Verifikasi navigasi Home ke Admin dan autentikasi live.
-
-# Bugfix Verifikasi Email Portal Admin
-- [x] Hentikan fallback akun demo Nadia Hartono pada route `/admin`.
-- [x] Tampilkan halaman login atau status verifikasi saat sesi email belum tersedia.
-- [x] Pastikan hanya Owner atau email yang ada di Admin Whitelist dapat melihat dashboard Admin.
-- [x] Tambahkan test guard autentikasi Admin dan verifikasi visual.
-
-# Revisi Laporan Kehadiran Admin
-- [x] Ubah filter tanggal Laporan Kehadiran menjadi pemilih kalender range tanggal mulai dan tanggal akhir.
-- [x] Pastikan export laporan menghasilkan file Excel `.xlsx` dengan satu sheet per karyawan.
-- [x] Format setiap sheet: header nama karyawan, kolom TANGGAL, CHECK IN, CHECK OUT, dan seluruh tanggal dalam range.
-- [x] Tambahkan style Excel yang menyerupai contoh laporan: header navy, subheader merah muda, format tanggal dan jam.
-- [x] Tambahkan test untuk filter range dan generator workbook laporan kehadiran.
-- [x] Verifikasi UI dan hasil file Excel sebelum checkpoint.
-
-# Bugfix Tambah Karyawan
-- [x] Perbaiki error insert `staff_profiles` saat Admin menambah karyawan.
-- [x] Pastikan form mengirim personId, nama, divisi, jabatan, dan kode akses karyawan baru tanpa memakai identitas Owner aktif.
-- [x] Tambahkan regression test prosedur addStaff dan verifikasi Portal Admin.
-
-- [x] Perbaiki bug `addStaff` tRPC mutation (duplikasi accessCode dan mismatch parameter frontend)
-- [x] Tambahkan unit test regression untuk prosedur `addStaff` dan verifikasi live Portal Admin
-
-- [x] Perbaiki layout overflow pada Portal Admin dan Staff agar halaman dapat digulir penuh ke bawah.
-- [x] Posisikan tombol Keluar (Logout) dengan jelas di bagian bawah sidebar atau header agar mudah diakses.
-
-- [x] Investigasi log error server saat klik simpan di modal Tambah Karyawan Portal Admin.
-- [x] Perbaiki handler mutasi tRPC `addStaff` dan state form di `AdminPortalMockup.tsx`.
-
-- [x] Perbaiki checkbox hak akses Admin di menu Kelola Admin agar dapat diubah dan disimpan dengan benar.
-- [x] Pastikan tombol masuk Portal Staff selalu menampilkan dialog input kode akses alih-alih langsung masuk dengan sesi lama.
-
-- [x] Periksa logika backend `canManageInventory` pada profil staff dan pastikan Portal Staff menyembunyikan menu Inventaris jika `canManageInventory` bernilai false.
-
-
-## Modul Tugas Admin dan Tugas Rutin
-- [x] Tambahkan menu Admin `Tambah Tugas` untuk menugaskan tugas satu kali kepada staff dengan kategori, deskripsi, dan estimasi waktu.
-- [x] Tambahkan menu Admin `Kategori Tugas` untuk mengelola kategori dan subkategori.
-- [x] Tambahkan menu Admin `Tugas Rutin` untuk tugas berulang per staff, hari, dan jam.
-- [x] Tambahkan kalender tugas Admin bulanan dengan filter per karyawan.
-- [x] Hubungkan occurrence tugas rutin ke daftar tugas dan kalender Staff tanpa duplikasi.
-- [x] Tambahkan regression test dan verifikasi tampilan modul tugas Admin/Staff.
-- [x] Perbaiki error sintaks server yang muncul saat modul tugas ditambahkan.
-- [x] Pastikan type-check, 17 test, dan production build lulus setelah modul tugas Admin/Staff diintegrasikan.
-
-> Catatan implementasi: tugas rutin dimaterialisasi secara idempoten saat rentang kalender/daftar tugas dibaca, sehingga tidak memerlukan timer in-process dan tetap aman dari duplikasi occurrence.
-
-- [x] Pisahkan menu/form manajemen Kategori dan Subkategori tugas di Portal Admin (buat kategori utama dulu, lalu tambahkan subkategori di bawah kategori yang dipilih).
-- [x] Perbarui prosedur tRPC kategori/subkategori dan form tugas Admin/Staff agar sesuai dengan hierarki terpisah.
-
-- [x] Perbaiki mutasi tRPC kategori utama agar `parentId` dan `subCategoryName` dikirim sebagai `null` (bukan string kosong `""`), serta pastikan form frontend mengirim payload yang bersih.
+### Room Booking Module
+- [x] Schema database room_catalogs, room_bookings, dan booking_rooms
+- [x] tRPC procedures untuk list katalog, seed default rooms (22 ruangan di 3 cabang), create booking, get by booking code, list bookings, dan update status booking
+- [x] Frontend Public Room Booking form (`PublicRoomBook.tsx`) dengan pilihan multi-ruangan dan filter cabang
+- [x] Frontend Public Room Status Check (`PublicRoomCheck.tsx`) dengan pengecekan kode booking
+- [x] Integrasi Workspace Admin Pemesanan Ruangan (`AdminPortalMockup.tsx`) untuk persetujuan / penolakan dan catatan
+- [x] Pendaftaran route publik di `App.tsx` dan banner di halaman utama (`Home.tsx`)
+- [x] Unit test kontrak tRPC roomBooking di `attendance.router.test.ts`

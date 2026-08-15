@@ -7,6 +7,8 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import StaffPortalMockup from "./pages/StaffPortalMockup";
 import AdminPortalMockup from "./pages/AdminPortalMockup";
+import PublicRoomBook from "./pages/PublicRoomBook";
+import PublicRoomCheck from "./pages/PublicRoomCheck";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -15,6 +17,8 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path={"/admin"} component={AdminPortalMockup} />
       <Route path={"/staff"} component={StaffPortalMockup} />
+      <Route path={"/rooms/book"} component={PublicRoomBook} />
+      <Route path={"/rooms/check"} component={PublicRoomCheck} />
       <Route path={"/mockup/login"} component={StaffPortalMockup} />
       <Route path={"/mockup/staff"} component={StaffPortalMockup} />
       <Route path={"/mockup/admin"} component={AdminPortalMockup} />

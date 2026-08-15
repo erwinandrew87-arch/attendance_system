@@ -7,94 +7,15 @@ import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, recurringTasks } from "../drizzle/schema";
-import { eq, desc, and, isNull } from "drizzle-orm";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms } from "../drizzle/schema";
+import { eq, desc } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
-import { uploadSnapshotToDrive, uploadSnapshotToSheet, type BackupSnapshot } from "./googleBackup";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-function toUtcDateKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function parseDateKey(value: string) {
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function addDays(date: Date, days: number) {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next;
-}
-
-function routineRunsOn(routineDay: string, dayOfWeek: number) {
-  const normalized = routineDay.trim().toLowerCase();
-  if (["everyday", "daily", "setiap hari", "harian"].includes(normalized)) return true;
-  if (/^[0-6]$/.test(normalized)) return Number(normalized) === dayOfWeek;
-  const dayNames: Record<string, number> = {
-    sunday: 0, minggu: 0, monday: 1, senin: 1, tuesday: 2, selasa: 2,
-    wednesday: 3, rabu: 3, thursday: 4, kamis: 4, friday: 5, jumat: 5,
-    saturday: 6, sabtu: 6,
-  };
-  return dayNames[normalized] === dayOfWeek;
-}
-
-async function materializeRecurringTasks(db: any, startDate: string, endDate: string) {
-  const start = parseDateKey(startDate);
-  const end = parseDateKey(endDate);
-  if (!start || !end || start > end) return;
-
-  const routines = await db.select().from(recurringTasks);
-  if (!routines.length) return;
-
-  const existing = await db.select({
-    recurringTaskId: tasks.recurringTaskId,
-    recurrenceDate: tasks.recurrenceDate,
-  }).from(tasks);
-  const existingKeys = new Set(
-    existing
-      .filter((task: any) => task.recurringTaskId && task.recurrenceDate)
-      .map((task: any) => `${task.recurringTaskId}:${task.recurrenceDate}`),
-  );
-
-  const today = toUtcDateKey(new Date());
-  const values: any[] = [];
-  for (const routine of routines) {
-    const firstDate = startDate < today ? (today > endDate ? null : today) : startDate;
-    if (!firstDate) continue;
-    let cursor = parseDateKey(firstDate);
-    while (cursor && toUtcDateKey(cursor) <= endDate) {
-      const occurrenceDate = toUtcDateKey(cursor);
-      if (routineRunsOn(routine.dayOfWeek, cursor.getUTCDay())) {
-        const key = `${routine.id}:${occurrenceDate}`;
-        if (!existingKeys.has(key)) {
-          values.push({
-            title: routine.title,
-            description: routine.description || null,
-            categoryId: routine.categoryId,
-            dueDate: `${occurrenceDate} ${routine.timeStr}`,
-            priority: routine.priority,
-            status: "Dalam Proses",
-            staffId: routine.staffId,
-            staffName: routine.staffName,
-            isRecurring: 1,
-            recurringTaskId: routine.id,
-            recurrenceDate: occurrenceDate,
-          });
-          existingKeys.add(key);
-        }
-      }
-      cursor = addDays(cursor, 1);
-    }
-  }
-  if (values.length) await db.insert(tasks).values(values);
-}
 
 export const appRouter = router({
   system: systemRouter,
@@ -414,7 +335,6 @@ export const appRouter = router({
             attendance: [],
             leaveBalance: 0,
             personName: ctx.user.name || "Staff",
-            canManageInventory: false,
             profileMapped: false,
             datasetAvailable: false,
             message: "Profil staff belum dipetakan oleh admin.",
@@ -428,7 +348,6 @@ export const appRouter = router({
             attendance: [],
             leaveBalance,
             personName,
-            canManageInventory: Boolean(profile.canManageInventory),
             profileMapped: false,
             datasetAvailable: false,
             message: "Person ID belum diisi pada profil staff.",
@@ -464,7 +383,6 @@ export const appRouter = router({
           attendance: personData.attendance,
           leaveBalance,
           personName: personData.personName || personName,
-          canManageInventory: Boolean(profile.canManageInventory),
           profileMapped: true,
           datasetAvailable: true,
           dateRange: { start: summary.date_range_start, end: summary.date_range_end },
@@ -659,60 +577,26 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        const accessCode = input.accessCode.trim().toUpperCase();
-        const existingProfiles = await db.select({
-          id: staffProfiles.id,
-          personName: staffProfiles.personName,
-          accessCode: staffProfiles.accessCode,
-        }).from(staffProfiles);
-        const duplicateProfile = existingProfiles.find((profile) => profile.accessCode.trim().toLowerCase() === accessCode.toLowerCase());
-        if (duplicateProfile) {
-          throw new Error(`Kode akses ${accessCode} sudah digunakan oleh ${duplicateProfile.personName}. Gunakan kode akses yang berbeda.`);
-        }
-
-        // Validasi dilakukan sebelum membuat user placeholder agar konflik kode tidak meninggalkan user yatim.
-        const insertResult = await db.insert(users).values({
+        // Buat juga user record placeholder jika belum ada, atau simpan langsung di staffProfiles
+        const [newUser] = await db.insert(users).values({
           openId: `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           name: input.personName,
-          email: `${accessCode.toLowerCase()}@attendance.internal`,
+          email: `${input.accessCode.toLowerCase()}@attendance.internal`,
           role: "user",
         });
 
-        // Tangani struktur insert result TiDB/MySQL driver secara aman (array metadata atau object insertId langsung)
-        const rawRes = insertResult as any;
-        const newUserId = Number(rawRes?.[0]?.insertId || rawRes?.insertId || 0);
-        if (!newUserId || Number.isNaN(newUserId)) {
-          // Fallback: cari user yang baru saja dibuat berdasarkan openId atau email
-          const [foundNewUser] = await db.select().from(users).where(eq(users.email, `${accessCode.toLowerCase()}@attendance.internal`)).orderBy(desc(users.id)).limit(1);
-          if (!foundNewUser) {
-            throw new Error("Gagal menginisialisasi akun user placeholder untuk karyawan baru.");
-          }
-          await db.insert(staffProfiles).values({
-            userId: foundNewUser.id,
-            personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-            personName: input.personName,
-            accessCode,
-            divisi: input.divisi,
-            jabatan: input.jabatan,
-            canManageRoomBooking: input.canManageRoomBooking,
-            canManageInventory: input.canManageInventory,
-            status: input.status,
-            annualLeaveBalance: input.annualLeaveBalance,
-          });
-        } else {
-          await db.insert(staffProfiles).values({
-            userId: newUserId,
-            personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-            personName: input.personName,
-            accessCode,
-            divisi: input.divisi,
-            jabatan: input.jabatan,
-            canManageRoomBooking: input.canManageRoomBooking,
-            canManageInventory: input.canManageInventory,
-            status: input.status,
-            annualLeaveBalance: input.annualLeaveBalance,
-          });
-        }
+        await db.insert(staffProfiles).values({
+          userId: Number(newUser.insertId),
+          personId: `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+          personName: input.personName,
+          accessCode: input.accessCode,
+          divisi: input.divisi,
+          jabatan: input.jabatan,
+          canManageRoomBooking: input.canManageRoomBooking,
+          canManageInventory: input.canManageInventory,
+          status: input.status,
+          annualLeaveBalance: input.annualLeaveBalance,
+        });
 
         return { success: true, message: "Karyawan baru berhasil ditambahkan" };
       }),
@@ -733,25 +617,12 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        const accessCode = input.accessCode?.trim().toUpperCase();
-        if (accessCode) {
-          const existingProfiles = await db.select({
-            id: staffProfiles.id,
-            personName: staffProfiles.personName,
-            accessCode: staffProfiles.accessCode,
-          }).from(staffProfiles);
-          const duplicateProfile = existingProfiles.find((profile) => profile.id !== input.staffId && profile.accessCode.trim().toLowerCase() === accessCode.toLowerCase());
-          if (duplicateProfile) {
-            throw new Error(`Kode akses ${accessCode} sudah digunakan oleh ${duplicateProfile.personName}. Gunakan kode akses yang berbeda.`);
-          }
-        }
-
         await db.update(staffProfiles)
           .set({
             personName: input.personName,
             divisi: input.divisi,
             jabatan: input.jabatan,
-            ...(accessCode ? { accessCode } : {}),
+            ...(input.accessCode ? { accessCode: input.accessCode } : {}),
             canManageRoomBooking: input.canManageRoomBooking,
             canManageInventory: input.canManageInventory,
             status: input.status,
@@ -910,10 +781,7 @@ export const appRouter = router({
       }),
 
     updateAdminPermissions: protectedProcedure
-      .input(z.object({
-        id: z.number().int(),
-        permissions: z.array(z.string()),
-      }))
+      .input(z.object({ id: z.number().int(), permissions: z.array(z.string()) }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') {
           throw new Error("Akses khusus admin");
@@ -925,10 +793,8 @@ export const appRouter = router({
           .set({ permissions: JSON.stringify(input.permissions) })
           .where(eq(adminWhitelist.id, input.id));
 
-        return { success: true, message: "Hak akses admin berhasil diperbarui" };
+        return { success: true, message: "Izin menu admin berhasil diperbarui" };
       }),
-
-
 
     listInventory: protectedProcedure
       .input(z.object({ branch: z.string().optional(), room: z.string().optional(), searchQuery: z.string().optional() }))
@@ -1024,204 +890,49 @@ export const appRouter = router({
       }),
   }),
 
-  backup: router({
-    backupToGoogle: protectedProcedure
-      .input(z.object({
-        folderId: z.string().trim().min(1).optional(),
-        spreadsheetId: z.string().trim().min(1).optional(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        if (!input.folderId && !input.spreadsheetId) {
-          throw new Error("Masukkan Folder ID Google Drive atau Spreadsheet ID terlebih dahulu");
-        }
-
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-
-        const [
-          userRows,
-          attendanceFileRows,
-          attendanceReportRows,
-          staffRows,
-          leaveRows,
-          itemRequestRows,
-          adminRows,
-          inventoryRows,
-          categoryRows,
-          taskRows,
-          activityRows,
-          chatRows,
-        ] = await Promise.all([
-          db.select().from(users),
-          db.select().from(attendanceFiles),
-          db.select().from(attendanceReports),
-          db.select().from(staffProfiles),
-          db.select().from(leaveRequests),
-          db.select().from(itemRequests),
-          db.select().from(adminWhitelist),
-          db.select().from(inventory),
-          db.select().from(taskCategories),
-          db.select().from(tasks),
-          db.select().from(taskActivities),
-          db.select().from(chatMessages),
-        ]);
-
-        const snapshot: BackupSnapshot = {
-          generatedAt: new Date().toISOString(),
-          generatedBy: ctx.user.email || ctx.user.name || String(ctx.user.id),
-          tables: {
-            users: userRows as unknown as Array<Record<string, unknown>>,
-            attendance_files: attendanceFileRows as unknown as Array<Record<string, unknown>>,
-            attendance_reports: attendanceReportRows as unknown as Array<Record<string, unknown>>,
-            staff_profiles: staffRows as unknown as Array<Record<string, unknown>>,
-            leave_requests: leaveRows as unknown as Array<Record<string, unknown>>,
-            item_requests: itemRequestRows as unknown as Array<Record<string, unknown>>,
-            admin_whitelist: adminRows as unknown as Array<Record<string, unknown>>,
-            inventory: inventoryRows as unknown as Array<Record<string, unknown>>,
-            task_categories: categoryRows as unknown as Array<Record<string, unknown>>,
-            tasks: taskRows as unknown as Array<Record<string, unknown>>,
-            task_activities: activityRows as unknown as Array<Record<string, unknown>>,
-            chat_messages: chatRows as unknown as Array<Record<string, unknown>>,
-          },
-        };
-
-        const destinations = [] as Array<{
-          kind: "drive" | "sheet";
-          id: string;
-          name: string;
-          url: string;
-          serviceAccountEmail: string;
-        }>;
-        if (input.folderId) destinations.push(await uploadSnapshotToDrive(input.folderId, snapshot));
-        if (input.spreadsheetId) destinations.push(await uploadSnapshotToSheet(input.spreadsheetId, snapshot));
-
-        return {
-          success: true,
-          generatedAt: snapshot.generatedAt,
-          rowCount: Object.values(snapshot.tables).reduce((count, table) => count + table.length, 0),
-          destinations,
-        };
-      }),
-  }),
-
   // Modul Task Management & Categories
   tasks: router({
-    // Categories and sub-categories are separate records. A root category has parentId = null.
-    listCategories: protectedProcedure.query(async () => {
+    // Categories
+    listCategories: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];
       return await db.select().from(taskCategories).orderBy(desc(taskCategories.createdAt));
     }),
 
     addCategory: protectedProcedure
-      .input(z.object({ categoryName: z.string().trim().min(1) }))
+      .input(z.object({ categoryName: z.string().min(1), subCategoryName: z.string().min(1) }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-        const existing = await db.select({ id: taskCategories.id }).from(taskCategories).where(and(eq(taskCategories.categoryName, input.categoryName), isNull(taskCategories.parentId), isNull(taskCategories.subCategoryName))).limit(1);
-        if (existing.length) throw new Error("Kategori utama tersebut sudah ada.");
-        await db.insert(taskCategories).values({ categoryName: input.categoryName, parentId: null, subCategoryName: null });
-        return { success: true };
-      }),
 
-    updateCategory: protectedProcedure
-      .input(z.object({ id: z.number().int().positive(), categoryName: z.string().trim().min(1) }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-        const parent = await db.select().from(taskCategories).where(eq(taskCategories.id, input.id)).limit(1);
-        if (!parent[0] || parent[0].parentId !== null || parent[0].subCategoryName) throw new Error("Hanya kategori utama yang dapat diubah di sini.");
-        await db.update(taskCategories).set({ categoryName: input.categoryName }).where(eq(taskCategories.id, input.id));
-        await db.update(taskCategories).set({ categoryName: input.categoryName }).where(eq(taskCategories.parentId, input.id));
+        await db.insert(taskCategories).values({
+          categoryName: input.categoryName,
+          subCategoryName: input.subCategoryName,
+        });
         return { success: true };
       }),
 
     deleteCategory: protectedProcedure
-      .input(z.object({ id: z.number().int().positive() }))
+      .input(z.object({ id: z.number().int() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-        const children = await db.select({ id: taskCategories.id }).from(taskCategories).where(eq(taskCategories.parentId, input.id)).limit(1);
-        if (children.length) throw new Error("Hapus seluruh subkategori terlebih dahulu.");
-        await db.delete(taskCategories).where(eq(taskCategories.id, input.id));
-        return { success: true };
-      }),
 
-    addSubcategory: protectedProcedure
-      .input(z.object({ parentId: z.number().int().positive(), subCategoryName: z.string().trim().min(1) }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-        const parent = await db.select().from(taskCategories).where(eq(taskCategories.id, input.parentId)).limit(1);
-        if (!parent[0] || parent[0].parentId !== null || parent[0].subCategoryName) throw new Error("Pilih kategori utama yang valid.");
-        const existing = await db.select({ id: taskCategories.id }).from(taskCategories).where(and(eq(taskCategories.parentId, input.parentId), eq(taskCategories.subCategoryName, input.subCategoryName))).limit(1);
-        if (existing.length) throw new Error("Subkategori tersebut sudah ada di kategori ini.");
-        await db.insert(taskCategories).values({ categoryName: parent[0].categoryName, parentId: input.parentId, subCategoryName: input.subCategoryName });
-        return { success: true };
-      }),
-
-    updateSubcategory: protectedProcedure
-      .input(z.object({ id: z.number().int().positive(), parentId: z.number().int().positive(), subCategoryName: z.string().trim().min(1) }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-        const parent = await db.select().from(taskCategories).where(eq(taskCategories.id, input.parentId)).limit(1);
-        if (!parent[0] || parent[0].parentId !== null || parent[0].subCategoryName) throw new Error("Pilih kategori utama yang valid.");
-        await db.update(taskCategories).set({ categoryName: parent[0].categoryName, parentId: input.parentId, subCategoryName: input.subCategoryName }).where(eq(taskCategories.id, input.id));
-        return { success: true };
-      }),
-
-    deleteSubcategory: protectedProcedure
-      .input(z.object({ id: z.number().int().positive() }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
         await db.delete(taskCategories).where(eq(taskCategories.id, input.id));
         return { success: true };
       }),
 
     // Tasks
-    listTasks: protectedProcedure
-      .input(z.object({ startDate: z.string().optional(), endDate: z.string().optional(), staffId: z.string().optional() }).optional())
-      .query(async ({ input, ctx }) => {
-        const db = await getDb();
-        if (!db) return [];
-        const startDate = input?.startDate || toUtcDateKey(new Date());
-        const endDate = input?.endDate || startDate;
-        await materializeRecurringTasks(db, startDate, endDate);
-        const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
-        const allowedStaffId = ctx.user.role === "admin" ? input?.staffId : String(ctx.user.id);
-        return list.filter((task) => {
-          const taskDate = task.dueDate.slice(0, 10);
-          const inRange = (!input?.startDate || taskDate >= startDate) && (!input?.endDate || taskDate <= endDate);
-          const assigned = !allowedStaffId || task.staffId === allowedStaffId;
-          return inRange && assigned;
-        });
-      }),
-
-    calendarTasks: protectedProcedure
-      .input(z.object({ startDate: z.string(), endDate: z.string(), staffId: z.string().optional() }))
-      .query(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) return [];
-        await materializeRecurringTasks(db, input.startDate, input.endDate);
-        const list = await db.select().from(tasks).orderBy(tasks.dueDate);
-        return list.filter((task) => task.dueDate.slice(0, 10) >= input.startDate && task.dueDate.slice(0, 10) <= input.endDate && (!input.staffId || task.staffId === input.staffId));
-      }),
-
-    listRecurringTasks: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+    listTasks: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      return db.select().from(recurringTasks).orderBy(desc(recurringTasks.createdAt));
+      const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+      if (ctx.user.role === 'admin') {
+        return list;
+      }
+      return list.filter(t => t.staffId === String(ctx.user.id));
     }),
 
     createTask: protectedProcedure
@@ -1266,64 +977,6 @@ export const appRouter = router({
         if (!db) throw new Error("Database tidak tersedia");
 
         await db.delete(tasks).where(eq(tasks.id, input.id));
-        return { success: true };
-      }),
-
-    createRecurringTask: protectedProcedure
-      .input(z.object({
-        title: z.string().trim().min(1),
-        description: z.string().optional(),
-        categoryId: z.number().int().positive(),
-        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
-        staffId: z.string().min(1),
-        staffName: z.string().min(1),
-        dayOfWeek: z.string().min(1),
-        timeStr: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-        await db.insert(recurringTasks).values({
-          title: input.title,
-          description: input.description || null,
-          categoryId: input.categoryId,
-          priority: input.priority,
-          staffId: input.staffId,
-          staffName: input.staffName,
-          dayOfWeek: input.dayOfWeek,
-          timeStr: input.timeStr,
-        });
-        return { success: true };
-      }),
-
-    updateRecurringTask: protectedProcedure
-      .input(z.object({
-        id: z.number().int().positive(),
-        title: z.string().trim().min(1),
-        description: z.string().optional(),
-        categoryId: z.number().int().positive(),
-        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]),
-        staffId: z.string().min(1),
-        staffName: z.string().min(1),
-        dayOfWeek: z.string().min(1),
-        timeStr: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-        await db.update(recurringTasks).set({ title: input.title, description: input.description || null, categoryId: input.categoryId, priority: input.priority, staffId: input.staffId, staffName: input.staffName, dayOfWeek: input.dayOfWeek, timeStr: input.timeStr }).where(eq(recurringTasks.id, input.id));
-        return { success: true };
-      }),
-
-    deleteRecurringTask: protectedProcedure
-      .input(z.object({ id: z.number().int().positive() }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        const db = await getDb();
-        if (!db) throw new Error("Database tidak tersedia");
-        await db.delete(recurringTasks).where(eq(recurringTasks.id, input.id));
         return { success: true };
       }),
 
@@ -1491,6 +1144,187 @@ export const appRouter = router({
           message: input.message,
           isGeneral: input.isGeneral,
         });
+        return { success: true };
+      }),
+  }),
+  roomBooking: router({
+    listCatalogs: publicProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      const rooms = await db.select().from(roomCatalogs).orderBy(roomCatalogs.branch, roomCatalogs.roomName);
+      return rooms;
+    }),
+
+    createCatalog: protectedProcedure
+      .input(z.object({
+        roomName: z.string().min(1),
+        branch: z.enum(["Puri", "HOB", "LOT"]),
+        capacity: z.number().int().min(1),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.insert(roomCatalogs).values({
+          roomName: input.roomName,
+          branch: input.branch,
+          capacity: input.capacity,
+          description: input.description,
+        });
+        return { success: true };
+      }),
+
+    deleteCatalog: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.delete(roomCatalogs).where(eq(roomCatalogs.id, input.id));
+        return { success: true };
+      }),
+
+    seedDefaultRooms: publicProcedure.mutation(async () => {
+      const db = await getDb();
+      if (!db) return { seeded: false };
+      const existing = await db.select().from(roomCatalogs);
+      if (existing.length > 0) return { seeded: false };
+
+      const defaultRooms = [
+        { roomName: "Main Hall HOB", branch: "HOB" as const, capacity: 1100, description: "Ibadah / acara utama" },
+        { roomName: "Main Hall Puri", branch: "Puri" as const, capacity: 500, description: "Ibadah / acara utama" },
+        { roomName: "Revival Hall", branch: "HOB" as const, capacity: 400, description: "Ibadah / kebaktian besar" },
+        { roomName: "Lounge HOB", branch: "HOB" as const, capacity: 30, description: "Ruang santai / diskusi" },
+        { roomName: "Aula SM Puri", branch: "Puri" as const, capacity: 30, description: "Sekolah Minggu Puri" },
+        { roomName: "Aula SM HOB", branch: "HOB" as const, capacity: 80, description: "Sekolah Minggu HOB" },
+        { roomName: "Rg Meeting Sekre", branch: "Puri" as const, capacity: 15, description: "Rapat sekretariat" },
+        { roomName: "Rg Pengerja HOB", branch: "HOB" as const, capacity: 15, description: "Ruang pengerja" },
+        { roomName: "Balita HOB", branch: "HOB" as const, capacity: 25, description: "Kelas balita" },
+        { roomName: "Batita HOB", branch: "HOB" as const, capacity: 15, description: "Kelas batita" },
+        { roomName: "Pratama 1 - HOB", branch: "HOB" as const, capacity: 10, description: "Kelas Pratama 1" },
+        { roomName: "Pratama 2 - HOB", branch: "HOB" as const, capacity: 10, description: "Kelas Pratama 2" },
+        { roomName: "Pratama 3 - HOB", branch: "HOB" as const, capacity: 10, description: "Kelas Pratama 3" },
+        { roomName: "Madya 4 - HOB", branch: "HOB" as const, capacity: 10, description: "Kelas Madya 4" },
+        { roomName: "Madya 5 - HOB", branch: "HOB" as const, capacity: 10, description: "Kelas Madya 5" },
+        { roomName: "Tunas 6 - HOB", branch: "HOB" as const, capacity: 10, description: "Kelas Tunas 6" },
+        { roomName: "Lobby HOB", branch: "HOB" as const, capacity: 30, description: "Area lobby" },
+        { roomName: "Balita Puri", branch: "Puri" as const, capacity: 15, description: "Kelas balita Puri" },
+        { roomName: "Pratama Puri", branch: "Puri" as const, capacity: 15, description: "Kelas Pratama Puri" },
+        { roomName: "Madya Puri", branch: "Puri" as const, capacity: 15, description: "Kelas Madya Puri" },
+        { roomName: "Rg Pengerja Puri", branch: "Puri" as const, capacity: 15, description: "Ruang pengerja Puri" },
+        { roomName: "Kolam Baptisan", branch: "Puri" as const, capacity: 10, description: "Ruang kolam baptisan" },
+      ];
+
+      for (const r of defaultRooms) {
+        await db.insert(roomCatalogs).values(r);
+      }
+      return { seeded: true };
+    }),
+
+    createBooking: publicProcedure
+      .input(z.object({
+        applicantName: z.string().min(1),
+        applicantEmail: z.string().email(),
+        applicantPhone: z.string().min(5),
+        organization: z.string().optional(),
+        eventPurpose: z.string().min(3),
+        eventDate: z.string().min(5),
+        startTime: z.string().min(3),
+        endTime: z.string().min(3),
+        roomIds: z.array(z.number()).min(1),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const randCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const bookingCode = `ROOM-${new Date().getFullYear()}-${randCode}`;
+
+        const [insRes] = await db.insert(roomBookings).values({
+          bookingCode,
+          applicantName: input.applicantName,
+          applicantEmail: input.applicantEmail,
+          applicantPhone: input.applicantPhone,
+          organization: input.organization || "",
+          eventPurpose: input.eventPurpose,
+          eventDate: input.eventDate,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          status: "Pending",
+        });
+
+        const bookingId = Number(insRes.insertId || (insRes as any)[0] || 1);
+
+        for (const rId of input.roomIds) {
+          const [room] = await db.select().from(roomCatalogs).where(eq(roomCatalogs.id, rId));
+          if (room) {
+            await db.insert(bookingRooms).values({
+              bookingId,
+              roomId: room.id,
+              roomName: room.roomName,
+              branch: room.branch,
+            });
+          }
+        }
+
+        return { success: true, bookingCode };
+      }),
+
+    checkBooking: publicProcedure
+      .input(z.object({ bookingCode: z.string().min(1) }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const [booking] = await db.select().from(roomBookings).where(eq(roomBookings.bookingCode, input.bookingCode.trim().toUpperCase()));
+        if (!booking) return null;
+
+        const rooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+        return { ...booking, rooms };
+      }),
+
+    getByCode: publicProcedure
+      .input(z.object({
+        bookingCode: z.string().min(1),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [booking] = await db.select().from(roomBookings).where(eq(roomBookings.bookingCode, input.bookingCode));
+        if (!booking) throw new Error("Booking tidak ditemukan");
+        const rooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+        return { ...booking, rooms };
+      }),
+
+    listBookings: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
+      const db = await getDb();
+      if (!db) return [];
+      const bookings = await db.select().from(roomBookings).orderBy(desc(roomBookings.createdAt));
+      
+      const result = [];
+      for (const b of bookings) {
+        const rooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, b.id));
+        result.push({ ...b, rooms });
+      }
+      return result;
+    }),
+
+    updateBookingStatus: protectedProcedure
+      .input(z.object({
+        bookingId: z.number(),
+        status: z.enum(["Disetujui", "Ditolak"]),
+        adminNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.update(roomBookings)
+          .set({
+            status: input.status,
+            adminNotes: input.adminNotes || "",
+          })
+          .where(eq(roomBookings.id, input.bookingId));
         return { success: true };
       }),
   }),
