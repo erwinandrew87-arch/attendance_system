@@ -189,7 +189,11 @@ export default function PublicRoomBook() {
                 return (
                   <div
                     key={room.id}
-                    onClick={() => toggleRoomSelection(room.id)}
+                    onClick={(e) => {
+                      // Prevent triggering twice if clicked directly on checkbox label/input
+                      if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('input')) return;
+                      toggleRoomSelection(room.id);
+                    }}
                     className={`cursor-pointer rounded-xl border p-4 transition-all ${
                       isChecked
                         ? "border-amber-600 bg-amber-50/60 shadow-sm ring-2 ring-amber-600/20"

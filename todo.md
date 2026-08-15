@@ -3076,3 +3076,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Audit menyeluruh kode `PublicRoomBook.tsx` untuk mendeteksi state setter di dalam render atau efek mutation yang tidak distabilkan.
 - [x] Refactor komponen form booking agar terisolasi dari pemanggilan tRPC mutation otomatis yang memicu re-render tak berujung.
 - [x] Jalankan type-check dan build produksi.
+
+### Ultimate Fix React #185 in PublicRoomBook.tsx
+- [ ] Audit event handler checkbox dan onClick card di `PublicRoomBook.tsx` yang dapat memicu re-render tak terbatas.
+- [ ] Ganti implementasi card `onClick` dan `Checkbox` agar tidak terjadi event bubbling atau infinite state dispatch.
+- [ ] Jalankan type-check dan build produksi.
