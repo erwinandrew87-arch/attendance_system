@@ -176,6 +176,7 @@ export default function AdminPortalMockup() {
   const roomBookingsQuery = trpc.roomBooking.listBookings.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const roomCatalogsQuery = trpc.roomBooking.listCatalogs.useQuery();
   const [roomFormOpen, setRoomFormOpen] = useState(false);
+  const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
   const [demoRoomCatalog, setDemoRoomCatalog] = useState<any[]>([
     { id: 1, roomName: "Main Hall Puri", branch: "Puri", capacity: 500, description: "Ibadah / acara utama" },
@@ -748,17 +749,29 @@ export default function AdminPortalMockup() {
           )}
 
           {activeNav === "Pemesanan Ruangan" && (
-            <section className="space-y-5">
-              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+            <section className="flex flex-col space-y-5">
+              <Card className="order-2 border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base">Katalog Ruangan</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Tambah ruangan baru dan kelola kapasitasnya. Menghapus katalog tidak menghapus riwayat pemesanan.</p>
+                    <p className="mt-1 text-xs text-slate-500">Katalog disembunyikan agar fokus utama tetap pada permohonan booking yang perlu direspons.</p>
                   </div>
-                  <Button type="button" onClick={() => { setEditingRoom(null); setRoomForm({ roomName: "", branch: "Puri", capacity: "", description: "" }); setRoomFormOpen((open) => !open); }} className="bg-[#17233d] text-white hover:bg-[#27375c]">
-                    {roomFormOpen ? "Tutup Form" : "Tambah Ruangan"}
+                  <Button type="button" variant="outline" onClick={() => setRoomCatalogOpen((open) => !open)} className="border-amber-200 text-amber-800 hover:bg-amber-50">
+                    <ChevronDown className={`mr-2 h-4 w-4 transition-transform ${roomCatalogOpen ? "rotate-180" : ""}`} />
+                    {roomCatalogOpen ? "Tutup Katalog" : "Kelola Katalog Ruangan"}
                   </Button>
                 </CardHeader>
+                {roomCatalogOpen && (
+                  <div className="border-t border-slate-100">
+                    <div className="flex flex-col gap-3 border-b border-slate-100 bg-amber-50/30 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">Daftar ruangan dan kapasitas</p>
+                        <p className="text-xs text-slate-500">Tambah, edit, atau hapus katalog tanpa mengubah riwayat booking.</p>
+                      </div>
+                      <Button type="button" onClick={() => { setEditingRoom(null); setRoomForm({ roomName: "", branch: "Puri", capacity: "", description: "" }); setRoomFormOpen((open) => !open); }} className="bg-[#17233d] text-white hover:bg-[#27375c]">
+                        {roomFormOpen ? "Tutup Form" : "Tambah Ruangan"}
+                      </Button>
+                    </div>
                 {roomFormOpen && (
                   <CardContent className="border-b border-slate-100 bg-amber-50/30 p-5">
                     <form
@@ -824,7 +837,7 @@ export default function AdminPortalMockup() {
                           <td className="px-5 py-4 text-slate-700">{room.capacity} orang</td>
                           <td className="px-5 py-4 text-xs text-slate-500">{room.description || "—"}</td>
                           <td className="px-5 py-4 text-right"><div className="flex justify-end gap-2">
-                            <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomFormOpen(true); window.setTimeout(() => document.getElementById("room-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomCatalogOpen(true); setRoomFormOpen(true); window.setTimeout(() => document.getElementById("room-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
                             <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setDemoRoomCatalog((rooms) => rooms.filter((item) => item.id !== room.id)); setToast("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToast(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
                           </div></td>
                         </tr>
@@ -832,9 +845,11 @@ export default function AdminPortalMockup() {
                     </tbody>
                   </table>
                 </CardContent>
+                  </div>
+                )}
               </Card>
 
-              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+              <Card className="order-1 border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base">Kelola Pemesanan Ruangan Gereja</CardTitle>

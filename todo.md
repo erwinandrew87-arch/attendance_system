@@ -3029,3 +3029,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Periksa dan perbaiki implementasi tombol Edit katalog ruangan pada `AdminPortalMockup.tsx`
 - [x] Pastikan modal/form edit terisi data ruangan yang dipilih dan mutation `updateCatalog` terpanggil dengan benar
 - [x] Jalankan type-check dan test Vitest untuk memverifikasi perbaikan
+
+### Room Booking Admin UI Refactoring
+- [x] Pindahkan daftar katalog ruangan di AdminPortalMockup.tsx ke dalam dropdown/collapsible agar daftar booking masuk menjadi fokus utama.
+- [x] Pastikan tombol Setujui/Tolak dan detail pemohon/Telegram ID tampil jelas pada tabel permohonan masuk.
+- [x] Jalankan type-check, test Vitest, build, dan verifikasi tampilan Admin.
