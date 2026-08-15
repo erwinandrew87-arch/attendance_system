@@ -3107,3 +3107,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Memastikan akun Google Owner (`erwin.andrew87@gmail.com`) otomatis dikenali sebagai admin dan avatar portal menampilkan nama login yang aktif.
 - [x] Memeriksa dan memastikan sub-menu "Laporan Tugas", "Tambah Tugas", dan "Tugas Rutin" tampil dengan lengkap di bawah grup Laporan Portal Admin.
 - [x] Jalankan unit test Vitest, type-check, dan build produksi.
+
+### Fix Tambah Tugas Staff and SubCategory Dropdowns
+- [x] Periksa `AdminPortalMockup.tsx` pada form "Tambah Tugas" untuk memastikan daftar karyawan ditarik secara dinamis dari `staffList` atau database dan sub kategori dirender sesuai kategori yang dipilih.
+- [x] Jalankan unit test Vitest, type-check, dan build produksi.
