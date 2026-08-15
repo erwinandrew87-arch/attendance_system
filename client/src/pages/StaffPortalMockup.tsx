@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
+import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Users,
@@ -57,7 +58,8 @@ function LoginMockup() {
           } catch {
             // sessionStorage may be unavailable in restricted browser contexts.
           }
-          setLocation("/staff");
+          // Hard navigation ensures the newly-issued session cookie is read instead of reusing a stale auth.me cache.
+          window.location.assign("/staff");
         }
       }
     },
@@ -831,26 +833,27 @@ function StaffPortalDashboard() {
 export default function StaffPortalMockup() {
   const [location] = useLocation();
   const { user, loading: authLoading } = useAuth();
+  const staffRouteActive = isStaffPortalRoute(location);
   let codeVerified = false;
   try {
     codeVerified = sessionStorage.getItem(STAFF_ACCESS_SESSION_KEY) === "1";
   } catch {
     codeVerified = false;
   }
-  const isStaffSession = Boolean(user && user.role === "user");
+  const isStaffSession = isStaffSessionUser(user);
 
   useEffect(() => {
-    if (location !== "/staff" || authLoading || isStaffSession) return;
+    if (!staffRouteActive || authLoading || isStaffSession) return;
     try {
       sessionStorage.removeItem(STAFF_ACCESS_SESSION_KEY);
     } catch {
       // Ignore storage errors; the login form remains the safe fallback.
     }
-  }, [authLoading, isStaffSession, location]);
+  }, [authLoading, isStaffSession, staffRouteActive]);
 
-  if (location === "/staff" && codeVerified && authLoading) {
+  if (staffRouteActive && codeVerified && authLoading) {
     return <div className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-sm text-white">Memeriksa sesi Portal Staff...</div>;
   }
 
-  return location === "/staff" && codeVerified && isStaffSession ? <StaffPortalDashboard /> : <LoginMockup />;
+  return staffRouteActive && codeVerified && isStaffSession ? <StaffPortalDashboard /> : <LoginMockup />;
 }

@@ -3164,3 +3164,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan menu Status Pengajuan Barang pada dashboard Staff yang hanya menampilkan pengajuan milik akun Staff aktif
 - [x] Verifikasi menu Kehadiran, Pengajuan Cuti, dan Status Pengajuan tetap tidak mengalami regresi
 - [x] Jalankan test, type-check, build, dan simpan checkpoint versi live setelah perubahan selesai
+
+- [x] Audit mengapa kode Staff EMP-TVO2IS ditolak saat login tanpa mengubah data secara destruktif
+- [x] Perbaiki kecocokan validasi kode dengan profil Staff aktif dan tampilkan pesan kesalahan yang jelas
+- [x] Verifikasi login dengan kode EMP-TVO2IS, kode kosong, kode salah, dan sesi browser lama
+- [x] Jalankan test, type-check, build, dan simpan checkpoint versi live setelah perbaikan login
