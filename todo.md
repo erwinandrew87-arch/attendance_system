@@ -3211,3 +3211,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pindahkan state `selectedDate` kalender keluar dari blok render kondisional di `AdminPortalMockup`.
 - [x] Pastikan kalender bulanan tetap menampilkan booking dan detail tanggal setelah refactor Hook.
 - [x] Jalankan test Vitest, type-check, build, dan verifikasi halaman `/mockup/admin` tanpa error Hook.
+
+## Calendar Event Label & Reminder Menu — 2026-08-15
+- [x] Ubah teks ringkas kalender dari nama peminjam menjadi nama acara atau kegiatan.
+- [x] Tambahkan menu Reminder H-1 pada Portal Admin yang menjelaskan status jadwal otomatis dan waktu pengiriman.
+- [x] Tampilkan daftar booking mendatang yang akan menerima reminder H-1 tanpa mengekspos informasi peminjam pada kalender ringkas.
+- [x] Jalankan test, type-check, build, verifikasi UI, dan checkpoint publikasi.

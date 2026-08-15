@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
+import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roomBookingDisplay";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -17,6 +18,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
+  BellRing,
   Building2,
   CalendarDays,
   Check,
@@ -63,7 +65,7 @@ const navGroups = [
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }, { label: "Kategori Tugas", icon: ClipboardList }, { label: "Sub Kategori Tugas", icon: List }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
-  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
+  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
 
 function SacredMark() {
@@ -1008,8 +1010,8 @@ export default function AdminPortalMockup() {
                             </div>
                             <div className="space-y-1 mt-1 flex-1 overflow-y-auto">
                               {dayBookings.slice(0, 2).map((b: any) => (
-                                <div key={b.id} className="rounded bg-amber-600/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 truncate" title={`${b.applicantName}: ${b.eventPurpose}`}>
-                                  {b.startTime} • {b.applicantName}
+                                <div key={b.id} className="rounded bg-amber-600/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 truncate" title={getRoomBookingEventLabel(b.eventPurpose)}>
+                                  {b.startTime} • {getRoomBookingEventLabel(b.eventPurpose)}
                                 </div>
                               ))}
                               {dayBookings.length > 2 && (
@@ -1063,6 +1065,53 @@ export default function AdminPortalMockup() {
                     </CardContent>
                   </Card>
                 )}
+              </section>
+            );
+          })()}
+
+          {activeNav === "Reminder H-1" && (() => {
+            const rawBookings: any = roomBookingsQuery.data;
+            const bookings = (Array.isArray(rawBookings) ? rawBookings : (rawBookings?.bookings ?? [])).filter((b: any) => b.status === "Disetujui");
+            const dateKey = (date: Date) => {
+              const year = date.getFullYear();
+              const month = String(date.getMonth() + 1).padStart(2, "0");
+              const day = String(date.getDate()).padStart(2, "0");
+              return `${year}-${month}-${day}`;
+            };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowKey = dateKey(tomorrow);
+            const upcomingBookings = bookings
+              .filter((booking: any) => booking.eventDate >= dateKey(today))
+              .sort((a: any, b: any) => `${a.eventDate} ${a.startTime}`.localeCompare(`${b.eventDate} ${b.startTime}`));
+
+            return (
+              <section className="space-y-5">
+                <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="border-b border-slate-100">
+                    <CardTitle className="flex items-center gap-2 text-base"><BellRing className="h-4 w-4 text-amber-700" />Reminder Otomatis H-1</CardTitle>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Sistem memeriksa booking berstatus Disetujui setiap hari dan mengirim pengingat Telegram satu hari sebelum kegiatan. Hanya booking yang memiliki ID Telegram yang dapat menerima pesan.</p>
+                  </CardHeader>
+                  <CardContent className="p-5">
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-4"><p className="text-xs text-slate-500">Jadwal besok</p><p className="mt-1 text-2xl font-semibold text-slate-950">{bookings.filter((booking: any) => booking.eventDate === tomorrowKey).length}</p></div>
+                      <div className="rounded-xl border border-sky-100 bg-sky-50/60 p-4"><p className="text-xs text-slate-500">Siap menerima Telegram</p><p className="mt-1 text-2xl font-semibold text-slate-950">{bookings.filter((booking: any) => booking.eventDate === tomorrowKey && Boolean(booking.telegramId?.trim())).length}</p></div>
+                      <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4"><p className="text-xs text-slate-500">Sudah dikirim</p><p className="mt-1 text-2xl font-semibold text-slate-950">{bookings.filter((booking: any) => booking.eventDate === tomorrowKey && booking.reminderSentAt).length}</p></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="flex flex-col gap-2 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                    <div><CardTitle className="text-base">Jadwal Kegiatan Mendatang</CardTitle><p className="mt-1 text-xs text-slate-500">Nama kegiatan ditampilkan sebagai identitas utama; data peminjam tidak ditampilkan di daftar ini.</p></div>
+                    <Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button>
+                  </CardHeader>
+                  <CardContent className="p-5">
+                    {roomBookingsQuery.isLoading ? <p className="py-8 text-center text-sm text-slate-500">Memuat jadwal...</p> : upcomingBookings.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">Belum ada jadwal kegiatan mendatang yang disetujui.</p> : <div className="space-y-3">{upcomingBookings.map((booking: any) => { const isTomorrow = booking.eventDate === tomorrowKey; const hasTelegram = Boolean(booking.telegramId?.trim()); return <div key={booking.id} className={`rounded-xl border p-4 ${isTomorrow ? "border-amber-300 bg-amber-50/50" : "border-slate-200 bg-white"}`}><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><Badge className="border-amber-200 bg-amber-50 text-amber-800">{booking.eventDate}</Badge>{isTomorrow && <Badge className="border-amber-300 bg-amber-600 text-white">H-1</Badge>}<span className="text-xs text-slate-500">{booking.startTime}–{booking.endTime}</span></div><p className="mt-2 font-semibold text-slate-900">{getRoomBookingEventLabel(booking.eventPurpose)}</p><div className="mt-1 flex flex-wrap gap-1.5">{(booking.rooms ?? []).map((room: any) => <Badge key={room.id} variant="outline" className="border-slate-200 bg-white text-xs text-slate-700">{room.roomName} ({room.branch})</Badge>)}</div></div><div className="text-left lg:text-right"><p className={`text-xs font-semibold ${booking.reminderSentAt ? "text-emerald-700" : hasTelegram ? "text-amber-700" : "text-slate-500"}`}>{getRoomBookingReminderLabel({ reminderSentAt: booking.reminderSentAt, hasTelegram })}</p><p className="mt-1 text-xs text-slate-400">{booking.bookingCode}</p></div></div></div>; })}</div>}
+                  </CardContent>
+                </Card>
               </section>
             );
           })()}
