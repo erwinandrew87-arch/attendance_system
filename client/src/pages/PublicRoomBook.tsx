@@ -16,6 +16,7 @@ export default function PublicRoomBook() {
   const [selectedRooms, setSelectedRooms] = useState<number[]>([]);
   const [applicantName, setApplicantName] = useState("");
   const [applicantEmail, setApplicantEmail] = useState("");
+  const [telegramId, setTelegramId] = useState("");
   const [applicantPhone, setApplicantPhone] = useState("");
   const [organization, setOrganization] = useState("");
   const [eventPurpose, setEventPurpose] = useState("");
@@ -64,15 +65,20 @@ export default function PublicRoomBook() {
       toast.error("Pilih minimal 1 ruangan yang ingin dipinjam.");
       return;
     }
-    if (!applicantName || !applicantEmail || !applicantPhone || !eventPurpose || !eventDate) {
-      toast.error("Mohon lengkapi seluruh data pemohon dan kegiatan.");
+    if (!applicantName || !applicantPhone || !eventPurpose || !eventDate) {
+      toast.error("Mohon lengkapi nama, nomor telepon, keperluan, dan jadwal kegiatan.");
+      return;
+    }
+    if (endTime <= startTime) {
+      toast.error("Jam selesai harus lebih besar dari jam mulai.");
       return;
     }
 
     createBookingMutation.mutate({
       applicantName,
-      applicantEmail,
+      applicantEmail: applicantEmail || undefined,
       applicantPhone,
+      telegramId: telegramId || undefined,
       organization,
       eventPurpose,
       eventDate,
@@ -250,14 +256,13 @@ export default function PublicRoomBook() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="applicantEmail">Email Kontak *</Label>
+                <Label htmlFor="applicantEmail">Email Kontak <span className="font-normal text-slate-400">(opsional)</span></Label>
                 <Input
                   id="applicantEmail"
                   type="email"
                   placeholder="email@domain.com"
                   value={applicantEmail}
                   onChange={(e) => setApplicantEmail(e.target.value)}
-                  required
                 />
               </div>
 
@@ -270,6 +275,17 @@ export default function PublicRoomBook() {
                   onChange={(e) => setApplicantPhone(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="telegramId">ID Telegram <span className="font-normal text-slate-400">(opsional)</span></Label>
+                <Input
+                  id="telegramId"
+                  placeholder="@username atau chat ID"
+                  value={telegramId}
+                  onChange={(e) => setTelegramId(e.target.value)}
+                />
+                <p className="text-xs leading-relaxed text-slate-500">Untuk keperluan reminder, diharapkan mengisi ID Telegram. Notifikasi hanya dapat dikirim jika ID valid dan pengguna sudah memulai chat dengan bot.</p>
               </div>
 
               <div className="sm:col-span-2 space-y-2">
@@ -317,6 +333,7 @@ export default function PublicRoomBook() {
                   />
                 </div>
               </div>
+              <p className="sm:col-span-2 -mt-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-500">Sistem akan memeriksa otomatis apakah ruangan yang dipilih sudah memiliki booking Pending atau Disetujui pada tanggal dan jam yang sama. Jika bentrok, pengajuan tidak dapat dikirim.</p>
             </div>
 
             <div className="mt-8 flex justify-end">

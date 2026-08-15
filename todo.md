@@ -3016,3 +3016,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Integrasi Workspace Admin Pemesanan Ruangan (`AdminPortalMockup.tsx`) untuk persetujuan / penolakan dan catatan
 - [x] Pendaftaran route publik di `App.tsx` dan banner di halaman utama (`Home.tsx`)
 - [x] Unit test kontrak tRPC roomBooking di `attendance.router.test.ts`
+
+### Room Booking Enhancements (Conflict Detection, Telegram, & Admin Catalog CRUD)
+- [x] Tambahkan kolom `telegram_id` ke tabel `room_bookings` di `drizzle/schema.ts` dan jalankan migrasi
+- [x] Implementasikan pengecekan bentrok waktu (overlap check) di prosedur `createBooking` pada `server/routers.ts`
+- [x] Tambahkan prosedur admin untuk tambah ruangan, edit kapasitas & detail, serta hapus ruangan (`createCatalog`, `updateCatalog`, `deleteCatalog`) di `server/routers.ts`
+- [x] Perbarui `PublicRoomBook.tsx` agar email opsional dan input Telegram dilengkapi keterangan reminder
+- [x] Tambahkan manajemen Katalog Ruangan di `AdminPortalMockup.tsx` (tambah, edit kapasitas, hapus)
+- [x] Jalankan unit test kontrak tRPC dan pastikan seluruh test Vitest lulus

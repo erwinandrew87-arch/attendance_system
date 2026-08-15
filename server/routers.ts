@@ -8,7 +8,7 @@ import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
 import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms } from "../drizzle/schema";
-import { eq, desc } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
@@ -1175,12 +1175,37 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateCatalog: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        roomName: z.string().min(1),
+        branch: z.enum(["Puri", "HOB", "LOT"]),
+        capacity: z.number().int().min(1),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.update(roomCatalogs)
+          .set({
+            roomName: input.roomName,
+            branch: input.branch,
+            capacity: input.capacity,
+            description: input.description || "",
+          })
+          .where(eq(roomCatalogs.id, input.id));
+        return { success: true };
+      }),
+
     deleteCatalog: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+        // booking_rooms menyimpan snapshot nama/cabang untuk menjaga riwayat booking.
+        // Karena tidak ada foreign key yang memaksa katalog tetap ada, relasi historis dibiarkan.
         await db.delete(roomCatalogs).where(eq(roomCatalogs.id, input.id));
         return { success: true };
       }),
@@ -1225,8 +1250,9 @@ export const appRouter = router({
     createBooking: publicProcedure
       .input(z.object({
         applicantName: z.string().min(1),
-        applicantEmail: z.string().email(),
+        applicantEmail: z.string().email().optional().or(z.literal("")),
         applicantPhone: z.string().min(5),
+        telegramId: z.string().optional(),
         organization: z.string().optional(),
         eventPurpose: z.string().min(3),
         eventDate: z.string().min(5),
@@ -1237,14 +1263,40 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+
+        // Cek bentrok waktu untuk ruangan yang sama pada tanggal yang sama
+        // 2 interval waktu (start1, end1) dan (start2, end2) bentrok jika start1 < end2 DAN start2 < end1
+        const existingBookings = await db.select().from(roomBookings).where(
+          and(
+            eq(roomBookings.eventDate, input.eventDate),
+            or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui"))
+          )
+        );
+
+        for (const booking of existingBookings) {
+          // Cek apakah ada ruangan yang sama di booking ini
+          const assignedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+          const assignedRoomIds = assignedRooms.map(r => r.roomId);
+          
+          const hasSharedRoom = input.roomIds.some(id => assignedRoomIds.includes(id));
+          if (hasSharedRoom) {
+            // Periksa overlap jam: input.startTime < booking.endTime && booking.startTime < input.endTime
+            if (input.startTime < booking.endTime && booking.startTime < input.endTime) {
+              const conflictedRoomNames = assignedRooms.filter(r => input.roomIds.includes(r.roomId)).map(r => r.roomName).join(", ");
+              throw new Error(`Ruangan (${conflictedRoomNames}) sudah dibooking/pending pada tanggal ${input.eventDate} pukul ${booking.startTime}-${booking.endTime}. Silakan pilih jam atau ruangan lain.`);
+            }
+          }
+        }
+
         const randCode = Math.random().toString(36).substring(2, 8).toUpperCase();
         const bookingCode = `ROOM-${new Date().getFullYear()}-${randCode}`;
 
         const [insRes] = await db.insert(roomBookings).values({
           bookingCode,
           applicantName: input.applicantName,
-          applicantEmail: input.applicantEmail,
+          applicantEmail: input.applicantEmail || null,
           applicantPhone: input.applicantPhone,
+          telegramId: input.telegramId || null,
           organization: input.organization || "",
           eventPurpose: input.eventPurpose,
           eventDate: input.eventDate,
@@ -1319,6 +1371,32 @@ export const appRouter = router({
         if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+
+        if (input.status === "Disetujui") {
+          const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
+          if (!targetBooking) throw new Error("Booking tidak ditemukan");
+          const targetRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, targetBooking.id));
+          const targetRoomIds = targetRooms.map((room) => room.roomId);
+          const approvedBookings = await db.select().from(roomBookings).where(
+            and(
+              eq(roomBookings.eventDate, targetBooking.eventDate),
+              eq(roomBookings.status, "Disetujui")
+            )
+          );
+
+          for (const existing of approvedBookings) {
+            if (existing.id === targetBooking.id) continue;
+            if (!(targetBooking.startTime < existing.endTime && existing.startTime < targetBooking.endTime)) continue;
+            const existingRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, existing.id));
+            const conflictNames = existingRooms
+              .filter((room) => targetRoomIds.includes(room.roomId))
+              .map((room) => room.roomName);
+            if (conflictNames.length > 0) {
+              throw new Error(`Tidak dapat menyetujui booking karena ${conflictNames.join(", ")} sudah disetujui pada jam ${existing.startTime}-${existing.endTime}.`);
+            }
+          }
+        }
+
         await db.update(roomBookings)
           .set({
             status: input.status,

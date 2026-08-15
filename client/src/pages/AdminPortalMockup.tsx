@@ -174,6 +174,50 @@ export default function AdminPortalMockup() {
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const roomBookingsQuery = trpc.roomBooking.listBookings.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const roomCatalogsQuery = trpc.roomBooking.listCatalogs.useQuery();
+  const [roomFormOpen, setRoomFormOpen] = useState(false);
+  const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [roomForm, setRoomForm] = useState<{ roomName: string; branch: "Puri" | "HOB" | "LOT"; capacity: string; description: string }>({ roomName: "", branch: "Puri", capacity: "", description: "" });
+  const resetRoomForm = () => {
+    setRoomForm({ roomName: "", branch: "Puri", capacity: "", description: "" });
+    setEditingRoom(null);
+    setRoomFormOpen(false);
+  };
+  const createRoomMutation = trpc.roomBooking.createCatalog.useMutation({
+    onSuccess: async () => {
+      await roomCatalogsQuery.refetch();
+      resetRoomForm();
+      setToast("Ruangan berhasil ditambahkan.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (error) => {
+      setToast("Gagal menambah ruangan: " + error.message);
+      window.setTimeout(() => setToast(""), 4000);
+    },
+  });
+  const updateRoomMutation = trpc.roomBooking.updateCatalog.useMutation({
+    onSuccess: async () => {
+      await roomCatalogsQuery.refetch();
+      resetRoomForm();
+      setToast("Detail ruangan berhasil diperbarui.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (error) => {
+      setToast("Gagal memperbarui ruangan: " + error.message);
+      window.setTimeout(() => setToast(""), 4000);
+    },
+  });
+  const deleteRoomMutation = trpc.roomBooking.deleteCatalog.useMutation({
+    onSuccess: async () => {
+      await roomCatalogsQuery.refetch();
+      setToast("Ruangan berhasil dihapus dari katalog.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (error) => {
+      setToast("Gagal menghapus ruangan: " + error.message);
+      window.setTimeout(() => setToast(""), 4000);
+    },
+  });
   const updateRoomBookingMutation = trpc.roomBooking.updateBookingStatus.useMutation({
     onSuccess: () => {
       utils.roomBooking.listBookings.invalidate();
@@ -703,6 +747,89 @@ export default function AdminPortalMockup() {
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
+                    <CardTitle className="text-base">Katalog Ruangan</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Tambah ruangan baru dan kelola kapasitasnya. Menghapus katalog tidak menghapus riwayat pemesanan.</p>
+                  </div>
+                  <Button type="button" onClick={() => { setEditingRoom(null); setRoomForm({ roomName: "", branch: "Puri", capacity: "", description: "" }); setRoomFormOpen((open) => !open); }} className="bg-[#17233d] text-white hover:bg-[#27375c]">
+                    {roomFormOpen ? "Tutup Form" : "Tambah Ruangan"}
+                  </Button>
+                </CardHeader>
+                {roomFormOpen && (
+                  <CardContent className="border-b border-slate-100 bg-amber-50/30 p-5">
+                    <form
+                      className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const capacity = Number(roomForm.capacity);
+                        if (!roomForm.roomName.trim() || !Number.isInteger(capacity) || capacity < 1) {
+                          setToast("Nama ruangan dan kapasitas minimal 1 wajib diisi.");
+                          window.setTimeout(() => setToast(""), 3500);
+                          return;
+                        }
+                        const payload = { roomName: roomForm.roomName.trim(), branch: roomForm.branch, capacity, description: roomForm.description.trim() || undefined };
+                        if (isLiveAdmin) {
+                          if (editingRoom) updateRoomMutation.mutate({ id: editingRoom.id, ...payload });
+                          else createRoomMutation.mutate(payload);
+                        } else {
+                          setToast(editingRoom ? "Ruangan diperbarui (mode demo)." : "Ruangan ditambahkan (mode demo).");
+                          window.setTimeout(() => setToast(""), 3000);
+                          resetRoomForm();
+                        }
+                      }}
+                    >
+                      <div className="xl:col-span-2">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-600">Nama ruangan</label>
+                        <input value={roomForm.roomName} onChange={(event) => setRoomForm((current) => ({ ...current, roomName: event.target.value }))} placeholder="Contoh: Ruang Konseling Puri" className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-600">Cabang</label>
+                        <select value={roomForm.branch} onChange={(event) => setRoomForm((current) => ({ ...current, branch: event.target.value as "Puri" | "HOB" | "LOT" }))} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                          <option value="Puri">Puri</option><option value="HOB">HOB</option><option value="LOT">LOT</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-600">Kapasitas orang</label>
+                        <input type="number" min="1" value={roomForm.capacity} onChange={(event) => setRoomForm((current) => ({ ...current, capacity: event.target.value }))} placeholder="20" className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" />
+                      </div>
+                      <div className="md:col-span-2 xl:col-span-5">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-600">Keterangan (opsional)</label>
+                        <input value={roomForm.description} onChange={(event) => setRoomForm((current) => ({ ...current, description: event.target.value }))} placeholder="Contoh: tersedia proyektor dan kursi lipat" className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" />
+                      </div>
+                      <div className="flex items-center gap-2 md:col-span-2 xl:col-span-5">
+                        <Button type="submit" disabled={createRoomMutation.isPending || updateRoomMutation.isPending} className="bg-amber-600 text-white hover:bg-amber-700">{editingRoom ? "Simpan Perubahan" : "Simpan Ruangan"}</Button>
+                        <Button type="button" variant="outline" onClick={resetRoomForm} className="border-slate-200 text-slate-600">Batal</Button>
+                      </div>
+                    </form>
+                  </CardContent>
+                )}
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full min-w-[720px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Ruangan</th><th className="px-5 py-4 font-medium">Cabang</th><th className="px-5 py-4 font-medium">Kapasitas</th><th className="px-5 py-4 font-medium">Keterangan</th><th className="px-5 py-4 text-right font-medium">Aksi</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(isLiveAdmin ? (roomCatalogsQuery.data ?? []) : [
+                        { id: 1, roomName: "Main Hall Puri", branch: "Puri", capacity: 500, description: "Ibadah / acara utama" },
+                        { id: 2, roomName: "Main Hall HOB", branch: "HOB", capacity: 1100, description: "Ibadah / acara utama" },
+                        { id: 3, roomName: "Ruang Serbaguna LOT", branch: "LOT", capacity: 80, description: "Pertemuan komunitas" },
+                      ]).map((room: any) => (
+                        <tr key={room.id} className="hover:bg-amber-50/30">
+                          <td className="px-5 py-4 font-medium text-slate-900">{room.roomName}</td>
+                          <td className="px-5 py-4"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{room.branch}</Badge></td>
+                          <td className="px-5 py-4 text-slate-700">{room.capacity} orang</td>
+                          <td className="px-5 py-4 text-xs text-slate-500">{room.description || "—"}</td>
+                          <td className="px-5 py-4 text-right"><div className="flex justify-end gap-2">
+                            <Button type="button" size="sm" variant="outline" onClick={() => { setEditingRoom(room); setRoomForm({ roomName: room.roomName, branch: room.branch, capacity: String(room.capacity), description: room.description || "" }); setRoomFormOpen(true); }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { if (!window.confirm(`Hapus ${room.roomName} dari katalog? Riwayat booking tetap dipertahankan.`)) return; if (isLiveAdmin) deleteRoomMutation.mutate({ id: room.id }); else { setToast("Ruangan dihapus (mode demo)."); window.setTimeout(() => setToast(""), 3000); } }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
+                          </div></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
                     <CardTitle className="text-base">Kelola Pemesanan Ruangan Gereja</CardTitle>
                     <p className="mt-1 text-xs text-slate-500">Persetujuan atau penolakan pengajuan peminjaman ruangan dari publik / jemaat.</p>
                   </div>
@@ -728,6 +855,7 @@ export default function AdminPortalMockup() {
                             <div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>
                             <div className="font-medium text-slate-900 mt-0.5">{b.applicantName}</div>
                             <div className="text-xs text-slate-500">{b.organization || "Pribadi"} · {b.applicantPhone}</div>
+                            {b.telegramId && <div className="text-xs text-sky-700">Telegram: {b.telegramId}</div>}
                           </td>
                           <td className="px-5 py-4">
                             <div className="space-y-1">

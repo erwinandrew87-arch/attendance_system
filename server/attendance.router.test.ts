@@ -42,6 +42,9 @@ describe("attendance router contract", () => {
   it("exposes roomBooking procedures for public booking and admin management", () => {
     const roomBookingRouter = appRouter._def.record.roomBooking as Record<string, { _def?: { type?: string } }>;
     expect(roomBookingRouter.listCatalogs?._def?.type).toBe("query");
+    expect(roomBookingRouter.createCatalog?._def?.type).toBe("mutation");
+    expect(roomBookingRouter.updateCatalog?._def?.type).toBe("mutation");
+    expect(roomBookingRouter.deleteCatalog?._def?.type).toBe("mutation");
     expect(roomBookingRouter.createBooking?._def?.type).toBe("mutation");
     expect(roomBookingRouter.getByCode?._def?.type).toBe("query");
     expect(roomBookingRouter.listBookings?._def?.type).toBe("query");
