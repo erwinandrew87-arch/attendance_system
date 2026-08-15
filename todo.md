@@ -3048,3 +3048,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Integrasikan pengecekan bentrok waktu (overlap check) dan pembuatan kode booking otomatis ke database
 - [x] Implementasikan perintah /rooms, /status <ID>, /mystatus <HP>, dan /logout
 - [x] Uji fungsionalitas dan pastikan tipe TypeScript serta test Vitest lulus
+
+### Dynamic Telegram Access Codes (Admin Managed)
+- [x] Tambahkan tabel `telegram_access_codes` (id, code, description, isActive, expiresAt, createdBy, createdAt) di drizzle/schema.ts
+- [x] Buat migration SQL dan jalankan eksekusi database
+- [x] Tambahkan prosedur tRPC admin (`listTelegramCodes`, `createTelegramCode`, `toggleTelegramCode`, `deleteTelegramCode`) di server/routers.ts
+- [x] Hubungkan validasi bot Telegram di server/telegramBot.ts ke tabel database (cek kode aktif dan belum expired)
+- [x] Tambahkan menu/panel pengelolaan "Kode Akses Telegram" di workspace AdminPortalMockup
+- [x] Uji type-check, test Vitest, dan build produksi

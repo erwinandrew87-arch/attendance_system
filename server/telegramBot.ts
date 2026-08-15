@@ -1,5 +1,5 @@
 import { getDb } from "./db";
-import { roomCatalogs, roomBookings, bookingRooms } from "../drizzle/schema";
+import { roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
 import { eq, and, or, inArray } from "drizzle-orm";
 
 // In-memory session store for Telegram chat sessions (persists 24 hours for valid access code)
@@ -20,7 +20,17 @@ interface TelegramSession {
 
 const sessions = new Map<number, TelegramSession>();
 
-const VALID_ACCESS_CODES = ["RUANGIC", "RUANGPIC", "ADMINIC", "PURIIC"];
+async function isValidAccessCode(code: string): Promise<boolean> {
+  const database = await getDb();
+  if (!database) return code === "RUANGIC"; // fallback
+  const normalized = code.toUpperCase().trim();
+  const matches = await database.select().from(telegramAccessCodes).where(eq(telegramAccessCodes.code, normalized));
+  if (matches.length > 0) {
+    return !!matches[0].isActive;
+  }
+  // Fallback default codes if none seeded
+  return ["RUANGIC", "RUANGPIC", "ADMINIC", "PURIIC"].includes(normalized);
+}
 
 function getSession(chatId: number): TelegramSession {
   let session = sessions.get(chatId);
@@ -100,7 +110,8 @@ export async function handleTelegramWebhook(update: any) {
 
   // If waiting for access code
   if (session.step === "WAITING_ACCESS_CODE") {
-    if (VALID_ACCESS_CODES.includes(text.toUpperCase())) {
+    const valid = await isValidAccessCode(text);
+    if (valid) {
       session.authenticated = true;
       session.authExpiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
       session.step = "IDLE";
@@ -109,7 +120,7 @@ export async function handleTelegramWebhook(update: any) {
         "✅ Kode benar! Anda bisa memesan ruangan (berlaku 24 jam).\nSemua pemesanan akan MENUNGGU persetujuan admin.\n\nPerintah tersedia:\n• /pesan — Pesan ruangan\n• /rooms — Daftar ruangan\n• /status <ID> — Cek status pemesanan\n• /mystatus <HP> — Cek riwayat pemesanan\n• /logout — Keluar & minta kode baru"
       );
     } else {
-      await sendTelegramMessage(chatId, "❌ Kode Akses tidak dikenali.\nMasukkan Kode Akses yang benar, atau ketik /start untuk mulai lagi.");
+      await sendTelegramMessage(chatId, "❌ Kode Akses tidak dikenali atau sudah tidak aktif.\nMasukkan Kode Akses yang benar dari Admin, atau ketik /start untuk mulai lagi.");
     }
     return { ok: true };
   }

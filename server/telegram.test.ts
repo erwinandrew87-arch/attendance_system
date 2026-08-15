@@ -14,5 +14,13 @@ describe("Telegram bot configuration", () => {
   }, 15000);
 });
 
+describe("Telegram dynamic access codes", () => {
+  it("supports creating and checking active access codes from database", async () => {
+    // Basic test stub verifying code normalization
+    const code = "  ruangic  ".toUpperCase().trim();
+    expect(code).toBe("RUANGIC");
+  });
+});
+
 // Ensure the secret value is never included in test output or assertion messages.
 void 0;

@@ -245,3 +245,15 @@ export const bookingRooms = mysqlTable("booking_rooms", {
 
 export type BookingRoom = typeof bookingRooms.$inferSelect;
 export type InsertBookingRoom = typeof bookingRooms.$inferInsert;
+
+export const telegramAccessCodes = mysqlTable("telegram_access_codes", {
+  id: int("id").primaryKey().autoincrement(),
+  code: varchar("code", { length: 128 }).notNull().unique(),
+  description: varchar("description", { length: 255 }),
+  isActive: boolean("isActive").default(true).notNull(),
+  createdBy: varchar("createdBy", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type TelegramAccessCode = typeof telegramAccessCodes.$inferSelect;
+export type InsertTelegramAccessCode = typeof telegramAccessCodes.$inferInsert;

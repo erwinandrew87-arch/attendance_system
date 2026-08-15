@@ -80,7 +80,7 @@ const navGroups = [
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
-  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Backup Google Drive", icon: Cloud }] },
+  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
 
 function SacredMark() {
@@ -175,6 +175,36 @@ export default function AdminPortalMockup() {
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const roomBookingsQuery = trpc.roomBooking.listBookings.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const roomCatalogsQuery = trpc.roomBooking.listCatalogs.useQuery();
+  const telegramCodesQuery = trpc.telegramCodes.list.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const createTelegramCodeMutation = trpc.telegramCodes.create.useMutation({
+    onSuccess: () => {
+      telegramCodesQuery.refetch();
+      setToast("Kode akses Telegram berhasil dibuat.");
+      window.setTimeout(() => setToast(""), 3000);
+    },
+    onError: (err) => {
+      setToast("Gagal membuat kode: " + err.message);
+      window.setTimeout(() => setToast(""), 3000);
+    }
+  });
+  const toggleTelegramCodeMutation = trpc.telegramCodes.toggle.useMutation({
+    onSuccess: () => {
+      telegramCodesQuery.refetch();
+      setToast("Status kode akses diperbarui.");
+      window.setTimeout(() => setToast(""), 3000);
+    }
+  });
+  const deleteTelegramCodeMutation = trpc.telegramCodes.delete.useMutation({
+    onSuccess: () => {
+      telegramCodesQuery.refetch();
+      setToast("Kode akses dihapus.");
+      window.setTimeout(() => setToast(""), 3000);
+    }
+  });
+  const [demoTelegramCodes, setDemoTelegramCodes] = useState<Array<{ id: number; code: string; description: string; isActive: boolean; createdAt: string }>>([
+    { id: 1, code: "RUANGIC", description: "Akses Umum Jemaat", isActive: true, createdAt: new Date().toISOString() },
+    { id: 2, code: "RUANGPIC", description: "Akses Khusus PIC / Leader", isActive: true, createdAt: new Date().toISOString() }
+  ]);
   const [roomFormOpen, setRoomFormOpen] = useState(false);
   const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
@@ -643,6 +673,82 @@ export default function AdminPortalMockup() {
                   {!activeItemRequests.length && (
                     <div className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan barang dari staff.</div>
                   )}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Kode Akses Telegram" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base">Pengelolaan Kode Akses Bot Telegram</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Kelola dan rotasi kode akses yang diperlukan jemaat atau PIC untuk melakukan pemesanan ruangan via bot Telegram.</p>
+                  </div>
+                  <Button type="button" onClick={() => {
+                    const code = prompt("Masukkan Kode Akses baru (mis. RUANGIC2026):");
+                    if (!code) return;
+                    const desc = prompt("Keterangan / Cabang / PIC:") || "Akses Bot Telegram";
+                    if (isLiveAdmin) {
+                      createTelegramCodeMutation.mutate({ code: code.toUpperCase().trim(), description: desc });
+                    } else {
+                      setDemoTelegramCodes([{ id: Date.now(), code: code.toUpperCase().trim(), description: desc, isActive: true, createdAt: new Date().toISOString() }, ...demoTelegramCodes]);
+                      setToast("Kode akses ditambahkan (mode demo).");
+                      window.setTimeout(() => setToast(""), 3000);
+                    }
+                  }} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                    <Sparkles className="mr-2 h-4 w-4" /> Buat Kode Akses Baru
+                  </Button>
+                </CardHeader>
+                <CardContent className="p-0 overflow-x-auto">
+                  <table className="w-full min-w-[700px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4 font-medium">Kode Akses</th>
+                        <th className="px-5 py-4 font-medium">Keterangan</th>
+                        <th className="px-5 py-4 font-medium">Status</th>
+                        <th className="px-5 py-4 font-medium">Dibuat</th>
+                        <th className="px-5 py-4 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(isLiveAdmin ? (telegramCodesQuery.data ?? []) : demoTelegramCodes).map((item) => (
+                        <tr key={item.id} className="hover:bg-amber-50/30">
+                          <td className="px-5 py-4 font-mono font-bold text-amber-800">{item.code}</td>
+                          <td className="px-5 py-4 text-slate-700">{item.description || "—"}</td>
+                          <td className="px-5 py-4">
+                            <Badge className={item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"}>
+                              {item.isActive ? "Aktif" : "Nonaktif"}
+                            </Badge>
+                          </td>
+                          <td className="px-5 py-4 text-xs text-slate-500">{new Date(item.createdAt ?? Date.now()).toLocaleDateString("id-ID")}</td>
+                          <td className="px-5 py-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button type="button" size="sm" variant="outline" onClick={() => {
+                                if (isLiveAdmin) toggleTelegramCodeMutation.mutate({ id: item.id, isActive: !item.isActive });
+                                else {
+                                  setDemoTelegramCodes(demoTelegramCodes.map(c => c.id === item.id ? { ...c, isActive: !c.isActive } : c));
+                                  setToast("Status kode diubah.");
+                                  window.setTimeout(() => setToast(""), 3000);
+                                }
+                              }} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">
+                                {item.isActive ? "Nonaktifkan" : "Aktifkan"}
+                              </Button>
+                              <Button type="button" size="sm" variant="outline" onClick={() => {
+                                if (isLiveAdmin) deleteTelegramCodeMutation.mutate({ id: item.id });
+                                else {
+                                  setDemoTelegramCodes(demoTelegramCodes.filter(c => c.id !== item.id));
+                                  setToast("Kode dihapus.");
+                                  window.setTimeout(() => setToast(""), 3000);
+                                }
+                              }} className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50">Hapus</Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </CardContent>
               </Card>
             </section>

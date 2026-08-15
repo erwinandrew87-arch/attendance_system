@@ -8,7 +8,7 @@ import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
 import { getDb } from "./db";
 import { sendTelegramNotification } from "./telegram";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
 import { and, desc, eq, or } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -1426,6 +1426,64 @@ export const appRouter = router({
           });
         }
 
+        return { success: true };
+      }),
+  }),
+
+  // Telegram Access Codes Management
+  telegramCodes: router({
+    list: publicProcedure.query(async () => {
+      const database = await getDb();
+      if (!database) return [];
+      const codes = await database.select().from(telegramAccessCodes).orderBy(desc(telegramAccessCodes.createdAt));
+      return codes;
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        code: z.string().min(2),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error('Unauthorized');
+        }
+        const database = await getDb();
+        if (!database) throw new Error('Database not available');
+        await database.insert(telegramAccessCodes).values({
+          code: input.code.toUpperCase().trim(),
+          description: input.description || "",
+          isActive: true,
+          createdBy: ctx.user.name || ctx.user.email,
+        });
+        return { success: true };
+      }),
+    toggle: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        isActive: z.boolean(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error('Unauthorized');
+        }
+        const database = await getDb();
+        if (!database) throw new Error('Database not available');
+        await database.update(telegramAccessCodes)
+          .set({ isActive: input.isActive })
+          .where(eq(telegramAccessCodes.id, input.id));
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error('Unauthorized');
+        }
+        const database = await getDb();
+        if (!database) throw new Error('Database not available');
+        await database.delete(telegramAccessCodes).where(eq(telegramAccessCodes.id, input.id));
         return { success: true };
       }),
   }),
