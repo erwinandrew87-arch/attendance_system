@@ -141,7 +141,7 @@ export type InsertInventoryItem = typeof inventory.$inferInsert;
 export const taskCategories = mysqlTable("task_categories", {
   id: int("id").primaryKey().autoincrement(),
   categoryName: varchar("categoryName", { length: 128 }).notNull(),
-  subCategoryName: varchar("subCategoryName", { length: 128 }).notNull(),
+  subCategoryName: varchar("subCategoryName", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

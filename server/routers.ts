@@ -324,7 +324,7 @@ export const appRouter = router({
       }).optional())
       .query(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) return { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false };
+        if (!db) return { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false, canManageInventory: false };
 
         const [profile] = await db.select()
           .from(staffProfiles)
@@ -338,6 +338,7 @@ export const appRouter = router({
             personName: ctx.user.name || "Staff",
             profileMapped: false,
             datasetAvailable: false,
+            canManageInventory: false,
             message: "Profil staff belum dipetakan oleh admin.",
           };
         }
@@ -351,6 +352,7 @@ export const appRouter = router({
             personName,
             profileMapped: false,
             datasetAvailable: false,
+            canManageInventory: profile.canManageInventory,
             message: "Person ID belum diisi pada profil staff.",
           };
         }
@@ -362,14 +364,14 @@ export const appRouter = router({
           .limit(1);
 
         if (!fileRecord) {
-          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, dateRange: { start: "", end: "" } };
+          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, dateRange: { start: "", end: "" } };
         }
 
         const { storageGetSignedUrl } = await import("./storage");
         const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
         const csvResp = await fetch(signedUrl);
         if (!csvResp.ok) {
-          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, dateRange: { start: "", end: "" } };
+          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, dateRange: { start: "", end: "" } };
         }
 
         const processor = new AttendanceProcessor(
@@ -386,6 +388,7 @@ export const appRouter = router({
           personName: personData.personName || personName,
           profileMapped: true,
           datasetAvailable: true,
+          canManageInventory: profile.canManageInventory,
           dateRange: { start: summary.date_range_start, end: summary.date_range_end },
         };
       }),
@@ -898,6 +901,31 @@ export const appRouter = router({
       if (!db) return [];
       return await db.select().from(taskCategories).orderBy(desc(taskCategories.createdAt));
     }),
+
+    addMainCategory: protectedProcedure
+      .input(z.object({ categoryName: z.string().trim().min(1).max(128) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const existing = await db.select().from(taskCategories).where(eq(taskCategories.categoryName, input.categoryName));
+        if (existing.some((row) => !row.subCategoryName)) throw new Error("Kategori utama sudah ada");
+        await db.insert(taskCategories).values({ categoryName: input.categoryName, subCategoryName: null });
+        return { success: true };
+      }),
+
+    addSubCategory: protectedProcedure
+      .input(z.object({ categoryName: z.string().trim().min(1).max(128), subCategoryName: z.string().trim().min(1).max(128) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const existing = await db.select().from(taskCategories).where(eq(taskCategories.categoryName, input.categoryName));
+        if (!existing.some((row) => !row.subCategoryName)) throw new Error("Buat kategori utama terlebih dahulu");
+        if (existing.some((row) => row.subCategoryName === input.subCategoryName)) throw new Error("Sub kategori sudah ada");
+        await db.insert(taskCategories).values({ categoryName: input.categoryName, subCategoryName: input.subCategoryName });
+        return { success: true };
+      }),
 
     addCategory: protectedProcedure
       .input(z.object({ categoryName: z.string().min(1), subCategoryName: z.string().min(1) }))

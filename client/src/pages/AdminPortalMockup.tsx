@@ -61,7 +61,7 @@ const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
   { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
-  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }] },
+  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }, { label: "Kategori Tugas", icon: ClipboardList }, { label: "Sub Kategori Tugas", icon: List }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
@@ -285,6 +285,23 @@ export default function AdminPortalMockup() {
   });
   const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const [categoryNameInput, setCategoryNameInput] = useState("");
+  const [subCategoryNameInput, setSubCategoryNameInput] = useState("");
+  const [subCategoryParent, setSubCategoryParent] = useState("");
+  const [selectedTaskAdminCategory, setSelectedTaskAdminCategory] = useState("");
+  const [selectedTaskAdminSubCategory, setSelectedTaskAdminSubCategory] = useState("");
+  const addMainCategoryMutation = trpc.tasks.addMainCategory.useMutation({
+    onSuccess: async () => { setCategoryNameInput(""); await utils.tasks.listCategories.invalidate(); setToastMsg("Kategori utama berhasil ditambahkan."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
+  });
+  const addSubCategoryMutation = trpc.tasks.addSubCategory.useMutation({
+    onSuccess: async () => { setSubCategoryNameInput(""); await utils.tasks.listCategories.invalidate(); setToastMsg("Sub kategori berhasil ditambahkan."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
+  });
+  const deleteTaskCategoryMutation = trpc.tasks.deleteCategory.useMutation({
+    onSuccess: async () => { await utils.tasks.listCategories.invalidate(); setToastMsg("Kategori berhasil dihapus."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
+  });
   const [routineFreqType, setRoutineFreqType] = useState("Mingguan");
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
@@ -1099,6 +1116,34 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
+          {activeNav === "Kategori Tugas" && (() => {
+            const mainCategories = (taskCategoriesQuery.data ?? []).filter((category: any) => !category.subCategoryName);
+            return (
+              <section className="space-y-5">
+                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-lg">Kategori Tugas</CardTitle><p className="mt-1 text-xs text-slate-500">Buat dan kelola kategori utama secara terpisah dari sub kategori.</p></CardHeader>
+                  <CardContent className="pt-6"><form onSubmit={(event) => { event.preventDefault(); if (categoryNameInput.trim()) addMainCategoryMutation.mutate({ categoryName: categoryNameInput.trim() }); }} className="flex max-w-2xl gap-3"><Input value={categoryNameInput} onChange={(event) => setCategoryNameInput(event.target.value)} placeholder="Contoh: Komunikasi & Administrasi" required /><Button type="submit" disabled={addMainCategoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addMainCategoryMutation.isPending ? "Menyimpan..." : "Tambah Kategori"}</Button></form></CardContent>
+                </Card>
+                <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Kategori Utama</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{mainCategories.length === 0 ? <tr><td colSpan={2} className="px-5 py-8 text-center text-slate-500">Belum ada kategori utama.</td></tr> : mainCategories.map((category: any) => <tr key={category.id}><td className="px-5 py-4 font-medium text-slate-900">{category.categoryName}</td><td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => deleteTaskCategoryMutation.mutate({ id: category.id })} disabled={deleteTaskCategoryMutation.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></td></tr>)}</tbody></table></div></CardContent></Card>
+              </section>
+            );
+          })()}
+
+          {activeNav === "Sub Kategori Tugas" && (() => {
+            const categories = taskCategoriesQuery.data ?? [];
+            const mainCategories = categories.filter((category: any) => !category.subCategoryName);
+            const subCategories = categories.filter((category: any) => Boolean(category.subCategoryName));
+            return (
+              <section className="space-y-5">
+                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-lg">Sub Kategori Tugas</CardTitle><p className="mt-1 text-xs text-slate-500">Buat sub kategori setelah memilih kategori utama.</p></CardHeader>
+                  <CardContent className="pt-6"><form onSubmit={(event) => { event.preventDefault(); if (subCategoryParent && subCategoryNameInput.trim()) addSubCategoryMutation.mutate({ categoryName: subCategoryParent, subCategoryName: subCategoryNameInput.trim() }); }} className="grid max-w-3xl gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"><div className="space-y-2"><Label>Kategori Utama</Label><select value={subCategoryParent} onChange={(event) => setSubCategoryParent(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="">Pilih kategori utama</option>{mainCategories.map((category: any) => <option key={category.id} value={category.categoryName}>{category.categoryName}</option>)}</select></div><div className="space-y-2"><Label>Nama Sub Kategori</Label><Input value={subCategoryNameInput} onChange={(event) => setSubCategoryNameInput(event.target.value)} placeholder="Contoh: Surat Menyurat" required /></div><Button type="submit" disabled={!subCategoryParent || addSubCategoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addSubCategoryMutation.isPending ? "Menyimpan..." : "Tambah Sub Kategori"}</Button></form></CardContent>
+                </Card>
+                <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Kategori Utama</th><th className="px-5 py-3">Sub Kategori</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{subCategories.length === 0 ? <tr><td colSpan={3} className="px-5 py-8 text-center text-slate-500">Belum ada sub kategori.</td></tr> : subCategories.map((category: any) => <tr key={category.id}><td className="px-5 py-4 text-slate-600">{category.categoryName}</td><td className="px-5 py-4 font-medium text-slate-900">{category.subCategoryName}</td><td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => deleteTaskCategoryMutation.mutate({ id: category.id })} disabled={deleteTaskCategoryMutation.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></td></tr>)}</tbody></table></div></CardContent></Card>
+              </section>
+            );
+          })()}
+
           {activeNav === "Tambah Tugas" && (() => {
             const categoriesList = taskCategoriesQuery.data ?? [];
             const uniqueCategories = Array.from(new Set(categoriesList.map((c: any) => c.categoryName)));
@@ -1136,34 +1181,16 @@ export default function AdminPortalMockup() {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label>Kategori Tugas</Label>
-                          <select 
-                            id="admin-task-cat" 
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"
-                            onChange={(e) => {
-                              const subSelect = document.getElementById("admin-task-subcat") as HTMLSelectElement;
-                              if (subSelect) {
-                                const selCat = e.target.value;
-                                const matchedSubs = categoriesList.filter((c: any) => c.categoryName === selCat);
-                                subSelect.innerHTML = matchedSubs.map((sub: any) => `<option value="${sub.subCategoryName}">${sub.subCategoryName}</option>`).join("") || '<option value="">(Tidak ada sub kategori)</option>';
-                              }
-                            }}
-                          >
-                            {uniqueCategories.length > 0 ? uniqueCategories.map((cat: any) => <option key={cat} value={String(cat)}>{String(cat)}</option>) : (
-                              <>
-                                <option value="Communication & Administration">Communication & Administration</option>
-                                <option value="Operational & Facility">Operational & Facility</option>
-                                <option value="Creative & Media">Creative & Media</option>
-                              </>
-                            )}
+                          <select value={selectedTaskAdminCategory} onChange={(event) => { setSelectedTaskAdminCategory(event.target.value); setSelectedTaskAdminSubCategory(""); }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                            <option value="">Pilih kategori</option>
+                            {uniqueCategories.map((category: any) => <option key={category} value={String(category)}>{String(category)}</option>)}
                           </select>
                         </div>
                         <div className="space-y-2">
                           <Label>Sub Kategori</Label>
-                          <select id="admin-task-subcat" className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                            {categoriesList.filter((c: any) => uniqueCategories.length === 0 || c.categoryName === uniqueCategories[0]).map((sub: any) => (
-                              <option key={sub.id} value={String(sub.subCategoryName)}>{String(sub.subCategoryName)}</option>
-                            ))}
-                            {categoriesList.length === 0 && <option value="Umum">Umum</option>}
+                          <select value={selectedTaskAdminSubCategory} onChange={(event) => setSelectedTaskAdminSubCategory(event.target.value)} disabled={!selectedTaskAdminCategory} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:bg-slate-50">
+                            <option value="">{selectedTaskAdminCategory ? "Pilih sub kategori" : "Pilih kategori terlebih dahulu"}</option>
+                            {categoriesList.filter((category: any) => category.categoryName === selectedTaskAdminCategory && Boolean(category.subCategoryName)).map((category: any) => <option key={category.id} value={String(category.subCategoryName)}>{String(category.subCategoryName)}</option>)}
                           </select>
                         </div>
                       </div>

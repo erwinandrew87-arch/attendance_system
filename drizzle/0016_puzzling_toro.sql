@@ -1,0 +1,1 @@
+ALTER TABLE `task_categories` MODIFY COLUMN `subCategoryName` varchar(128);

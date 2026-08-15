@@ -3158,3 +3158,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Uji booking baru end-to-end secara manual dengan pengguna: simpan, terbitkan kode, tampil di Admin, dan tampil saat pengecekan status (tidak membuat data uji palsu)
 - [x] Selesaikan dan verifikasi guard Kode Akses Portal Staff yang masih dalam pengerjaan
 - [x] Jalankan test, type-check, build, dan simpan checkpoint setelah perbaikan booking dan login selesai
+
+- [x] Pisahkan menu pengelolaan Kategori dan Sub Kategori Tugas menjadi dua menu mandiri
+- [x] Batasi menu Inventaris berdasarkan hak akses inventaris pada profil Staff yang sedang login; Zakaria tanpa izin tidak boleh mencatat inventaris
+- [x] Tambahkan menu Status Pengajuan Barang pada dashboard Staff yang hanya menampilkan pengajuan milik akun Staff aktif
+- [x] Verifikasi menu Kehadiran, Pengajuan Cuti, dan Status Pengajuan tetap tidak mengalami regresi
+- [x] Jalankan test, type-check, build, dan simpan checkpoint versi live setelah perubahan selesai

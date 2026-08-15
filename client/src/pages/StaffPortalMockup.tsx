@@ -194,6 +194,9 @@ function StaffPortalDashboard() {
   );
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
+  const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLive, retry: false });
+  const [selectedTaskCategory, setSelectedTaskCategory] = useState("");
+  const [selectedTaskSubCategory, setSelectedTaskSubCategory] = useState("");
 
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [activityDate, setActivityDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -291,6 +294,11 @@ function StaffPortalDashboard() {
   const displayName = attendanceQuery.data?.personName || user?.name || "Staff";
   const leaveBalance = attendanceQuery.data?.leaveBalance ?? 0;
   const liveRequests = leaveQuery.data ?? [];
+  const itemRequests = itemRequestsQuery.data ?? [];
+  const taskCategories = taskCategoriesQuery.data ?? [];
+  const taskCategoryNames = Array.from(new Set(taskCategories.map((category: any) => category.categoryName)));
+  const taskSubCategoryNames = taskCategories.filter((category: any) => category.categoryName === selectedTaskCategory && category.subCategoryName).map((category: any) => category.subCategoryName as string);
+  const canManageInventory = attendanceQuery.data?.canManageInventory === true;
   const latestRequest = liveRequests[0];
   const requestStatus = latestRequest?.status || "none";
   const requestStatusLabel = requestStatus === "approved" ? "Disetujui Admin" : requestStatus === "rejected" ? "Ditolak Admin" : requestStatus === "pending" ? "Menunggu Persetujuan" : "Belum ada pengajuan";
@@ -315,7 +323,7 @@ function StaffPortalDashboard() {
     },
     {
       group: "Operasional",
-      items: ["Inventaris", "Pengajuan Barang"]
+      items: ["Inventaris", "Pengajuan Barang", "Status Pengajuan Barang"]
     }
   ];
 
@@ -402,11 +410,17 @@ function StaffPortalDashboard() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2"><Label>Nama Tugas</Label><Input placeholder="Contoh: Penyusunan Laporan Bulanan PIC" className="h-11 border-slate-200" /></div>
                     <div className="space-y-2">
-                      <Label>Kategori & Sub Kategori</Label>
-                      <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
-                        <option>Administrasi - Keuangan</option>
-                        <option>Operasional - Ibadah Minggu</option>
-                        <option>Media & Kreatif - Desain Banner</option>
+                      <Label htmlFor="staff-task-category">Kategori</Label>
+                      <select id="staff-task-category" value={selectedTaskCategory} onChange={(event) => { setSelectedTaskCategory(event.target.value); setSelectedTaskSubCategory(""); }} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
+                        <option value="">Pilih kategori</option>
+                        {taskCategoryNames.map((categoryName) => <option key={categoryName} value={categoryName}>{categoryName}</option>)}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="staff-task-subcategory">Sub Kategori</Label>
+                      <select id="staff-task-subcategory" value={selectedTaskSubCategory} onChange={(event) => setSelectedTaskSubCategory(event.target.value)} disabled={!selectedTaskCategory} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none disabled:cursor-not-allowed disabled:bg-slate-50">
+                        <option value="">{selectedTaskCategory ? "Pilih sub kategori" : "Pilih kategori terlebih dahulu"}</option>
+                        {taskSubCategoryNames.map((subCategoryName) => <option key={subCategoryName} value={subCategoryName}>{subCategoryName}</option>)}
                       </select>
                     </div>
                     <div className="space-y-2"><Label>Estimasi Tanggal Selesai</Label><Input type="date" defaultValue="2026-08-25" className="h-11 border-slate-200" /></div>
@@ -541,7 +555,7 @@ function StaffPortalDashboard() {
             </div>
           )}
 
-          {activeNav === "Inventaris" && (
+          {activeNav === "Inventaris" && (canManageInventory ? (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader><CardTitle className="text-base text-slate-900">Inventaris Cabang (Opname Staff)</CardTitle><p className="mt-1 text-xs text-slate-500">Anda memiliki izin opname untuk mencatat atau menambahkan barang baru tanpa hak hapus.</p></CardHeader>
@@ -556,7 +570,9 @@ function StaffPortalDashboard() {
                 </CardContent>
               </Card>
             </div>
-          )}
+          ) : (
+            <Card className="border-amber-100 bg-white/85 shadow-sm"><CardContent className="p-8 text-center"><ShieldCheck className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-4 text-base font-semibold text-slate-900">Akses Inventaris belum diberikan</h2><p className="mt-2 text-sm text-slate-500">Admin belum memberikan hak pencatatan Inventaris untuk akun {displayName}.</p></CardContent></Card>
+          ))}
 
           {activeNav === "Pengajuan Barang" && (
             <div className="space-y-6">
@@ -569,7 +585,24 @@ function StaffPortalDashboard() {
                     <div className="space-y-2"><Label>Ruangan</Label><Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Contoh: Studio Musik" className="h-11 border-slate-200" /></div>
                     <div className="space-y-2"><Label>Kuantitas & Estimasi Harga</Label><div className="grid grid-cols-2 gap-2"><Input value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Qty" className="h-11 border-slate-200" /><Input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Rp Estimasi" className="h-11 border-slate-200" /></div></div>
                   </div>
-                  <Button type="button" onClick={() => { if (!itemName) { alert("Nama barang wajib diisi."); return; } alert("Pengajuan barang berhasil dikirim ke Admin."); setItemName(""); }} className="bg-[#17233d] text-white hover:bg-[#223252]">Kirim Pengajuan Barang</Button>
+                  <Button type="button" onClick={() => { setItemError(""); if (!itemName.trim() || !room.trim() || !quantity || !price.trim()) { setItemError("Nama barang, ruangan, kuantitas, dan estimasi harga wajib diisi."); return; } requestItemMutation.mutate({ itemName: itemName.trim(), description: itemDesc.trim() || undefined, branch, room: room.trim(), quantity: Number(quantity), price: price.trim() }); }} disabled={requestItemMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{requestItemMutation.isPending ? "Mengirim..." : "Kirim Pengajuan Barang"}</Button>
+                  {itemError && <p className="text-sm text-rose-600">{itemError}</p>}
+                  {itemSubmitted && <p className="text-sm text-emerald-700">Pengajuan barang berhasil dikirim. Status dapat dilihat pada menu Status Pengajuan Barang.</p>}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {activeNav === "Status Pengajuan Barang" && (
+            <div className="space-y-6">
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader><CardTitle className="text-base text-slate-900">Status Pengajuan Barang Saya</CardTitle><p className="mt-1 text-xs text-slate-500">Daftar ini hanya memuat pengajuan yang dibuat oleh akun {displayName}.</p></CardHeader>
+                <CardContent className="p-0">
+                  {itemRequests.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan barang dari akun Anda.</div>
+                  ) : (
+                    <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Barang</th><th className="px-5 py-3 font-semibold">Cabang / Ruangan</th><th className="px-5 py-3 font-semibold">Qty</th><th className="px-5 py-3 font-semibold">Status</th><th className="px-5 py-3 font-semibold">Catatan Admin</th></tr></thead><tbody className="divide-y divide-slate-100">{itemRequests.map((request: any) => { const status = request.status === "approved" ? "Disetujui" : request.status === "rejected" ? "Ditolak" : "Menunggu"; const statusClass = request.status === "approved" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : request.status === "rejected" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-amber-200 bg-amber-50 text-amber-700"; return <tr key={request.id}><td className="px-5 py-4 text-slate-600">{request.createdAt ? new Date(request.createdAt).toLocaleDateString("id-ID") : "-"}</td><td className="px-5 py-4 font-medium text-slate-900">{request.itemName}</td><td className="px-5 py-4 text-slate-600">{request.branch} / {request.room}</td><td className="px-5 py-4 text-slate-600">{request.quantity}</td><td className="px-5 py-4"><Badge className={statusClass}>{status}</Badge></td><td className="px-5 py-4 text-slate-600">{request.adminNote || "-"}</td></tr>; })}</tbody></table></div>
+                  )}
                 </CardContent>
               </Card>
             </div>
