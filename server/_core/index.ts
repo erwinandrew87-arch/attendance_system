@@ -9,6 +9,11 @@ import { handleTelegramWebhook } from "../telegramBot";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { sdk } from "./sdk";
+import { getDb } from "../db";
+import { roomBookings, bookingRooms } from "../../drizzle/schema";
+import { eq, and, isNull } from "drizzle-orm";
+import { sendTelegramNotification } from "../telegram";
 
 const TELEGRAM_PUBLIC_WEBHOOK_URL = "https://absensys-8z3mg8vg.manus.space/api/telegram/webhook";
 
@@ -83,6 +88,50 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+
+  // Cron handler for H-1 room booking reminder
+  app.post("/api/scheduled/roomReminder", async (req, res) => {
+    try {
+      const user = await sdk.authenticateRequest(req);
+      if (!user.isCron) {
+        return res.status(403).json({ error: "Unauthorized cron caller" });
+      }
+
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = tomorrow.toISOString().split("T")[0];
+
+      const database = await getDb();
+      if (!database) {
+        return res.status(500).json({ error: "Database not available" });
+      }
+
+      const upcomingBookings = await database
+        .select()
+        .from(roomBookings)
+        .where(and(eq(roomBookings.status, "Disetujui"), eq(roomBookings.eventDate, tomorrowStr), isNull(roomBookings.reminderSentAt)));
+
+      let sentCount = 0;
+      for (const booking of upcomingBookings) {
+        if (booking.telegramId) {
+          const rooms = await database.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+          const roomNames = rooms.map((r: any) => `${r.roomName} (${r.branch})`).join(", ");
+          const text = `🔔 *PENGINGAT PEMESANAN RUANGAN (H-1)*\n\nHalo ${booking.applicantName},\nPengingat bahwa jadwal peminjaman ruangan Anda akan berlangsung besok (${booking.eventDate}):\n\n- *Kode Booking*: ${booking.bookingCode}\n- *Ruangan*: ${roomNames || "Ruangan Gereja"}\n- *Waktu*: ${booking.startTime} - ${booking.endTime}\n- *Keperluan*: ${booking.eventPurpose}\n\nMohon hadir tepat waktu. Tuhan memberkati!`;
+
+          const success = await sendTelegramNotification(booking.telegramId, text);
+          if (success) {
+            await database.update(roomBookings).set({ reminderSentAt: new Date() }).where(eq(roomBookings.id, booking.id));
+            sentCount++;
+          }
+        }
+      }
+
+      return res.json({ ok: true, sentCount, targetDate: tomorrowStr });
+    } catch (error: any) {
+      console.error("[RoomReminder] Error executing daily H-1 reminder:", error);
+      return res.status(500).json({ error: error.message, stack: error.stack });
+    }
+  });
 
   // Telegram webhook endpoint
   app.post("/api/telegram/webhook", async (req, res) => {

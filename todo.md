@@ -3199,3 +3199,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pertahankan pengaturan tanggal kegiatan, jam mulai, dan jam selesai di bagian bawah form.
 - [x] Pastikan validasi konflik dan pengiriman notifikasi Telegram tetap berjalan akurat.
 - [x] Jalankan test Vitest, type-check, build, dan simpan checkpoint baru.
+
+## Room Booking Reminder H-1 & Monthly Calendar — 2026-08-15
+- [x] Tambahkan kolom `reminderSentAt` pada tabel `room_bookings` untuk mencatat pengiriman reminder H-1.
+- [x] Buat endpoint Express `/api/scheduled/roomReminder` untuk mengirim pesan H-1 via Telegram ke pemesan dengan status Disetujui besok.
+- [x] Daftarkan cron job harian melalui `manus-heartbeat` agar berjalan otomatis setiap pagi.
+- [x] Buat menu dan halaman Kalender Bulanan di Portal Admin yang menampilkan seluruh kegiatan, ruangan, dan detail saat tanggal diklik.
+- [x] Uji test Vitest, type-check, build produksi, dan simpan checkpoint baru.

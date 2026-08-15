@@ -63,7 +63,7 @@ const navGroups = [
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }, { label: "Kategori Tugas", icon: ClipboardList }, { label: "Sub Kategori Tugas", icon: List }] },
   { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
-  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
+  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
 
 function SacredMark() {
@@ -935,6 +935,137 @@ export default function AdminPortalMockup() {
               </Card>
             </section>
           )}
+
+          {activeNav === "Kalender Bulanan" && (() => {
+            const rawBookings: any = roomBookingsQuery.data;
+            const bookings = (Array.isArray(rawBookings) ? rawBookings : (rawBookings?.bookings ?? [])).filter((b: any) => b.status === "Disetujui");
+            const [selectedDate, setSelectedDate] = useState<string | null>(null);
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = today.getMonth();
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const monthName = today.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+
+            const days = [];
+            for (let i = 0; i < firstDayIndex; i++) {
+              days.push(null);
+            }
+            for (let d = 1; d <= totalDays; d++) {
+              const mm = String(month + 1).padStart(2, "0");
+              const dd = String(d).padStart(2, "0");
+              days.push(`${year}-${mm}-${dd}`);
+            }
+
+            const selectedDateBookings = selectedDate ? bookings.filter((b: any) => b.eventDate === selectedDate) : [];
+
+            return (
+              <section className="space-y-6">
+                <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="flex flex-col gap-2 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <CardTitle className="text-lg">Kalender Bulanan Kegiatan & Peminjaman Ruangan</CardTitle>
+                      <p className="mt-1 text-xs text-slate-500">Menampilkan seluruh kegiatan dan ruangan yang disetujui pada bulan {monthName}. Klik tanggal untuk melihat detail.</p>
+                    </div>
+                    <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800">{bookings.length} Jadwal Disetujui</Badge>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      <div className="text-rose-600">Min</div>
+                      <div>Sen</div>
+                      <div>Sel</div>
+                      <div>Rab</div>
+                      <div>Kam</div>
+                      <div>Jum</div>
+                      <div>Sab</div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-2">
+                      {days.map((dateStr, idx) => {
+                        if (!dateStr) {
+                          return <div key={`empty-${idx}`} className="h-24 rounded-xl bg-slate-50/50 border border-slate-100/50" />;
+                        }
+                        const dayBookings = bookings.filter((b: any) => b.eventDate === dateStr);
+                        const isSelected = selectedDate === dateStr;
+                        const dayNum = dateStr.split("-")[2];
+
+                        return (
+                          <div
+                            key={dateStr}
+                            onClick={() => setSelectedDate(dateStr)}
+                            className={`h-28 rounded-xl border p-2 flex flex-col justify-between transition cursor-pointer overflow-y-auto ${
+                              isSelected ? "border-amber-500 bg-amber-50/60 shadow-md ring-2 ring-amber-400/30" : "border-slate-200 bg-white hover:border-amber-300 hover:bg-slate-50/50"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className={`text-xs font-bold ${Number(dayNum) === today.getDate() ? "bg-amber-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow" : "text-slate-700"}`}>
+                                {Number(dayNum)}
+                              </span>
+                              {dayBookings.length > 0 && (
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  {dayBookings.length}
+                                </span>
+                              )}
+                            </div>
+                            <div className="space-y-1 mt-1 flex-1 overflow-y-auto">
+                              {dayBookings.slice(0, 2).map((b: any) => (
+                                <div key={b.id} className="rounded bg-amber-600/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 truncate" title={`${b.applicantName}: ${b.eventPurpose}`}>
+                                  {b.startTime} • {b.applicantName}
+                                </div>
+                              ))}
+                              {dayBookings.length > 2 && (
+                                <span className="text-[10px] text-slate-400 font-medium">+ {dayBookings.length - 2} lainnya</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {selectedDate && (
+                  <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                    <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100">
+                      <div>
+                        <CardTitle className="text-base">Detail Kegiatan & Ruangan — {selectedDate}</CardTitle>
+                        <p className="mt-0.5 text-xs text-slate-500">Daftar peminjaman ruangan yang disetujui pada tanggal terpilih.</p>
+                      </div>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedDate(null)} className="text-slate-500 hover:bg-slate-100">
+                        Tutup Detail
+                      </Button>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                      {selectedDateBookings.length === 0 ? (
+                        <div className="py-8 text-center text-sm text-slate-500">Tidak ada peminjaman ruangan yang disetujui pada tanggal ini.</div>
+                      ) : (
+                        <div className="space-y-4">
+                          {selectedDateBookings.map((b: any) => (
+                            <div key={b.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Badge className="border-amber-200 bg-amber-50 text-amber-800 font-mono text-xs">{b.bookingCode}</Badge>
+                                  <span className="text-xs font-semibold text-slate-700">{b.applicantName} ({b.applicantPhone})</span>
+                                </div>
+                                <p className="text-sm font-semibold text-slate-900">Keperluan: {b.eventPurpose}</p>
+                                <p className="text-xs text-slate-500">Waktu: <span className="font-medium text-slate-700">{b.startTime} - {b.endTime}</span></p>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {(b.rooms ?? []).map((r: any) => (
+                                  <Badge key={r.id} className="border-slate-200 bg-slate-50 text-slate-700 text-xs">
+                                    {r.roomName} ({r.branch})
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+              </section>
+            );
+          })()}
 
           {activeNav === "Pemesanan Ruangan" && (
             <section className="flex flex-col space-y-5">
