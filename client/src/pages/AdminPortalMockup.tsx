@@ -1187,13 +1187,13 @@ export default function AdminPortalMockup() {
                           )}
                           {freqType === "Mingguan" && (
                             <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                              <option>Setiap Hari Senin (16:00)</option>
-                              <option>Setiap Hari Selasa (16:00)</option>
-                              <option>Setiap Hari Rabu (16:00)</option>
-                              <option>Setiap Hari Kamis (16:00)</option>
-                              <option>Setiap Hari Jumat (16:00)</option>
-                              <option>Setiap Hari Sabtu (10:00)</option>
-                              <option>Setiap Hari Minggu (08:00)</option>
+                              <option>Setiap Hari Senin</option>
+                              <option>Setiap Hari Selasa</option>
+                              <option>Setiap Hari Rabu</option>
+                              <option>Setiap Hari Kamis</option>
+                              <option>Setiap Hari Jumat</option>
+                              <option>Setiap Hari Sabtu</option>
+                              <option>Setiap Hari Minggu</option>
                             </select>
                           )}
                           {freqType === "Bulanan" && (
