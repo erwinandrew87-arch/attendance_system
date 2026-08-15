@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { toast } from "sonner";
 export default function PublicRoomBook() {
   const [selectedBranch, setSelectedBranch] = useState<string>("All");
   const [selectedRooms, setSelectedRooms] = useState<number[]>([]);
-  const [bookingDate, setBookingDate] = useState<string>("");
+  const [eventDate, setEventDate] = useState<string>("");
   const [startTime, setStartTime] = useState<string>("09:00");
   const [endTime, setEndTime] = useState<string>("12:00");
   const [applicantName, setApplicantName] = useState<string>("");
@@ -25,224 +25,277 @@ export default function PublicRoomBook() {
   const [successCode, setSuccessCode] = useState<string | null>(null);
 
   const roomsQuery = trpc.roomBooking.listCatalogs.useQuery();
-  const seedMutation = trpc.roomBooking.seedCatalogs.useMutation({
-    onSuccess: () => roomsQuery.refetch(),
-  });
-  const seedAttemptedRef = useRef(false);
-
-  useEffect(() => {
-    if (!seedAttemptedRef.current && roomsQuery.data && roomsQuery.data.length === 0 && !seedMutation.isPending) {
-      seedAttemptedRef.current = true;
-      seedMutation.mutate();
-    }
-  }, [roomsQuery.data, seedMutation]);
-
-  const rooms = roomsQuery.data ?? [];
-  const filteredRooms = selectedBranch === "All" ? rooms : rooms.filter((r) => r.branch === selectedBranch);
-
   const createBookingMutation = trpc.roomBooking.createBooking.useMutation({
-    onSuccess: (data: any) => {
-      setConflictNotice(null);
+    onSuccess: (data) => {
       setSuccessCode(data.bookingCode);
+      setConflictNotice(null);
       toast.success("Pemesanan ruangan berhasil diajukan!");
     },
-    onError: (err: any) => {
-      if (err.message.includes("sudah dibooking") || err.message.includes("bentrok")) {
-        setConflictNotice("Maaf anda tidak dapat melakukan pengajuan penggunaan ruangan di karenakan ruangan tidak tersedia");
+    onError: (err) => {
+      if (err.message.includes("sudah dibooking") || err.message.includes("bentrok") || err.message.includes("tidak tersedia")) {
+        setConflictNotice("Maaf, Anda tidak dapat melakukan pengajuan penggunaan ruangan dikarenakan ruangan tidak tersedia.");
       } else {
-        toast.error(err.message);
+        setConflictNotice(err.message);
       }
     },
   });
 
-  const toggleRoom = (id: number) => {
-    setSelectedRooms((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]));
+  const rooms = roomsQuery.data ?? [];
+
+  const toggleRoomSelection = (id: number) => {
+    setSelectedRooms((prev) =>
+      prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]
+    );
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setConflictNotice(null);
     if (selectedRooms.length === 0) {
-      toast.error("Pilih setidaknya satu ruangan.");
+      toast.error("Pilih minimal satu ruangan.");
       return;
     }
-    if (!bookingDate) {
-      toast.error("Pilih tanggal peminjaman.");
+    if (!eventDate) {
+      toast.error("Tanggal peminjaman wajib diisi.");
       return;
     }
-    if (!applicantName || !applicantPhone) {
-      toast.error("Nama dan No. WhatsApp wajib diisi.");
+    if (!applicantName.trim() || !applicantPhone.trim()) {
+      toast.error("Nama pemohon dan nomor telepon wajib diisi.");
       return;
     }
+    if (!purpose.trim()) {
+      toast.error("Keperluan peminjaman wajib diisi.");
+      return;
+    }
+
     createBookingMutation.mutate({
       roomIds: selectedRooms,
-      bookingDate,
+      eventDate,
       startTime,
       endTime,
       applicantName,
       applicantPhone,
-      telegramId: telegramId || undefined,
-      purpose,
+      telegramId: telegramId.trim() || undefined,
+      eventPurpose: purpose,
     });
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f4eb] text-slate-900">
-      <header className="border-b border-amber-100 bg-white/80 px-6 py-4 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-sm font-semibold text-amber-800 hover:underline">
-            <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
+    <div className="min-h-screen bg-[#fffdf8] font-sans text-slate-800">
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-amber-200/60 bg-[#fffdf8]/90 px-4 backdrop-blur-md sm:px-8">
+        <div className="flex items-center gap-3">
+          <Link href="/">
+            <Button variant="ghost" size="sm" className="gap-2 text-slate-700 hover:bg-amber-100/50">
+              <ArrowLeft className="h-4 w-4" /> Kembali
+            </Button>
           </Link>
-          <span className="text-xs font-medium text-amber-700">Puri Intergen Church · Peminjaman Ruangan</span>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#17233d] text-amber-400">
+            <Building2 className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-sm font-bold tracking-tight text-slate-900">Pemesanan Ruangan Gereja</h1>
+            <p className="text-[11px] font-medium text-amber-800">Puri Intergen Church</p>
+          </div>
+        </div>
+        <div>
+          <Link href="/rooms/check">
+            <Button variant="outline" size="sm" className="border-amber-300 text-amber-900 hover:bg-amber-50">
+              Cek Status Booking
+            </Button>
+          </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-10">
-        <div className="mb-8 text-center">
-          <Badge className="mb-3 bg-amber-100 text-amber-900 border-amber-200">Portal Publik</Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">Formulir Pengajuan Peminjaman Ruangan</h1>
-          <p className="mt-2 text-sm text-slate-600">Pilih satu atau beberapa ruangan di cabang Puri, HOB, atau LOT sesuai kebutuhan pelayanan Anda.</p>
-        </div>
-
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         {successCode ? (
           <Card className="border-emerald-200 bg-emerald-50/70 p-8 text-center shadow-lg">
-            <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-600" />
-            <h2 className="mt-4 text-2xl font-bold text-emerald-950">Pengajuan Berhasil Dikirim!</h2>
-            <p className="mt-2 text-sm text-emerald-800">Simpan Kode Booking Anda untuk memeriksa status persetujuan secara berkala:</p>
-            <div className="my-6 inline-block rounded-2xl bg-white px-6 py-3 font-mono text-3xl font-bold tracking-widest text-amber-700 shadow-sm border border-emerald-200">
-              {successCode}
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCircle2 className="h-8 w-8" />
             </div>
-            <p className="text-xs text-emerald-700">Notifikasi status persetujuan juga akan dikirimkan melalui Telegram jika Anda mengisi ID Telegram.</p>
-            <div className="mt-8 flex justify-center gap-4">
-              <Button onClick={() => setSuccessCode(null)} className="bg-[#17233d] text-white hover:bg-[#223252]">
-                Ajukan Peminjaman Lain
+            <h2 className="mt-4 text-2xl font-bold text-slate-900">Pengajuan Pemesanan Berhasil!</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Permohonan Anda telah masuk ke sistem dan sedang menunggu persetujuan Admin/PIC. Simpan kode booking Anda:
+            </p>
+            <div className="mx-auto mt-4 inline-block rounded-2xl bg-white px-6 py-3 border border-emerald-200 shadow-sm">
+              <span className="text-xs uppercase tracking-wider text-slate-400">Kode Booking Anda</span>
+              <p className="text-2xl font-black text-emerald-700">{successCode}</p>
+            </div>
+            <p className="mt-4 text-xs text-slate-500">
+              Jika Anda mengisi ID Telegram, notifikasi persetujuan akan dikirimkan otomatis melalui bot Telegram gereja.
+            </p>
+            <div className="mt-6 flex justify-center gap-4">
+              <Button onClick={() => window.location.reload()} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                Buat Pemesanan Lain
               </Button>
               <Link href="/rooms/check">
-                <Button variant="outline" className="border-emerald-300 text-emerald-900 hover:bg-emerald-100">
-                  Cek Status Booking
-                </Button>
+                <Button variant="outline" className="border-slate-300">Cek Status</Button>
               </Link>
             </div>
           </Card>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-8">
-            {conflictNotice && (
-              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
+            <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/80 to-white p-6 shadow-sm">
+              <div className="flex items-center gap-3">
+                <Sparkles className="h-6 w-6 text-amber-600" />
                 <div>
-                  <p className="font-semibold">Pemberitahuan Ketersediaan</p>
-                  <p className="mt-1">{conflictNotice}</p>
+                  <h2 className="text-lg font-bold text-slate-900">Formulir Peminjaman Ruangan</h2>
+                  <p className="text-xs text-slate-600">Pilih cabang, ruangan yang diinginkan (bisa lebih dari satu), waktu, dan isi keperluan acara.</p>
                 </div>
+              </div>
+            </div>
+
+            {conflictNotice && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm flex items-start gap-3">
+                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-sm font-medium">{conflictNotice}</div>
               </div>
             )}
 
-            <Card className="border-amber-100 bg-white/90 p-6 shadow-md">
-              <CardHeader className="px-0 pt-0 pb-4">
-                <CardTitle className="text-lg">1. Pilih Cabang & Ruangan</CardTitle>
-                <p className="text-xs text-slate-500">Anda dapat memilih lebih dari satu ruangan untuk acara yang sama.</p>
-              </CardHeader>
-              <CardContent className="px-0 pb-0">
-                <div className="mb-6 flex flex-wrap gap-2">
-                  {["All", "Puri", "HOB", "LOT"].map((branch) => (
+            <Card className="border-amber-100 bg-white shadow-sm">
+              <CardHeader><CardTitle className="text-base text-slate-900">1. Pilih Cabang & Ruangan</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {["All", "Puri", "HOB", "LOT"].map((b) => (
                     <Button
-                      key={branch}
+                      key={b}
                       type="button"
-                      size="sm"
-                      variant={selectedBranch === branch ? "default" : "outline"}
-                      onClick={() => setSelectedBranch(branch)}
-                      className={selectedBranch === branch ? "bg-[#17233d] text-white" : "border-amber-200 text-slate-700"}
+                      variant={selectedBranch === b ? "default" : "outline"}
+                      onClick={() => setSelectedBranch(b)}
+                      className={selectedBranch === b ? "bg-[#17233d] text-white" : "border-slate-200 text-slate-700"}
                     >
-                      {branch === "All" ? "Semua Cabang" : `Cabang ${branch}`}
+                      {b === "All" ? "Semua Cabang" : `Cabang ${b}`}
                     </Button>
                   ))}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredRooms.map((room) => {
-                    const isSelected = selectedRooms.includes(room.id);
-                    return (
-                      <div
-                        key={room.id}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement).closest("button") || (e.target as HTMLElement).closest("input")) return;
-                          toggleRoom(room.id);
-                        }}
-                        className={`cursor-pointer rounded-2xl border p-4 transition ${isSelected ? "border-amber-600 bg-amber-50/70 shadow-sm" : "border-slate-200 bg-white hover:border-amber-300"}`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <Badge className="mb-2 bg-amber-100 text-amber-900 border-amber-200">Cabang {room.branch}</Badge>
-                            <h3 className="font-semibold text-slate-900">{room.roomName}</h3>
+                  {rooms
+                    .filter((r) => selectedBranch === "All" || r.branch === selectedBranch)
+                    .map((room) => {
+                      const isSelected = selectedRooms.includes(room.id);
+                      return (
+                        <div
+                          key={room.id}
+                          onClick={() => toggleRoomSelection(room.id)}
+                          className={`cursor-pointer rounded-2xl border p-4 transition-all ${
+                            isSelected ? "border-amber-600 bg-amber-50/60 shadow-md ring-2 ring-amber-500/20" : "border-slate-200 bg-white hover:border-slate-300"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <Badge className="border-amber-200 bg-amber-100 text-amber-900">{room.branch}</Badge>
+                              <h3 className="mt-2 font-bold text-slate-900">{room.roomName}</h3>
+                              <p className="mt-1 text-xs text-slate-500">Kapasitas: {room.capacity} orang</p>
+                              {room.description && <p className="mt-1 text-xs text-slate-600">{room.description}</p>}
+                            </div>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => toggleRoomSelection(room.id)}
+                              className="h-5 w-5 rounded-md"
+                            />
                           </div>
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={() => toggleRoom(room.id)}
-                            className="mt-1 text-amber-700"
-                          />
                         </div>
-                        <p className="mt-2 text-xs text-slate-500 line-clamp-2">{room.description || "Tidak ada deskripsi."}</p>
-                        <div className="mt-4 flex items-center justify-between text-xs text-slate-600 border-t border-slate-100 pt-3">
-                          <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-amber-700" />Kapasitas: {room.capacity} orang</span>
-                          <span className="font-mono font-medium text-amber-800">ID: R-{room.id}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-amber-100 bg-white/90 p-6 shadow-md">
-              <CardHeader className="px-0 pt-0 pb-4">
-                <CardTitle className="text-lg">2. Jadwal Peminjaman</CardTitle>
-                <p className="text-xs text-slate-500">Sistem otomatis memeriksa bentrok jadwal dengan peminjaman yang sudah disetujui atau pending.</p>
-              </CardHeader>
-              <CardContent className="px-0 pb-0 grid gap-4 sm:grid-cols-3">
+            <Card className="border-amber-100 bg-white shadow-sm">
+              <CardHeader><CardTitle className="text-base text-slate-900">2. Tanggal & Waktu Penggunaan</CardTitle></CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Label>Tanggal Peminjaman *</Label>
-                  <Input type="date" value={bookingDate} onChange={(e) => setBookingDate(e.target.value)} required className="border-slate-200" />
+                  <Label>Tanggal Acara *</Label>
+                  <Input
+                    type="date"
+                    value={eventDate}
+                    onChange={(e) => setEventDate(e.target.value)}
+                    className="h-11 border-slate-200"
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Jam Mulai *</Label>
-                  <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required className="border-slate-200" />
+                  <Input
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="h-11 border-slate-200"
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Jam Selesai *</Label>
-                  <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className="border-slate-200" />
+                  <Input
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="h-11 border-slate-200"
+                    required
+                  />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-amber-100 bg-white/90 p-6 shadow-md">
-              <CardHeader className="px-0 pt-0 pb-4">
-                <CardTitle className="text-lg">3. Informasi Pemohon & Keperluan</CardTitle>
-              </CardHeader>
-              <CardContent className="px-0 pb-0 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-3">
+            <Card className="border-amber-100 bg-white shadow-sm">
+              <CardHeader><CardTitle className="text-base text-slate-900">3. Data Pemohon & Keperluan</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Nama Lengkap / PIC *</Label>
-                    <Input placeholder="Nama pemohon" value={applicantName} onChange={(e) => setApplicantName(e.target.value)} required className="border-slate-200" />
+                    <Label>Nama Pemohon / PIC *</Label>
+                    <Input
+                      value={applicantName}
+                      onChange={(e) => setApplicantName(e.target.value)}
+                      placeholder="Contoh: Pdt. Budi Santoso"
+                      className="h-11 border-slate-200"
+                      required
+                    />
                   </div>
                   <div className="space-y-2">
-                    <Label>No. WhatsApp *</Label>
-                    <Input placeholder="08xxxxxxxxxx" value={applicantPhone} onChange={(e) => setApplicantPhone(e.target.value)} required className="border-slate-200" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>ID Telegram (Opsional)</Label>
-                    <Input placeholder="Contoh: @username / 12345678" value={telegramId} onChange={(e) => setTelegramId(e.target.value)} className="border-slate-200" />
-                    <p className="text-[11px] text-slate-400">Diisi jika ingin menerima pengingat/notifikasi otomatis via Telegram.</p>
+                    <Label>Nomor WhatsApp / HP *</Label>
+                    <Input
+                      value={applicantPhone}
+                      onChange={(e) => setApplicantPhone(e.target.value)}
+                      placeholder="Contoh: 08123456789"
+                      className="h-11 border-slate-200"
+                      required
+                    />
                   </div>
                 </div>
+
+                <div className="space-y-2">
+                  <Label>ID Telegram (Opsional untuk Reminder & Notifikasi)</Label>
+                  <Input
+                    value={telegramId}
+                    onChange={(e) => setTelegramId(e.target.value)}
+                    placeholder="Contoh: @budi_santoso atau chat ID numerik"
+                    className="h-11 border-slate-200"
+                  />
+                  <p className="text-[11px] text-slate-500">
+                    Jika diisi, bot Telegram akan otomatis mengirimkan pemberitahuan saat status persetujuan berubah.
+                  </p>
+                </div>
+
                 <div className="space-y-2">
                   <Label>Keperluan / Nama Kegiatan *</Label>
-                  <Textarea placeholder="Contoh: Rapat Koordinasi Panitia Natal 2026" value={purpose} onChange={(e) => setPurpose(e.target.value)} required className="border-slate-200" />
+                  <Textarea
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    placeholder="Jelaskan jenis kegiatan atau acara yang akan diselenggarakan..."
+                    className="min-h-24 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none"
+                    required
+                  />
                 </div>
               </CardContent>
             </Card>
 
             <div className="flex justify-end gap-4">
-              <Button type="submit" disabled={createBookingMutation.isPending} className="bg-[#17233d] px-8 py-3 text-white hover:bg-[#223252]">
-                {createBookingMutation.isPending ? "Memproses..." : "Ajukan Peminjaman Ruangan"}
+              <Button
+                type="submit"
+                disabled={createBookingMutation.isPending}
+                className="h-12 px-8 bg-[#17233d] text-base font-semibold text-white hover:bg-[#223252]"
+              >
+                {createBookingMutation.isPending ? "Mengirim Pengajuan..." : "Ajukan Peminjaman Ruangan"}
               </Button>
             </div>
           </form>

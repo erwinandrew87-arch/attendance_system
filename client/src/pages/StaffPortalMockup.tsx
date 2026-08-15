@@ -204,10 +204,13 @@ function StaffPortalDashboard() {
   const [activityTitle, setActivityTitle] = useState("");
   const [activityNotes, setActivityNotes] = useState("");
   const [chatTab, setChatTab] = useState<"general" | "private">("general");
+  const [selectedRecipientId, setSelectedRecipientId] = useState<string>("");
   const [chatInput, setChatInput] = useState("");
+  const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLive && chatTab === "private" });
+  const staffList = staffProfilesQuery.data ?? [];
   const chatQuery = trpc.tasks.listChatMessages.useQuery(
-    { isGeneral: chatTab === "general" ? 1 : 0 },
-    { enabled: isLive, refetchInterval: 3000 }
+    { isGeneral: chatTab === "general" ? 1 : 0, receiverId: chatTab === "private" ? selectedRecipientId : undefined },
+    { enabled: isLive && (chatTab === "general" || (chatTab === "private" && !!selectedRecipientId)), refetchInterval: 3000 }
   );
   const sendChatMutation = trpc.tasks.sendChatMessage.useMutation({
     onSuccess: async () => {
@@ -433,8 +436,15 @@ function StaffPortalDashboard() {
             ];
             const handleSend = () => {
               if (!chatInput.trim()) return;
+              if (chatTab === "private" && !selectedRecipientId) {
+                return;
+              }
               if (isLive) {
-                sendChatMutation.mutate({ message: chatInput.trim(), isGeneral: chatTab === "general" ? 1 : 0 });
+                sendChatMutation.mutate({
+                  message: chatInput.trim(),
+                  isGeneral: chatTab === "general" ? 1 : 0,
+                  receiverId: chatTab === "private" ? selectedRecipientId : undefined,
+                });
               }
             };
             return (
@@ -442,9 +452,26 @@ function StaffPortalDashboard() {
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                   <CardHeader><CardTitle className="text-base text-slate-900">Pusat Pesan & Forum Umum</CardTitle><p className="mt-1 text-xs text-slate-500">Chat pribadi antarstaff atau diskusi di forum umum gereja.</p></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex gap-2 border-b border-slate-100 pb-3">
-                      <Button type="button" variant={chatTab === "general" ? "default" : "outline"} size="sm" onClick={() => setChatTab("general")} className={chatTab === "general" ? "bg-amber-900 text-white" : "bg-amber-50 text-amber-900"}>Forum Umum PIC</Button>
-                      <Button type="button" variant={chatTab === "private" ? "default" : "outline"} size="sm" onClick={() => setChatTab("private")} className={chatTab === "private" ? "bg-amber-900 text-white" : "text-slate-700"}>Chat Pribadi</Button>
+                    <div className="flex flex-col gap-3 border-b border-slate-100 pb-3">
+                      <div className="flex gap-2">
+                        <Button type="button" variant={chatTab === "general" ? "default" : "outline"} size="sm" onClick={() => setChatTab("general")} className={chatTab === "general" ? "bg-amber-900 text-white" : "bg-amber-50 text-amber-900"}>Forum Umum PIC</Button>
+                        <Button type="button" variant={chatTab === "private" ? "default" : "outline"} size="sm" onClick={() => setChatTab("private")} className={chatTab === "private" ? "bg-amber-900 text-white" : "text-slate-700"}>Chat Pribadi</Button>
+                      </div>
+                      {chatTab === "private" && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-700">Pilih Rekan:</span>
+                          <select
+                            value={selectedRecipientId}
+                            onChange={(e) => setSelectedRecipientId(e.target.value)}
+                            className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none"
+                          >
+                            <option value="">-- Pilih Rekan Kerja --</option>
+                            {staffList.map((st) => (
+                              <option key={st.id} value={st.id.toString()}>{st.personName} ({st.divisi})</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                     </div>
                     <div className="h-72 rounded-xl border border-slate-200 bg-slate-50 p-4 overflow-y-auto space-y-3">
                       {messages.length === 0 ? (

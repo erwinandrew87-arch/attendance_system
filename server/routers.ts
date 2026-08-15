@@ -556,7 +556,6 @@ export const appRouter = router({
       }),
 
     listStaffProfiles: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
       const db = await getDb();
       if (!db) return [];
       return db.select().from(staffProfiles).orderBy(desc(staffProfiles.personName));

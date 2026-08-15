@@ -3120,3 +3120,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 ### Fix React Hook Order Error in AdminPortalMockup.tsx
 - [ ] Pindahkan state `freqType` dari dalam blok render kondisional `{activeNav === "Tugas Rutin" && (() => { ... })}` ke level atas komponen `AdminPortalMockup`.
 - [ ] Jalankan type-check dan build produksi.
+
+### Implementasi Chat (Forum Umum & Antar Staff)
+- [ ] Buat tabel database `chats` atau `messages` di `drizzle/schema.ts` untuk menyimpan pesan (channel/general atau direct message antar user).
+- [ ] Tambahkan prosedur tRPC untuk mengirim pesan dan mengambil daftar pesan di `server/routers.ts`.
+- [ ] Perbarui halaman Portal Staff (`StaffPortalMockup.tsx`) pada menu Chat agar menampilkan tab Forum Umum dan tab Chat Pribadi dengan daftar rekan kerja dan riwayat pesan interaktif.
+- [ ] Jalankan migrasi database, test, build produksi, dan verifikasi.
