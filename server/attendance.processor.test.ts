@@ -112,4 +112,23 @@ describe("AttendanceProcessor", () => {
     expect(unknown.personName).toBe("");
     expect(unknown.attendance).toEqual([]);
   });
+
+  it("falls back to a unique staff name when the Person ID is different", () => {
+    const processor = new AttendanceProcessor(csv, "2026-07-01", "2026-07-03");
+    const alice = processor.get_person_attendance_by_name("  alice  ");
+
+    expect(alice.personName).toBe("Alice");
+    expect(alice.attendance[0]).toMatchObject({ date: "01/07/2026", check_in: "08:30", check_out: "17:30" });
+  });
+
+  it("supports name fallback when the CSV has no Person ID column", () => {
+    const processor = new AttendanceProcessor(
+      `Name,Time,Attendance Status\nErwin,2026-07-15 08:08:00,Check-in\nErwin,2026-07-15 17:09:00,Check-out\n`,
+      "2026-07-15",
+      "2026-07-15",
+    );
+    expect(processor.get_person_attendance_by_name("Erwin").attendance).toEqual([
+      { date: "15/07/2026", check_in: "08:08", check_out: "17:09" },
+    ]);
+  });
 });

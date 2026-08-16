@@ -3304,3 +3304,13 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Ubah sapaan Portal Staff menjadi "Selamat Pagi [Nama Staff]. Semoga hari mu menyenangkan. Terus layani Tuhan."
 - [x] Evaluasi fungsi dropdown filter tanggal pada Portal Admin dan jelaskan tujuannya.
 - [x] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
+
+
+## Perbaikan Pasca-Rollback 213bbb54 — 2026-08-16
+- [x] Tambahkan tombol aksi Backup & Restore yang terhubung ke backup Google Drive/Sheets.
+- [x] Perbarui sapaan Portal Admin menjadi "Selamat Pagi [Nama Admin]. Semoga hari mu menyenangkan. Terus layani Tuhan."
+- [x] Hapus elemen kalender dan Export laporan yang membingungkan dari halaman Ringkasan Portal Admin, tanpa menghapus fitur laporan operasional.
+- [x] Perbaiki pemuatan data absensi Portal Staff dengan fallback pencocokan nama ketika Person ID CSV berbeda atau kosong.
+- [x] Tambahkan pesan diagnostik ketika dataset tersedia tetapi tidak ada baris absensi yang cocok dengan profil staff.
+- [x] Jalankan regresi Vitest, type-check, build produksi, dan verifikasi visual desktop.
+- [x] Stabilkan test validasi Telegram agar tidak gagal hanya karena koneksi eksternal sandbox terputus; tetap sediakan mode live opt-in.

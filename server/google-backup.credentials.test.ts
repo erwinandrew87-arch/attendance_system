@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { parseServiceAccountCredentials, snapshotToRows } from "./googleBackup";
+
+describe("Google backup credentials", () => {
+  it("serializes snapshot tables into readable sheet rows", () => {
+    const rows = snapshotToRows({
+      generatedAt: "2026-08-14T00:00:00.000Z",
+      generatedBy: "owner@example.com",
+      tables: { staff_profiles: [{ id: 1, personName: "Erwin", joinedAt: new Date("2026-01-01T00:00:00.000Z") }] },
+    });
+    expect(rows[0]).toEqual(["PURI INTERGEN CHURCH — BACKUP DATA"]);
+    expect(rows.some((row) => row.includes("TABLE: staff_profiles"))).toBe(true);
+    expect(rows.some((row) => row.includes("Erwin"))).toBe(true);
+  });
+
+  it("parses and normalizes a service account credential payload", () => {
+    const credentials = parseServiceAccountCredentials(JSON.stringify({
+      project_id: "example-project",
+      client_email: "backup@example-project.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\\nexample\\n-----END PRIVATE KEY-----\\n",
+    }));
+    expect(credentials.client_email).toContain("@example-project.iam.gserviceaccount.com");
+    expect(credentials.private_key).toContain("BEGIN PRIVATE KEY");
+    expect(credentials.private_key).toContain("\n");
+    expect(credentials.project_id).toBe("example-project");
+  });
+});

@@ -8,6 +8,10 @@ const thinBorder: Partial<ExcelJS.Borders> = {
   right: { style: "thin", color: { argb: "FFD7D1C7" } },
 };
 
+function normalizeEmployeeName(value: string) {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
+}
+
 export class AttendanceProcessor {
   private csvContent: string | Buffer;
   private startDate?: string;
@@ -170,6 +174,28 @@ export class AttendanceProcessor {
     const map = this.get_employees_map();
     return {
       personName: names.length === 1 ? names[0] : "",
+      attendance: names.flatMap((name) => map[name] ?? []),
+    };
+  }
+
+  /**
+   * Resolves a staff member from the display name when the CSV does not carry
+   * a usable Person ID, or when the HR profile uses a different ID namespace.
+   * A relaxed match is only accepted when it produces one unique employee.
+   */
+  public get_person_attendance_by_name(personName: string) {
+    const requestedName = normalizeEmployeeName(personName);
+    const exactNames = this.employees.filter((name) => normalizeEmployeeName(name) === requestedName);
+    const relaxedNames = exactNames.length > 0
+      ? exactNames
+      : this.employees.filter((name) => {
+        const candidateName = normalizeEmployeeName(name);
+        return candidateName.includes(requestedName) || requestedName.includes(candidateName);
+      });
+    const names = relaxedNames.length === 1 ? relaxedNames : [];
+    const map = this.get_employees_map();
+    return {
+      personName: names[0] ?? "",
       attendance: names.flatMap((name) => map[name] ?? []),
     };
   }

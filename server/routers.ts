@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
-
+import { uploadSnapshotToDrive, uploadSnapshotToSheet, type BackupSnapshot } from "./googleBackup";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -430,19 +430,9 @@ export const appRouter = router({
 
         const personName = profile.personName;
         const leaveBalance = profile.annualLeaveBalance;
-        if (!profile.personId) {
-          return {
-            attendance: [],
-            leaveBalance,
-            personName,
-            profileMapped: false,
-            datasetAvailable: false,
-            canManageInventory: profile.canManageInventory,
-            canManageRoomBooking: profile.canManageRoomBooking,
-            message: "Person ID belum diisi pada profil staff.",
-          };
-        }
-
+        // Person ID is preferred, but older CSV files and manually imported datasets
+        // may omit it or use a different identifier namespace. The query below uses
+        // the profile name as a safe, unique fallback instead of returning an empty page.
         // Staff reads the latest dataset uploaded by the admin, never a file owned by the staff account.
         const [fileRecord] = await db.select()
           .from(attendanceFiles)
@@ -466,14 +456,18 @@ export const appRouter = router({
           input?.endDate || undefined,
         );
         const summary = processor.get_summary();
-        const personData = processor.get_person_attendance(profile.personId);
-
+        const personDataById = profile.personId ? processor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };
+        const personData = personDataById.attendance.length > 0
+          ? personDataById
+          : processor.get_person_attendance_by_name(personName);
         return {
           attendance: personData.attendance,
           leaveBalance,
           personName: personData.personName || personName,
           profileMapped: true,
           datasetAvailable: true,
+          attendanceMatched: personData.attendance.length > 0,
+          attendanceMatchMethod: personDataById.attendance.length > 0 ? "personId" : personData.attendance.length > 0 ? "name" : "none",
           canManageInventory: profile.canManageInventory,
           canManageRoomBooking: profile.canManageRoomBooking,
           dateRange: { start: summary.date_range_start, end: summary.date_range_end },
@@ -981,6 +975,83 @@ export const appRouter = router({
 
         await db.delete(inventory).where(eq(inventory.id, input.id));
         return { success: true };
+      }),
+  }),
+
+  backup: router({
+    backupToGoogle: protectedProcedure
+      .input(z.object({
+        folderId: z.string().trim().min(1).optional(),
+        spreadsheetId: z.string().trim().min(1).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        if (!input.folderId && !input.spreadsheetId) {
+          throw new Error("Masukkan Folder ID Google Drive atau Spreadsheet ID terlebih dahulu");
+        }
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [
+          userRows,
+          attendanceFileRows,
+          attendanceReportRows,
+          staffRows,
+          leaveRows,
+          itemRequestRows,
+          adminRows,
+          inventoryRows,
+          categoryRows,
+          taskRows,
+          activityRows,
+          chatRows,
+        ] = await Promise.all([
+          db.select().from(users),
+          db.select().from(attendanceFiles),
+          db.select().from(attendanceReports),
+          db.select().from(staffProfiles),
+          db.select().from(leaveRequests),
+          db.select().from(itemRequests),
+          db.select().from(adminWhitelist),
+          db.select().from(inventory),
+          db.select().from(taskCategories),
+          db.select().from(tasks),
+          db.select().from(taskActivities),
+          db.select().from(chatMessages),
+        ]);
+        const snapshot: BackupSnapshot = {
+          generatedAt: new Date().toISOString(),
+          generatedBy: ctx.user.email || ctx.user.name || String(ctx.user.id),
+          tables: {
+            users: userRows as unknown as Array<Record<string, unknown>>,
+            attendance_files: attendanceFileRows as unknown as Array<Record<string, unknown>>,
+            attendance_reports: attendanceReportRows as unknown as Array<Record<string, unknown>>,
+            staff_profiles: staffRows as unknown as Array<Record<string, unknown>>,
+            leave_requests: leaveRows as unknown as Array<Record<string, unknown>>,
+            item_requests: itemRequestRows as unknown as Array<Record<string, unknown>>,
+            admin_whitelist: adminRows as unknown as Array<Record<string, unknown>>,
+            inventory: inventoryRows as unknown as Array<Record<string, unknown>>,
+            task_categories: categoryRows as unknown as Array<Record<string, unknown>>,
+            tasks: taskRows as unknown as Array<Record<string, unknown>>,
+            task_activities: activityRows as unknown as Array<Record<string, unknown>>,
+            chat_messages: chatRows as unknown as Array<Record<string, unknown>>,
+          },
+        };
+        const destinations = [] as Array<{
+          kind: "drive" | "sheet";
+          id: string;
+          name: string;
+          url: string;
+          serviceAccountEmail: string;
+        }>;
+        if (input.folderId) destinations.push(await uploadSnapshotToDrive(input.folderId, snapshot));
+        if (input.spreadsheetId) destinations.push(await uploadSnapshotToSheet(input.spreadsheetId, snapshot));
+        return {
+          success: true,
+          generatedAt: snapshot.generatedAt,
+          rowCount: Object.values(snapshot.tables).reduce((count, table) => count + table.length, 0),
+          destinations,
+        };
       }),
   }),
 

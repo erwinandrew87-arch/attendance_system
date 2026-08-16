@@ -22,6 +22,7 @@ import {
   ClipboardList,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   LogOut,
   LogIn,
   Search,
@@ -336,6 +337,7 @@ function StaffPortalDashboard() {
   const leaveDayCount = leaveStart && leaveEnd ? Math.max(1, Math.floor((Date.parse(leaveEnd) - Date.parse(leaveStart)) / 86400000) + 1) : 0;
   const liveProfileMapped = attendanceQuery.data?.profileMapped === true;
   const liveDatasetAvailable = attendanceQuery.data?.datasetAvailable === true;
+  const liveAttendanceMatched = attendanceQuery.data?.attendanceMatched === true || (attendanceQuery.data?.attendance?.length ?? 0) > 0;
 
   const toggleGroup = (groupName: string) => {
     setOpenGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
@@ -431,6 +433,15 @@ function StaffPortalDashboard() {
         </aside>
 
         <main className="flex-1 p-4 sm:p-8">
+          {isLive && liveDatasetAvailable && !liveAttendanceMatched && (
+            <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <div>
+                <p className="font-semibold">Dataset absensi sudah tersedia, tetapi belum ada baris yang cocok dengan profil Anda.</p>
+                <p className="mt-1 text-xs leading-5 text-amber-800">Sistem sudah mencoba mencocokkan Person ID dan nama staff. Minta Admin memastikan nama pada profil sama dengan nama di CSV, lalu unggah ulang dataset bila diperlukan.</p>
+              </div>
+            </div>
+          )}
           {activeNav === "Tambah Tugas" && (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">

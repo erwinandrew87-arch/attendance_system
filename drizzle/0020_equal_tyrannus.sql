@@ -1,0 +1,1 @@
+ALTER TABLE `telegram_access_codes` ADD `mode` enum('BOOKING','STAFF','ROOM_MANAGER') DEFAULT 'BOOKING' NOT NULL;
