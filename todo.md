@@ -3380,3 +3380,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan pemeriksaan metadata mimeType folder pada helper googleBackup.ts.
 - [x] Berikan pesan error yang jelas jika pengguna memasukkan ID Google Sheets sebagai Folder ID.
 - [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
+
+
+## Penanganan Kuota Storage Service Account Google Drive — 2026-08-16
+- [x] Deteksi error 403 "Service Accounts do not have storage quota" pada helper uploadSnapshotToDrive.
+- [x] Sediakan pesan panduan yang jelas bagi admin untuk menggunakan Shared Drive (Google Workspace) atau menyimpan backup ke Google Sheets.
+- [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.

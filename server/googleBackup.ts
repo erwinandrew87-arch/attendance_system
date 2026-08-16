@@ -187,15 +187,28 @@ export async function uploadSnapshotToDrive(folderId: string, snapshot: BackupSn
     `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(snapshot, null, 2)}\r\n`,
     `--${boundary}--`,
   ].join("");
-  const file = await googleRequest<{ id?: string; name?: string; webViewLink?: string }>(
-    `${GOOGLE_DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,name,webViewLink,createdTime`,
-    {
-      method: "POST",
-      headers: { "content-type": `multipart/related; boundary=${boundary}` },
-      body: multipartBody,
-    },
-    accessToken,
-  );
+  let file: { id?: string; name?: string; webViewLink?: string };
+  try {
+    file = await googleRequest<{ id?: string; name?: string; webViewLink?: string }>(
+      `${GOOGLE_DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,name,webViewLink,createdTime`,
+      {
+        method: "POST",
+        headers: { "content-type": `multipart/related; boundary=${boundary}` },
+        body: multipartBody,
+      },
+      accessToken,
+    );
+  } catch (err: any) {
+    const msg = err.message || "";
+    if (msg.includes("storage quota") || msg.includes("Service Accounts do not have storage quota")) {
+      throw new Error(
+        `Google Drive menolak penyimpanan file karena Akun Layanan (Service Account: ${credentials.client_email}) tidak memiliki kuota penyimpanan My Drive sendiri. ` +
+        `Solusi: (1) Gunakan Google Sheets sebagai tujuan utama backup (karena akun layanan dapat menulis baris spreadsheet tanpa memakan kuota file Drive), ` +
+        `atau (2) Gunakan Shared Drive (Google Workspace) dan berikan akses Editor kepada akun layanan pada folder di Shared Drive tersebut.`
+      );
+    }
+    throw err;
+  }
   return {
     kind: "drive" as const,
     id: file.id ?? "",
