@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roomBookingDisplay";
+import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -59,12 +60,27 @@ const staffPerformance: any[] = [];
 const attendanceRows: any[] = [];
 const leaveRequests: any[] = [];
 
+const emptyAdminTaskForm: AdminTaskFormState = {
+  title: "",
+  description: "",
+  staffId: "",
+  staffName: "",
+  subCategoryName: "",
+  priority: "Sedang",
+  dueDate: "",
+  routineStartDate: "",
+  routineEndDate: "",
+  routineFrequency: "Mingguan",
+  routineDetail: "Setiap Senin",
+  isRoutine: false,
+};
+
 const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
   { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
-  { label: "Laporan", items: [{ label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Laporan Tugas", icon: ClipboardList }, { label: "Tambah Tugas", icon: ClipboardList }, { label: "Tugas Rutin", icon: Clock3 }, { label: "Kategori Tugas", icon: ClipboardList }, { label: "Sub Kategori Tugas", icon: List }] },
-  { label: "Absensi", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
+  { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Kategori & Subkategori", icon: List }] },
+  { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup Google Drive", icon: Cloud }] },
 ];
 
@@ -122,13 +138,14 @@ export default function AdminPortalMockup() {
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [showBookingReminder, setShowBookingReminder] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Laporan: true, Absensi: true, Operasional: true });
+  const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Tugas: true, "Absensi & Kinerja": true, Operasional: true });
   const [period, setPeriod] = useState("11–15 Agustus 2026");
   const [query, setQuery] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
   const [taskStatusFilter, setTaskStatusFilter] = useState("Semua status");
   const [taskStaffFilter, setTaskStaffFilter] = useState("Semua karyawan");
   const [taskViewMode, setTaskViewMode] = useState<"grid" | "list">("list");
+  const [taskKind, setTaskKind] = useState<"Sekali jalan" | "Rutin">("Sekali jalan");
   const [annualLeaveDraft, setAnnualLeaveDraft] = useState<Record<number, string>>({});
   const [taskReviewState, setTaskReviewState] = useState<Record<number, { hasCommunication: boolean; hasCreativity: boolean; isAccurate: boolean; isOnTime: boolean; isDelayed: boolean; notes: string; estimatedDueDate: string }>>({});
   const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
@@ -326,7 +343,22 @@ export default function AdminPortalMockup() {
     onSuccess: async () => { await utils.tasks.listCategories.invalidate(); setToastMsg("Kategori berhasil dihapus."); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
-  const [routineFreqType, setRoutineFreqType] = useState("Mingguan");
+  const adminAssignTaskMutation = trpc.tasks.adminAssignTask.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+      setTaskForm(emptyAdminTaskForm);
+      setSelectedTaskAdminCategory("");
+      setSelectedTaskAdminSubCategory("");
+      setToastMsg("Tugas berhasil disimpan dan dikirim kepada karyawan.");
+      window.setTimeout(() => setToastMsg(""), 3500);
+      setActiveNav("Semua Tugas");
+    },
+    onError: (error) => {
+      setToastMsg("Tugas gagal disimpan: " + error.message);
+      window.setTimeout(() => setToastMsg(""), 4500);
+    },
+  });
+  const [taskForm, setTaskForm] = useState<AdminTaskFormState>(emptyAdminTaskForm);
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
   const [invSearchQuery, setInvSearchQuery] = useState("");
@@ -526,7 +558,7 @@ export default function AdminPortalMockup() {
               const isOpen = openNavGroups[group.label] ?? true;
               return <div key={group.label}>
                 {group.label !== "Utama" && <button type="button" onClick={() => isExpandable && setOpenNavGroups((current) => ({ ...current, [group.label]: !isOpen }))} className="mb-1 flex w-full items-center justify-between px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">{group.label}{isExpandable ? (isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />) : null}</button>}
-                {(group.label === "Utama" || isOpen) && <div className="space-y-1">{group.items.map(({ label, icon: Icon }) => <button key={label} type="button" onClick={() => { setActiveNav(label); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label ? "bg-amber-50 font-semibold text-amber-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className={`h-4 w-4 ${activeNav === label ? "text-amber-700" : "text-slate-400"}`} />{label}{label === "Persetujuan Cuti" && pendingCount > 0 && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{pendingCount}</span>}{label === "Pengajuan Barang" && activeItemRequests.filter((request) => request.backendStatus === "pending").length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{activeItemRequests.filter((request) => request.backendStatus === "pending").length}</span>}{label === "Laporan Tugas" && pendingReviewCount > 0 && <span className="ml-auto rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white">{pendingReviewCount}</span>}</button>)}</div>}
+                {(group.label === "Utama" || isOpen) && <div className="space-y-1">{group.items.map(({ label, icon: Icon }) => <button key={label} type="button" onClick={() => { setActiveNav(label); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${activeNav === label ? "bg-amber-50 font-semibold text-amber-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className={`h-4 w-4 ${activeNav === label ? "text-amber-700" : "text-slate-400"}`} />{label}{label === "Persetujuan Cuti" && pendingCount > 0 && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{pendingCount}</span>}{label === "Pengajuan Barang" && activeItemRequests.filter((request) => request.backendStatus === "pending").length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white">{activeItemRequests.filter((request) => request.backendStatus === "pending").length}</span>}{label === "Semua Tugas" && pendingReviewCount > 0 && <span className="ml-auto rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white">{pendingReviewCount}</span>}</button>)}</div>}
               </div>;
             })}
           </nav>
@@ -543,7 +575,7 @@ export default function AdminPortalMockup() {
           <section className="flex flex-col gap-4 py-7 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 text-sm font-medium text-amber-700">Ringkasan operasional</p><h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat pagi, {user?.name ? user.name.split(" ")[0] : "Admin"}</h2><p className="mt-2 text-sm text-slate-500">Pantau kehadiran, cuti, dan tindak lanjut tim dalam satu layar.</p></div><div className="flex items-center gap-2"><div className="relative"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-700" /><select value={period} onChange={(event) => setPeriod(event.target.value)} className="h-10 appearance-none rounded-xl border border-amber-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-700 shadow-sm outline-none focus:border-amber-400"><option>11–15 Agustus 2026</option><option>01–15 Agustus 2026</option><option>01–31 Juli 2026</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /></div><Button type="button" className="h-10 bg-[#17233d] text-white hover:bg-[#223252]"><FileBarChart className="mr-2 h-4 w-4" />Export laporan</Button></div></section>
 
           {activeNav === "Ringkasan" && <>
-            <section className="mb-5 rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-700" /><div><p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p><p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p></div></div><div className="grid gap-3 md:grid-cols-3"><button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span><FileCheck2 className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Laporan Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span><ClipboardList className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span><Package className="h-5 w-5 text-amber-700" /></button></div></section>
+            <section className="mb-5 rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-700" /><div><p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p><p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p></div></div><div className="grid gap-3 md:grid-cols-3"><button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span><FileCheck2 className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Semua Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span><ClipboardList className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span><Package className="h-5 w-5 text-amber-700" /></button></div></section>
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Prioritas evaluasi kinerja" tone="gold" />
               <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "—"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "Belum ada data"} tone="green" />
@@ -1360,99 +1392,155 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Kategori Tugas" && (() => {
-            const mainCategories = (taskCategoriesQuery.data ?? []).filter((category: any) => !category.subCategoryName);
-            return (
-              <section className="space-y-5">
-                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                  <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-lg">Kategori Tugas</CardTitle><p className="mt-1 text-xs text-slate-500">Buat dan kelola kategori utama secara terpisah dari sub kategori.</p></CardHeader>
-                  <CardContent className="pt-6"><form onSubmit={(event) => { event.preventDefault(); if (categoryNameInput.trim()) addMainCategoryMutation.mutate({ categoryName: categoryNameInput.trim() }); }} className="flex max-w-2xl gap-3"><Input value={categoryNameInput} onChange={(event) => setCategoryNameInput(event.target.value)} placeholder="Contoh: Komunikasi & Administrasi" required /><Button type="submit" disabled={addMainCategoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addMainCategoryMutation.isPending ? "Menyimpan..." : "Tambah Kategori"}</Button></form></CardContent>
-                </Card>
-                <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Kategori Utama</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{mainCategories.length === 0 ? <tr><td colSpan={2} className="px-5 py-8 text-center text-slate-500">Belum ada kategori utama.</td></tr> : mainCategories.map((category: any) => <tr key={category.id}><td className="px-5 py-4 font-medium text-slate-900">{category.categoryName}</td><td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => deleteTaskCategoryMutation.mutate({ id: category.id })} disabled={deleteTaskCategoryMutation.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></td></tr>)}</tbody></table></div></CardContent></Card>
-              </section>
-            );
-          })()}
-
-          {activeNav === "Sub Kategori Tugas" && (() => {
+          {activeNav === "Kategori & Subkategori" && (() => {
             const categories = taskCategoriesQuery.data ?? [];
             const mainCategories = categories.filter((category: any) => !category.subCategoryName);
             const subCategories = categories.filter((category: any) => Boolean(category.subCategoryName));
             return (
               <section className="space-y-5">
-                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                  <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-lg">Sub Kategori Tugas</CardTitle><p className="mt-1 text-xs text-slate-500">Buat sub kategori setelah memilih kategori utama.</p></CardHeader>
-                  <CardContent className="pt-6"><form onSubmit={(event) => { event.preventDefault(); if (subCategoryParent && subCategoryNameInput.trim()) addSubCategoryMutation.mutate({ categoryName: subCategoryParent, subCategoryName: subCategoryNameInput.trim() }); }} className="grid max-w-3xl gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"><div className="space-y-2"><Label>Kategori Utama</Label><select value={subCategoryParent} onChange={(event) => setSubCategoryParent(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="">Pilih kategori utama</option>{mainCategories.map((category: any) => <option key={category.id} value={category.categoryName}>{category.categoryName}</option>)}</select></div><div className="space-y-2"><Label>Nama Sub Kategori</Label><Input value={subCategoryNameInput} onChange={(event) => setSubCategoryNameInput(event.target.value)} placeholder="Contoh: Surat Menyurat" required /></div><Button type="submit" disabled={!subCategoryParent || addSubCategoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addSubCategoryMutation.isPending ? "Menyimpan..." : "Tambah Sub Kategori"}</Button></form></CardContent>
-                </Card>
-                <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Kategori Utama</th><th className="px-5 py-3">Sub Kategori</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{subCategories.length === 0 ? <tr><td colSpan={3} className="px-5 py-8 text-center text-slate-500">Belum ada sub kategori.</td></tr> : subCategories.map((category: any) => <tr key={category.id}><td className="px-5 py-4 text-slate-600">{category.categoryName}</td><td className="px-5 py-4 font-medium text-slate-900">{category.subCategoryName}</td><td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => deleteTaskCategoryMutation.mutate({ id: category.id })} disabled={deleteTaskCategoryMutation.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></td></tr>)}</tbody></table></div></CardContent></Card>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="mb-1 text-sm font-medium text-amber-700">Pengaturan Tugas</p>
+                    <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Kategori & Subkategori</h2>
+                    <p className="mt-2 text-sm text-slate-500">Kelola struktur pilihan tugas dari satu halaman yang ringkas.</p>
+                  </div>
+                  <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{mainCategories.length} kategori · {subCategories.length} subkategori</Badge>
+                </div>
+                <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
+                  <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                    <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base">Kategori utama</CardTitle><p className="mt-1 text-xs text-slate-500">Tambahkan bidang besar yang akan dipakai saat membuat tugas.</p></CardHeader>
+                    <CardContent className="space-y-4 pt-5">
+                      <form onSubmit={(event) => { event.preventDefault(); if (categoryNameInput.trim()) addMainCategoryMutation.mutate({ categoryName: categoryNameInput.trim() }); }} className="flex flex-col gap-3 sm:flex-row">
+                        <Input value={categoryNameInput} onChange={(event) => setCategoryNameInput(event.target.value)} placeholder="Contoh: Komunikasi & Administrasi" required />
+                        <Button type="submit" disabled={addMainCategoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addMainCategoryMutation.isPending ? "Menyimpan..." : "Tambah"}</Button>
+                      </form>
+                      <div className="space-y-2">
+                        {mainCategories.length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">Belum ada kategori utama.</p> : mainCategories.map((category: any) => <div key={category.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-3"><span className="text-sm font-medium text-slate-800">{category.categoryName}</span><Button type="button" size="sm" variant="outline" onClick={() => deleteTaskCategoryMutation.mutate({ id: category.id })} disabled={deleteTaskCategoryMutation.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></div>)}
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                    <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base">Subkategori</CardTitle><p className="mt-1 text-xs text-slate-500">Pilih kategori utama, lalu tambahkan subkategori di bawahnya.</p></CardHeader>
+                    <CardContent className="space-y-4 pt-5">
+                      <form onSubmit={(event) => { event.preventDefault(); if (subCategoryParent && subCategoryNameInput.trim()) addSubCategoryMutation.mutate({ categoryName: subCategoryParent, subCategoryName: subCategoryNameInput.trim() }); }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                        <div className="space-y-2"><Label>Kategori utama</Label><select value={subCategoryParent} onChange={(event) => setSubCategoryParent(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="">Pilih kategori utama</option>{mainCategories.map((category: any) => <option key={category.id} value={category.categoryName}>{category.categoryName}</option>)}</select></div>
+                        <div className="space-y-2"><Label>Nama subkategori</Label><Input value={subCategoryNameInput} onChange={(event) => setSubCategoryNameInput(event.target.value)} placeholder="Contoh: Surat Menyurat" required /></div>
+                        <Button type="submit" disabled={!subCategoryParent || addSubCategoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addSubCategoryMutation.isPending ? "Menyimpan..." : "Tambah"}</Button>
+                      </form>
+                      <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                        {subCategories.length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">Belum ada subkategori.</p> : subCategories.map((category: any) => <div key={category.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-white px-3 py-3"><div className="min-w-0"><p className="truncate text-xs text-slate-400">{category.categoryName}</p><p className="truncate text-sm font-medium text-slate-800">{category.subCategoryName}</p></div><Button type="button" size="sm" variant="outline" onClick={() => deleteTaskCategoryMutation.mutate({ id: category.id })} disabled={deleteTaskCategoryMutation.isPending} className="shrink-0 border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></div>)}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </section>
             );
           })()}
 
-          {activeNav === "Tambah Tugas" && (() => {
+          {activeNav === "Buat Tugas" && (() => {
             const categoriesList = taskCategoriesQuery.data ?? [];
-            const uniqueCategories = Array.from(new Set(categoriesList.map((c: any) => c.categoryName)));
+            const uniqueCategories = Array.from(new Set(categoriesList.map((category: any) => category.categoryName)));
+            const isRoutine = taskKind === "Rutin";
+            const selectedCategory = categoriesList.find((category: any) => category.categoryName === selectedTaskAdminCategory && !category.subCategoryName)
+              ?? categoriesList.find((category: any) => category.categoryName === selectedTaskAdminCategory);
+            const setTaskMode = (routine: boolean) => {
+              setTaskKind(routine ? "Rutin" : "Sekali jalan");
+              setTaskForm((current) => ({ ...current, isRoutine: routine }));
+            };
+            const submitTask = (event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              try {
+                const payload = buildAdminTaskPayload({ ...taskForm, subCategoryName: selectedTaskAdminSubCategory, isRoutine }, Number(selectedCategory?.id));
+                adminAssignTaskMutation.mutate(payload);
+              } catch (error) {
+                setToastMsg(error instanceof Error ? error.message : "Lengkapi data tugas terlebih dahulu.");
+                window.setTimeout(() => setToastMsg(""), 4000);
+              }
+            };
             return (
               <section className="space-y-5">
-                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="mb-1 text-sm font-medium text-amber-700">Pusat Tugas</p>
+                    <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Buat Tugas</h2>
+                    <p className="mt-2 text-sm text-slate-500">Satu alur untuk tugas sekali jalan maupun tugas rutin. Pilih jenis tugas, lalu isi bagian yang muncul.</p>
+                  </div>
+                  <Badge className={isRoutine ? "w-fit border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50" : "w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>
+                    {isRoutine ? "Mode tugas rutin" : "Mode sekali jalan"}
+                  </Badge>
+                </div>
+                <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                   <CardHeader className="border-b border-slate-100 pb-4">
-                    <CardTitle className="text-lg">Tambah Tugas Baru ke Karyawan</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Buat tugas baru, tentukan kategori, sub-kategori, estimasi waktu, dan tingkat prioritas untuk dikirimkan ke staff.</p>
+                    <CardTitle className="text-lg">Informasi penugasan</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Field bertanda * wajib diisi. Tugas akan masuk ke daftar staff yang dipilih setelah disimpan.</p>
                   </CardHeader>
                   <CardContent className="pt-6">
-                    <form onSubmit={(e) => {
-                      e.preventDefault();
-                      toast.success("Tugas berhasil ditambahkan dan dikirim ke karyawan!");
-                    }} className="space-y-4 max-w-2xl">
-                      <div className="space-y-2">
-                        <Label>Pilih Karyawan</Label>
-                        <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                          <option value="">Semua Staff (Umum)</option>
-                          {visibleStaffProfiles.map((s: any) => (
-                            <option key={s.id ?? s.userId} value={s.personName ?? s.name}>
-                              {s.personName ?? s.name} {s.divisi ? `(${s.divisi})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                    <form onSubmit={submitTask} className="max-w-3xl space-y-5">
+                      <div className="rounded-2xl border border-amber-200 bg-[#fff8e8] p-4">
+                        <Label className="text-xs uppercase tracking-[0.12em] text-amber-800">Jenis tugas</Label>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <button type="button" onClick={() => setTaskMode(false)} className={`rounded-xl border p-4 text-left transition ${!isRoutine ? "border-amber-400 bg-white shadow-sm" : "border-white bg-white/60 hover:border-amber-200"}`}>
+                            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900"><span className={`h-3 w-3 rounded-full border-2 ${!isRoutine ? "border-amber-600 bg-amber-500" : "border-slate-300"}`} />Sekali jalan</span>
+                            <span className="mt-1 block pl-5 text-xs leading-5 text-slate-500">Satu deadline untuk satu penugasan.</span>
+                          </button>
+                          <button type="button" onClick={() => setTaskMode(true)} className={`rounded-xl border p-4 text-left transition ${isRoutine ? "border-violet-400 bg-white shadow-sm" : "border-white bg-white/60 hover:border-violet-200"}`}>
+                            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900"><span className={`h-3 w-3 rounded-full border-2 ${isRoutine ? "border-violet-600 bg-violet-500" : "border-slate-300"}`} />Rutin</span>
+                            <span className="mt-1 block pl-5 text-xs leading-5 text-slate-500">Penugasan berulang dengan pola harian, mingguan, atau bulanan.</span>
+                          </button>
+                        </div>
                       </div>
-                      <div className="space-y-2">
-                        <Label>Nama Tugas *</Label>
-                        <Input placeholder="Contoh: Persiapan Ruang Ibadah & Multimedia" required />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Deskripsi Pekerjaan *</Label>
-                        <Textarea placeholder="Rincian tugas yang harus dikerjakan..." rows={3} required />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
+
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>Kategori Tugas</Label>
-                          <select value={selectedTaskAdminCategory} onChange={(event) => { setSelectedTaskAdminCategory(event.target.value); setSelectedTaskAdminSubCategory(""); }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                            <option value="">Pilih kategori</option>
-                            {uniqueCategories.map((category: any) => <option key={category} value={String(category)}>{String(category)}</option>)}
+                          <Label>Ditujukan kepada karyawan *</Label>
+                          <select value={taskForm.staffId} onChange={(event) => {
+                            const staff = visibleStaffProfiles.find((item: any) => String(item.userId ?? item.id) === event.target.value);
+                            setTaskForm((current) => ({ ...current, staffId: event.target.value, staffName: staff?.personName ?? "" }));
+                          }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" required>
+                            <option value="">Pilih karyawan</option>
+                            {visibleStaffProfiles.map((staff: any) => <option key={staff.userId ?? staff.id} value={String(staff.userId ?? staff.id)}>{staff.personName} {staff.divisi ? `(${staff.divisi})` : ""}</option>)}
                           </select>
                         </div>
                         <div className="space-y-2">
-                          <Label>Sub Kategori</Label>
+                          <Label>Tingkat prioritas</Label>
+                          <select value={taskForm.priority} onChange={(event) => setTaskForm((current) => ({ ...current, priority: event.target.value as AdminTaskFormState["priority"] }))} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                            <option value="Darurat">Darurat</option><option value="Tinggi">Tinggi</option><option value="Sedang">Sedang</option><option value="Rendah">Rendah</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2"><Label>Nama tugas *</Label><Input value={taskForm.title} onChange={(event) => setTaskForm((current) => ({ ...current, title: event.target.value }))} placeholder="Contoh: Persiapan Ruang Ibadah & Multimedia" required /></div>
+                      <div className="space-y-2"><Label>Deskripsi pekerjaan *</Label><Textarea value={taskForm.description} onChange={(event) => setTaskForm((current) => ({ ...current, description: event.target.value }))} placeholder="Rincian tugas yang harus dikerjakan..." rows={3} required /></div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label>Kategori tugas *</Label>
+                          <select value={selectedTaskAdminCategory} onChange={(event) => { setSelectedTaskAdminCategory(event.target.value); setSelectedTaskAdminSubCategory(""); }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" required>
+                            <option value="">Pilih kategori</option>{uniqueCategories.map((category: any) => <option key={String(category)} value={String(category)}>{String(category)}</option>)}
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Subkategori <span className="font-normal text-slate-400">(opsional)</span></Label>
                           <select value={selectedTaskAdminSubCategory} onChange={(event) => setSelectedTaskAdminSubCategory(event.target.value)} disabled={!selectedTaskAdminCategory} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:bg-slate-50">
-                            <option value="">{selectedTaskAdminCategory ? "Pilih sub kategori" : "Pilih kategori terlebih dahulu"}</option>
-                            {categoriesList.filter((category: any) => category.categoryName === selectedTaskAdminCategory && Boolean(category.subCategoryName)).map((category: any) => <option key={category.id} value={String(category.subCategoryName)}>{String(category.subCategoryName)}</option>)}
+                            <option value="">{selectedTaskAdminCategory ? "Pilih subkategori" : "Pilih kategori terlebih dahulu"}</option>{categoriesList.filter((category: any) => category.categoryName === selectedTaskAdminCategory && Boolean(category.subCategoryName)).map((category: any) => <option key={category.id} value={String(category.subCategoryName)}>{String(category.subCategoryName)}</option>)}
                           </select>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label>Tingkat Prioritas</Label>
-                          <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                            <option>Tinggi</option>
-                            <option>Sedang</option>
-                            <option>Rendah</option>
-                          </select>
+
+                      {!isRoutine ? (
+                        <div className="space-y-2"><Label>Estimasi waktu selesai *</Label><Input type="date" value={taskForm.dueDate} onChange={(event) => setTaskForm((current) => ({ ...current, dueDate: event.target.value }))} required /></div>
+                      ) : (
+                        <div className="space-y-4 rounded-2xl border border-violet-100 bg-violet-50/50 p-4">
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-2"><Label>Frekuensi pengulangan *</Label><select value={taskForm.routineFrequency} onChange={(event) => setTaskForm((current) => ({ ...current, routineFrequency: event.target.value as AdminTaskFormState["routineFrequency"], routineDetail: event.target.value === "Harian" ? "Setiap hari" : event.target.value === "Bulanan" ? "Tanggal 1 setiap bulan" : "Setiap Senin" }))} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400"><option value="Harian">Harian</option><option value="Mingguan">Mingguan</option><option value="Bulanan">Bulanan</option></select></div>
+                            <div className="space-y-2"><Label>Detail pengulangan *</Label>{taskForm.routineFrequency === "Harian" && <Input value={taskForm.routineDetail} onChange={(event) => setTaskForm((current) => ({ ...current, routineDetail: event.target.value }))} placeholder="Setiap hari" required />}{taskForm.routineFrequency === "Mingguan" && <select value={taskForm.routineDetail} onChange={(event) => setTaskForm((current) => ({ ...current, routineDetail: event.target.value }))} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400" required>{["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"].map((day) => <option key={day} value={`Setiap ${day}`}>Setiap {day}</option>)}</select>}{taskForm.routineFrequency === "Bulanan" && <select value={taskForm.routineDetail} onChange={(event) => setTaskForm((current) => ({ ...current, routineDetail: event.target.value }))} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400" required>{Array.from({ length: 31 }, (_, index) => <option key={index + 1} value={`Tanggal ${index + 1} setiap bulan`}>Tanggal {index + 1} setiap bulan</option>)}</select>}</div>
+                          </div>
+                          <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>Tanggal mulai *</Label><Input type="date" value={taskForm.routineStartDate} onChange={(event) => setTaskForm((current) => ({ ...current, routineStartDate: event.target.value }))} required /></div><div className="space-y-2"><Label>Tanggal berakhir <span className="font-normal text-slate-400">(opsional)</span></Label><Input type="date" value={taskForm.routineEndDate} onChange={(event) => setTaskForm((current) => ({ ...current, routineEndDate: event.target.value }))} min={taskForm.routineStartDate || undefined} /></div></div>
+                          <p className="text-xs leading-5 text-violet-800">Sistem menyimpan tugas sebagai tugas rutin dengan tanggal mulai dan pola pengulangan pada deskripsinya.</p>
                         </div>
-                        <div className="space-y-2">
-                          <Label>Estimasi Waktu Selesai (Deadline) *</Label>
-                          <Input type="date" required />
-                        </div>
-                      </div>
-                      <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas ke Staff</Button>
+                      )}
+
+                      <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4"><Button type="button" variant="outline" onClick={() => setActiveNav("Semua Tugas")} className="border-slate-200">Batal</Button><Button type="submit" disabled={adminAssignTaskMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{adminAssignTaskMutation.isPending ? "Menyimpan..." : isRoutine ? "Simpan Tugas Rutin" : "Kirim Tugas ke Staff"}</Button></div>
                     </form>
                   </CardContent>
                 </Card>
@@ -1460,87 +1548,7 @@ export default function AdminPortalMockup() {
             );
           })()}
 
-          {activeNav === "Tugas Rutin" && (() => {
-            const freqType = routineFreqType;
-            const setFreqType = setRoutineFreqType;
-            return (
-              <section className="space-y-5">
-                <Card className="border-amber-100/95 bg-white/95 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                  <CardHeader className="border-b border-slate-100 pb-4">
-                    <CardTitle className="text-lg">Kelola Tugas Rutin (Berulang)</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Atur tugas berulang otomatis dengan frekuensi fleksibel (Harian, Mingguan, Bulanan) yang otomatis masuk ke kalender dan daftar tugas karyawan.</p>
-                  </CardHeader>
-                  <CardContent className="pt-6">
-                    <form onSubmit={(e) => {
-                      e.preventDefault();
-                      toast.success("Tugas rutin fleksibel berhasil dijadwalkan!");
-                    }} className="space-y-4 max-w-2xl">
-                      <div className="space-y-2">
-                        <Label>Nama Tugas Rutin *</Label>
-                        <Input placeholder="Contoh: Doa Setia Mingguan / Maintenance Ruangan" required />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label>Frekuensi Pengulangan</Label>
-                          <select 
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400"
-                            value={freqType}
-                            onChange={(e) => setFreqType(e.target.value)}
-                          >
-                            <option value="Harian">Harian (Setiap Hari)</option>
-                            <option value="Mingguan">Mingguan (Pilih Hari)</option>
-                            <option value="Bulanan">Bulanan (Tanggal Tertentu)</option>
-                          </select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Detail Waktu & Hari</Label>
-                          {freqType === "Harian" && (
-                            <Input placeholder="Contoh: Setiap jam 16:00" defaultValue="Pukul 08:00 WIB" required />
-                          )}
-                          {freqType === "Mingguan" && (
-                            <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                              <option>Setiap Hari Senin</option>
-                              <option>Setiap Hari Selasa</option>
-                              <option>Setiap Hari Rabu</option>
-                              <option>Setiap Hari Kamis</option>
-                              <option>Setiap Hari Jumat</option>
-                              <option>Setiap Hari Sabtu</option>
-                              <option>Setiap Hari Minggu</option>
-                            </select>
-                          )}
-                          {freqType === "Bulanan" && (
-                            <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                              <option>Tanggal 1 Setiap Bulan</option>
-                              <option>Tanggal 15 Setiap Bulan</option>
-                              <option>Akhir Bulan (Tanggal 28)</option>
-                            </select>
-                          )}
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Ditujukan Kepada Karyawan</Label>
-                        <select className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                          <option value="">Semua Staff Fulltimer (Umum)</option>
-                          {visibleStaffProfiles.map((s: any) => (
-                            <option key={s.id ?? s.userId} value={s.personName ?? s.name}>
-                              {s.personName ?? s.name} {s.divisi ? `(${s.divisi})` : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Deskripsi / Instruksi Tugas</Label>
-                        <Textarea placeholder="Instruksi detail pelaksanaan tugas rutin..." rows={2} />
-                      </div>
-                      <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">Simpan Tugas Rutin</Button>
-                    </form>
-                  </CardContent>
-                </Card>
-              </section>
-            );
-          })()}
-
-          {activeNav === "Laporan Tugas" && (
+          {activeNav === "Semua Tugas" && (
             <section className="space-y-5">
               <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="border-b border-slate-100 pb-4">

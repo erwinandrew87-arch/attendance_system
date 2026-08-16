@@ -3290,3 +3290,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Petakan kolom CSV ke struktur booking sistem dan tetapkan aturan status, tanggal, jam, serta multi-ruangan.
 - [x] Validasi duplikasi, ruangan tidak dikenal, format tanggal/jam, dan bentrok jadwal sebelum import.
 - [x] Masukkan data yang lolos validasi ke sistem secara aman dan verifikasi hasilnya.
+
+
+## Penyederhanaan Menu Admin & Buat Tugas Terpadu — 2026-08-16
+- [x] Audit menu sidebar Portal Admin dan susun struktur grup berbasis tab/accordion.
+- [x] Rancang wireframe halaman Tugas Terpadu (Semua Tugas, Buat Tugas dengan switch Sekali Jalan / Rutin, Kalender, Kategori).
+- [x] Implementasikan form Buat Tugas terpadu di AdminPortalMockup.tsx dengan dynamic fields untuk pengulangan rutin.
+- [x] Sempurnakan navigasi sidebar admin agar lebih rapi, tidak panjang, namun tetap memuat seluruh fitur lengkap.
+- [x] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
