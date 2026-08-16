@@ -104,7 +104,11 @@ async function googleRequest<T>(url: string, init: RequestInit, accessToken: str
   });
   const body = await response.json().catch(() => ({})) as T & { error?: { message?: string } };
   if (!response.ok) {
-    throw new Error(`Google API gagal (${response.status}): ${body.error?.message ?? "periksa ID tujuan dan akses akun layanan."}`);
+    const rawMsg = body.error?.message ?? "";
+    if (response.status === 403 && (rawMsg.toLowerCase().includes("has not been used") || rawMsg.toLowerCase().includes("disabled") || rawMsg.toLowerCase().includes("is not enabled"))) {
+      throw new Error(`Google Sheets API belum diaktifkan pada project Google Cloud akun layanan Anda (Project ID 867083474725). Aktifkan terlebih dahulu di https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=867083474725, lalu tunggu beberapa menit dan coba kembali.`);
+    }
+    throw new Error(`Google API gagal (${response.status}): ${rawMsg || "periksa ID tujuan dan akses akun layanan."}`);
   }
   return body;
 }

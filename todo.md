@@ -3342,3 +3342,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Terapkan logo PIC, tulisan "Puri Integen Church Work Force", palet amber/gold–navy, kartu, tombol, dan state status yang konsisten.
 - [x] Pastikan form booking dan cek status responsif pada desktop serta mobile.
 - [x] Jalankan regresi, type-check, build, verifikasi visual, dan simpan checkpoint publikasi.
+
+
+## Perbaikan Google Sheets 403 API Disabled — 2026-08-16
+- [x] Audit server/googleBackup.ts untuk menangkap error 403 API disabled pada Google Sheets.
+- [x] Sediakan penanganan fallback atau pesan panduan aktivasi API yang jelas pada UI Backup Admin.
+- [x] Jalankan regresi, type-check, build, dan simpan checkpoint.
