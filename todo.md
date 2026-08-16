@@ -3321,3 +3321,17 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Implementasikan tampilan Kalender Tugas bulanan yang menampilkan deadline tugas pribadi staff.
 - [x] Perluas halaman "Kehadiran" di Portal Staff agar menampilkan tabel riwayat absensi pribadi lengkap selama 1 bulan (tanggal, status check-in, check-out, durasi kerja, dan keterangan).
 - [x] Jalankan regresi Vitest, type-check tsc, build produksi, dan simpan checkpoint publikasi.
+
+
+## Penyelarasan Header Portal Staff — 2026-08-16
+- [x] Pisahkan sapaan Portal Staff menjadi dua baris sesuai desain sebelumnya.
+- [x] Ganti teks periode dan judul pusat kendali pada header dengan logo serta tulisan "Puri Intergen Church Work Force".
+- [x] Pastikan aset logo di-host sesuai aturan aset WebDev dan tampil responsif.
+- [x] Jalankan regresi, type-check, build, verifikasi visual, dan simpan checkpoint.
+
+
+## Penyegaran Identitas Visual Staff/Admin — 2026-08-16
+- [x] Samakan palet warna, tipografi, kartu, tombol, status, dan header Portal Staff serta Portal Admin.
+- [x] Terapkan desain berwarna yang tetap kontras, profesional, dan responsif.
+- [x] Pastikan logo serta tulisan "Puri Integen Church Work Force" konsisten pada kedua portal.
+- [x] Jalankan regresi, type-check, build, dan verifikasi visual sebelum checkpoint.

@@ -101,12 +101,12 @@ function LoginMockup() {
         <div className="overflow-hidden rounded-3xl border border-amber-500/20 bg-white/95 text-slate-900 shadow-2xl backdrop-blur-xl">
           <section className="p-8 sm:p-10">
             <div className="text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#17233d] text-amber-400 shadow-lg shadow-slate-900/20">
-                <Building2 className="h-8 w-8" />
+              <div className="mx-auto flex h-16 w-24 items-center justify-center overflow-hidden rounded-2xl border border-amber-100 bg-white p-2 shadow-lg shadow-slate-900/10">
+                <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
               </div>
-              <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-950">PORTAL KARYAWAN</h1>
-              <p className="mt-1 text-sm font-semibold tracking-wide text-amber-800">Puri Intergen Church</p>
-              <p className="mt-1 text-xs text-slate-500">Fulltimer Attendance & Operations System</p>
+              <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-950">Puri Integen Church Work Force</h1>
+              <p className="mt-1 text-sm font-semibold tracking-wide text-amber-800">Portal Staff</p>
+              <p className="mt-1 text-xs text-slate-500">Absensi & Operasional Karyawan</p>
             </div>
 
             <div className="mt-8 space-y-6">
@@ -368,18 +368,18 @@ function StaffPortalDashboard() {
   const pendingCount = liveRequests.filter((r) => r.status === "pending").length;
 
   return (
-    <div className="min-h-screen bg-[#fffdf8] font-sans text-slate-800">
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-amber-200/60 bg-[#fffdf8]/90 px-4 backdrop-blur-md sm:px-8">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_30%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.10),_transparent_26%),#fffdf8] font-sans text-slate-800">
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-amber-200/70 bg-white/80 px-4 shadow-[0_10px_30px_rgba(51,39,20,0.06)] backdrop-blur-xl sm:px-8">
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="rounded-lg p-2 text-slate-600 hover:bg-amber-100/50 xl:hidden">
             <Users className="h-5 w-5" />
           </button>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#17233d] text-amber-400">
-            <Building2 className="h-5 w-5" />
+          <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/85 p-1.5">
+            <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-900">Portal Karyawan</h1>
-            <p className="text-[11px] font-medium text-amber-800">Puri Intergen Church</p>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-bold tracking-tight text-slate-900">Puri Integen Church Work Force</h1>
+            <p className="text-[11px] font-medium text-amber-800">Portal Staff</p>
           </div>
         </div>
 
@@ -398,7 +398,7 @@ function StaffPortalDashboard() {
       </header>
 
       <div className="mx-auto flex max-w-7xl">
-        <aside className={`fixed inset-y-0 left-0 z-50 w-72 transform overflow-y-auto border-r border-amber-200/60 bg-[#fffdf8] p-6 transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 w-72 transform overflow-y-auto border-r border-amber-200/70 bg-white/85 p-6 shadow-[12px_0_35px_rgba(51,39,20,0.05)] backdrop-blur-xl transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center justify-between pb-6 xl:hidden">
             <span className="font-bold text-slate-900">Menu Navigasi</span>
             <button type="button" onClick={() => setMobileMenuOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -415,7 +415,7 @@ function StaffPortalDashboard() {
             {navGroups.map((group) => {
               const isOpen = openGroups[group.group] ?? true;
               return (
-                <div key={group.group} className="rounded-2xl border border-amber-100 bg-white/60 p-2">
+                <div key={group.group} className="rounded-2xl border border-amber-100/90 bg-white/75 p-2 shadow-sm">
                   <button type="button" onClick={() => toggleGroup(group.group)} className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-amber-900 hover:bg-amber-50 rounded-xl">
                     <span>{group.group}</span>
                     {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -829,7 +829,7 @@ function StaffPortalDashboard() {
               <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
                   <p className="mb-2 text-sm font-medium text-amber-700">Ringkasan aktivitas</p>
-                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat Pagi, {displayName}</h2>
+                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat Pagi {displayName.split(" ")[0]}.</h2>
                   <p className="mt-1.5 text-sm text-slate-600">Semoga hari mu menyenangkan. Terus layani Tuhan.</p>
                 </div>
                 <Button type="button" className="bg-[#17233d] text-white hover:bg-[#223252]" onClick={() => setShowLeaveForm(true)}><FileText className="mr-2 h-4 w-4" />Ajukan cuti</Button>
