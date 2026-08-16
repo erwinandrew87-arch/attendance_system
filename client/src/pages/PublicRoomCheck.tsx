@@ -24,33 +24,38 @@ export default function PublicRoomCheck() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fffdf8] pb-16">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_rgba(253,230,138,0.32),_transparent_34%),linear-gradient(135deg,_#fffdf8_0%,_#f7f8fc_100%)] pb-16 text-slate-800">
       {/* Header */}
-      <header className="border-b border-amber-200 bg-white/80 px-6 py-6 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/">
-              <Button variant="ghost" size="sm" className="gap-2 text-slate-600">
-                <ArrowLeft className="h-4 w-4" />
-                Beranda
-              </Button>
+      <header className="border-b border-amber-200/70 bg-[#fffdf8]/90 px-4 py-3 shadow-sm backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/" className="flex shrink-0 items-center gap-2 rounded-xl border border-amber-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-amber-50 hover:text-slate-950">
+              <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Beranda</span><span className="sm:hidden">Kembali</span>
             </Link>
-            <span className="text-slate-300">|</span>
-            <h1 className="text-lg font-bold text-slate-900">Cek Status Peminjaman Ruangan</h1>
+            <div className="hidden h-8 w-px bg-amber-200 sm:block" />
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/90 p-1.5 shadow-sm">
+                <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 sm:text-xs">Puri Integen Church Work Force</p>
+                <h1 className="truncate text-sm font-semibold tracking-tight text-slate-950 sm:text-base">Cek Status Peminjaman Ruangan</h1>
+              </div>
+            </div>
           </div>
-          <Link href="/rooms/book">
-            <Button size="sm" className="bg-amber-600 text-white hover:bg-amber-700">
-              Formulir Peminjaman Baru
+          <Link href="/rooms/book" className="shrink-0">
+            <Button size="sm" className="bg-[#17233d] text-amber-100 shadow-sm hover:bg-[#223252]">
+              <span className="hidden sm:inline">Formulir Peminjaman Baru</span><span className="sm:hidden">Booking Baru</span>
             </Button>
           </Link>
         </div>
       </header>
 
       {/* Main Container */}
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        <Card className="border-amber-200 bg-white shadow-md">
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+          <Card className="border-amber-200/70 bg-white/90 shadow-md shadow-slate-900/5 backdrop-blur-sm">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold text-slate-900">Masukkan Kode Booking Anda</CardTitle>
+            <CardTitle className="text-2xl font-bold tracking-tight text-slate-950">Masukkan Kode Booking Anda</CardTitle>
             <p className="text-sm text-slate-500">
               Kode booking diberikan saat Anda berhasil mengajukan peminjaman ruangan.
             </p>
@@ -64,7 +69,7 @@ export default function PublicRoomCheck() {
                 className="uppercase font-mono tracking-wide"
                 required
               />
-              <Button type="submit" className="bg-[#17233d] text-white hover:bg-[#223252]">
+              <Button type="submit" className="bg-[#17233d] text-amber-100 shadow-sm hover:bg-[#223252]">
                 <Search className="h-4 w-4 mr-2" />
                 Cek Status
               </Button>
@@ -82,7 +87,7 @@ export default function PublicRoomCheck() {
 
             {booking && (
               <div className="mt-8 space-y-6 border-t border-slate-100 pt-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-amber-50/60 p-4 border border-amber-200">
+                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm sm:flex-row sm:items-center">
                   <div>
                     <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider">Kode Booking</span>
                     <div className="text-xl font-mono font-bold text-slate-900">{booking.bookingCode}</div>
@@ -115,7 +120,7 @@ export default function PublicRoomCheck() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 shadow-sm">
                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Informasi Pemohon</span>
                     <div className="mt-2 space-y-2 text-sm text-slate-700">
                       <div className="flex items-center gap-2">
@@ -132,7 +137,7 @@ export default function PublicRoomCheck() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 shadow-sm">
                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Jadwal & Keperluan</span>
                       <div className="mt-2 space-y-2 text-sm text-slate-700">
                         <div className="flex items-center gap-2">

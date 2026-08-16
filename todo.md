@@ -3335,3 +3335,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Terapkan desain berwarna yang tetap kontras, profesional, dan responsif.
 - [x] Pastikan logo serta tulisan "Puri Integen Church Work Force" konsisten pada kedua portal.
 - [x] Jalankan regresi, type-check, build, dan verifikasi visual sebelum checkpoint.
+
+
+## Identitas Visual Halaman Pemesanan Ruangan Publik — 2026-08-16
+- [x] Audit halaman booking publik, form, cek status, dan penggunaan aset logo saat ini.
+- [x] Terapkan logo PIC, tulisan "Puri Integen Church Work Force", palet amber/gold–navy, kartu, tombol, dan state status yang konsisten.
+- [x] Pastikan form booking dan cek status responsif pada desktop serta mobile.
+- [x] Jalankan regresi, type-check, build, verifikasi visual, dan simpan checkpoint publikasi.

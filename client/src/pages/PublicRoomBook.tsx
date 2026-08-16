@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Building2, ArrowLeft, Users, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Users, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 export default function PublicRoomBook() {
@@ -96,27 +96,29 @@ export default function PublicRoomBook() {
   const filteredRooms = selectedBranch === "All" ? rooms : rooms.filter((r) => r.branch === selectedBranch);
 
   return (
-    <div className="min-h-screen bg-[#fffdf8] font-sans text-slate-800">
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-amber-200/60 bg-[#fffdf8]/90 px-6 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#17233d] text-amber-400">
-            <Building2 className="h-5 w-5" />
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(253,230,138,0.32),_transparent_34%),linear-gradient(135deg,_#fffdf8_0%,_#f7f8fc_100%)] font-sans text-slate-800">
+      <header className="sticky top-0 z-40 border-b border-amber-200/70 bg-[#fffdf8]/90 px-4 py-3 shadow-sm backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/90 p-1.5 shadow-sm">
+              <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 sm:text-xs">Puri Integen Church Work Force</p>
+              <h1 className="truncate text-sm font-semibold tracking-tight text-slate-950 sm:text-base">Pemesanan Ruangan Gereja</h1>
+            </div>
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-900">Puri Intergen Church</h1>
-            <p className="text-[11px] font-medium text-amber-800">Pemesanan Ruangan Gereja</p>
-          </div>
+          <Link href="/" className="flex shrink-0 items-center gap-2 rounded-xl border border-amber-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-amber-50 hover:text-slate-950 sm:px-4">
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Kembali ke Beranda</span><span className="sm:hidden">Beranda</span>
+          </Link>
         </div>
-        <Link href="/" className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900">
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
-        </Link>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="mb-8 text-center">
-          <Badge className="mb-3 bg-amber-100 text-amber-900 hover:bg-amber-200">Formulir Peminjaman Publik</Badge>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Pilih Ruangan & Jadwal Ibadah / Kegiatan</h2>
-          <p className="mt-2 text-sm text-slate-600">Anda dapat memilih lebih dari satu ruangan sekaligus untuk kegiatan Anda di cabang Puri, HOB, maupun LOT.</p>
+          <Badge className="mb-3 border border-amber-200 bg-amber-100 text-amber-900 shadow-sm hover:bg-amber-200">Formulir Peminjaman Publik</Badge>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Pilih Ruangan & Jadwal Ibadah / Kegiatan</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">Ajukan penggunaan ruangan di cabang Puri, HOB, maupun LOT. Pilih satu atau beberapa ruangan, lalu tunggu konfirmasi dari pengelola.</p>
         </div>
 
         {conflictNotice && (
@@ -130,7 +132,7 @@ export default function PublicRoomBook() {
         )}
 
         <form onSubmit={handleBookSubmit} className="space-y-8">
-          <Card className="border-amber-200/60 bg-white/90 shadow-sm">
+          <Card className="border-amber-200/70 bg-white/90 shadow-md shadow-slate-900/5 backdrop-blur-sm">
             <CardHeader><CardTitle className="text-base font-bold text-slate-900">1. Pilih Cabang & Ruangan</CardTitle></CardHeader>
             <CardContent className="space-y-6">
               <div className="flex flex-wrap gap-2">
@@ -139,7 +141,7 @@ export default function PublicRoomBook() {
                     key={branch}
                     type="button"
                     onClick={() => setSelectedBranch(branch)}
-                    className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${selectedBranch === branch ? "bg-[#17233d] text-amber-300 shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+                    className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${selectedBranch === branch ? "bg-[#17233d] text-amber-200 shadow-sm" : "border border-slate-200 bg-white text-slate-600 hover:border-amber-200 hover:bg-amber-50"}`}
                   >
                     {branch === "All" ? "Semua Cabang" : `Cabang ${branch}`}
                   </button>
@@ -176,7 +178,7 @@ export default function PublicRoomBook() {
             </CardContent>
           </Card>
 
-          <Card className="border-amber-200/60 bg-white/90 shadow-sm">
+          <Card className="border-amber-200/70 bg-white/90 shadow-md shadow-slate-900/5 backdrop-blur-sm">
             <CardHeader><CardTitle className="text-base font-bold text-slate-900">2. Tanggal & Waktu Penggunaan</CardTitle></CardHeader>
             <CardContent className="grid gap-6 sm:grid-cols-3">
               <div className="space-y-2">
@@ -194,7 +196,7 @@ export default function PublicRoomBook() {
             </CardContent>
           </Card>
 
-          <Card className="border-amber-200/60 bg-white/90 shadow-sm">
+          <Card className="border-amber-200/70 bg-white/90 shadow-md shadow-slate-900/5 backdrop-blur-sm">
             <CardHeader><CardTitle className="text-base font-bold text-slate-900">3. Informasi Pemohon & Keperluan</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -211,7 +213,7 @@ export default function PublicRoomBook() {
                 <Label>Keperluan / Nama Kegiatan *</Label>
                 <Textarea value={eventPurpose} onChange={(e) => setEventPurpose(e.target.value)} placeholder="Tuliskan detail kegiatan, misal: Gladi Bersih Ibadah Pemuda & Musik..." className="min-h-24 rounded-xl border-slate-200 p-3 text-sm" />
               </div>
-              <Button type="submit" disabled={createBookingMutation.isPending} className="h-12 w-full bg-[#17233d] text-white hover:bg-[#223252] sm:w-auto sm:px-8">
+              <Button type="submit" disabled={createBookingMutation.isPending} className="h-12 w-full bg-[#17233d] text-white shadow-lg shadow-slate-900/10 transition hover:bg-[#223252] sm:w-auto sm:px-8">
                 {createBookingMutation.isPending ? "Mengirim Pengajuan..." : "Ajukan Peminjaman Ruangan"}
               </Button>
             </CardContent>
