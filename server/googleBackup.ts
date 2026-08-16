@@ -21,10 +21,8 @@ type GoogleAccessTokenResponse = {
 };
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-const GOOGLE_DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
 const GOOGLE_SHEETS_API_URL = "https://sheets.googleapis.com/v4/spreadsheets";
 const GOOGLE_SCOPES = [
-  "https://www.googleapis.com/auth/drive",
   "https://www.googleapis.com/auth/spreadsheets",
 ];
 
@@ -115,9 +113,9 @@ async function googleRequest<T>(url: string, init: RequestInit, accessToken: str
   if (!response.ok) {
     const rawMsg = body.error?.message ?? "";
     if (response.status === 403 && (rawMsg.toLowerCase().includes("has not been used") || rawMsg.toLowerCase().includes("disabled") || rawMsg.toLowerCase().includes("is not enabled"))) {
-      throw new Error(`Google Sheets API belum diaktifkan pada project Google Cloud akun layanan Anda (Project ID 867083474725). Aktifkan terlebih dahulu di https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=867083474725, lalu tunggu beberapa menit dan coba kembali.`);
+      throw new Error(`Google Sheets API belum diaktifkan pada project Google Cloud akun layanan Anda. Aktifkan terlebih dahulu di https://console.developers.google.com/apis/api/sheets.googleapis.com/overview, lalu tunggu beberapa menit dan coba kembali.`);
     }
-    throw new Error(`Google API gagal (${response.status}): ${rawMsg || "periksa ID tujuan dan akses akun layanan."}`);
+    throw new Error(`Google API gagal (${response.status}): ${rawMsg || "periksa Spreadsheet ID dan pastikan akun layanan (service account) memiliki hak akses Editor."}`);
   }
   return body;
 }
@@ -152,85 +150,17 @@ export function snapshotToRows(snapshot: BackupSnapshot) {
   return rows;
 }
 
-export async function uploadSnapshotToDrive(folderId: string, snapshot: BackupSnapshot) {
-  const rawCredentials = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (!rawCredentials) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON belum dikonfigurasi.");
-  const credentials = parseServiceAccountCredentials(rawCredentials);
-  const accessToken = await getGoogleAccessToken(credentials);
-
-  // Validate folder metadata first to ensure it's a genuine folder (not a spreadsheet or file)
-  try {
-    const folderMeta = await googleRequest<{ mimeType?: string; name?: string }>(
-      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=mimeType,name`,
-      { method: "GET" },
-      accessToken,
-    );
-    if (folderMeta.mimeType && folderMeta.mimeType !== "application/vnd.google-apps.folder") {
-      throw new Error(`ID Google Drive "${folderId}" adalah file/spreadsheet ("${folderMeta.name || 'tanpa nama'}"), bukan folder Google Drive. Harap masukkan ID folder Google Drive yang benar.`);
-    }
-  } catch (err: any) {
-    if (err.message && err.message.includes("bukan folder")) {
-      throw err;
-    }
-    throw new Error(`Gagal memverifikasi Folder ID Google Drive "${folderId}": ${err.message || "Pastikan Folder ID benar dan akun layanan (service account) memiliki hak akses Editor."}`);
-  }
-
-  const timestamp = snapshot.generatedAt.replace(/[:.]/g, "-");
-  const metadata = JSON.stringify({
-    name: `backup-absensi-${timestamp}.json`,
-    mimeType: "application/json",
-    parents: [folderId],
-  });
-  const boundary = `backup_${Date.now().toString(36)}`;
-  const multipartBody = [
-    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,
-    `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(snapshot, null, 2)}\r\n`,
-    `--${boundary}--`,
-  ].join("");
-  let file: { id?: string; name?: string; webViewLink?: string };
-  try {
-    file = await googleRequest<{ id?: string; name?: string; webViewLink?: string }>(
-      `${GOOGLE_DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,name,webViewLink,createdTime`,
-      {
-        method: "POST",
-        headers: { "content-type": `multipart/related; boundary=${boundary}` },
-        body: multipartBody,
-      },
-      accessToken,
-    );
-  } catch (err: any) {
-    const msg = err.message || "";
-    if (msg.includes("storage quota") || msg.includes("Service Accounts do not have storage quota")) {
-      throw new Error(
-        `Google Drive menolak penyimpanan file karena Akun Layanan (Service Account: ${credentials.client_email}) tidak memiliki kuota penyimpanan My Drive sendiri. ` +
-        `Solusi: (1) Gunakan Google Sheets sebagai tujuan utama backup (karena akun layanan dapat menulis baris spreadsheet tanpa memakan kuota file Drive), ` +
-        `atau (2) Gunakan Shared Drive (Google Workspace) dan berikan akses Editor kepada akun layanan pada folder di Shared Drive tersebut.`
-      );
-    }
-    throw err;
-  }
-  return {
-    kind: "drive" as const,
-    id: file.id ?? "",
-    name: file.name ?? "",
-    url: file.webViewLink ?? `https://drive.google.com/open?id=${file.id ?? ""}`,
-    serviceAccountEmail: credentials.client_email,
-  };
-}
-
 export function extractGoogleId(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return "";
-  // Check if input is a URL like https://docs.google.com/spreadsheets/d/1AbC.../edit or https://drive.google.com/drive/folders/1XyZ...
   const match = trimmed.match(/(?:\/d\/|\/folders\/|=)([a-zA-Z0-9-_]{20,})/);
   if (match && match[1]) {
     return match[1];
   }
-  // If it's already a clean ID token (alphanumeric, dashes, underscores, typically 20+ chars)
   if (/^[a-zA-Z0-9-_]{15,64}$/.test(trimmed)) {
     return trimmed;
   }
-  throw new Error(`Format ID Google tidak valid: "${trimmed.slice(0, 30)}...". Masukkan ID pendek atau salin URL Google Drive/Sheets secara lengkap.`);
+  throw new Error(`Format ID Google tidak valid: "${trimmed.slice(0, 30)}...". Masukkan Spreadsheet ID pendek atau salin URL Google Sheets secara lengkap.`);
 }
 
 export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: BackupSnapshot) {
@@ -238,9 +168,11 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   if (!rawCredentials) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON belum dikonfigurasi.");
   const credentials = parseServiceAccountCredentials(rawCredentials);
   const accessToken = await getGoogleAccessToken(credentials);
+  const cleanId = extractGoogleId(spreadsheetId);
   const title = `Backup_${snapshot.generatedAt.slice(0, 10).replace(/-/g, "")}_${snapshot.generatedAt.slice(11, 16).replace(":", "")}`;
+  
   const created = await googleRequest<{ replies?: Array<{ addSheet?: { properties?: { title?: string } } }> }>(
-    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(spreadsheetId)}:batchUpdate`,
+    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -251,7 +183,7 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   const sheetTitle = created.replies?.[0]?.addSheet?.properties?.title ?? title;
   const range = `'${sheetTitle.replace(/'/g, "''")}'!A1`;
   await googleRequest(
-    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
     {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -261,9 +193,9 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   );
   return {
     kind: "sheet" as const,
-    id: spreadsheetId,
+    id: cleanId,
     name: sheetTitle,
-    url: `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
+    url: `https://docs.google.com/spreadsheets/d/${cleanId}/edit`,
     serviceAccountEmail: credentials.client_email,
   };
 }

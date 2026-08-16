@@ -3386,3 +3386,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Deteksi error 403 "Service Accounts do not have storage quota" pada helper uploadSnapshotToDrive.
 - [x] Sediakan pesan panduan yang jelas bagi admin untuk menggunakan Shared Drive (Google Workspace) atau menyimpan backup ke Google Sheets.
 - [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
+
+## Migrasi Backup Khusus Google Sheets — 2026-08-16
+- [x] Hapus fallback upload file JSON ke Google Drive yang menyebabkan error kuota Service Account.
+- [x] Jadikan Spreadsheet ID sebagai satu-satunya tujuan wajib untuk backup.
+- [x] Sederhanakan UI form Backup Admin agar hanya meminta Spreadsheet ID saja.
+- [x] Ubah server/googleBackup.ts dan server/routers.ts agar murni menggunakan upload ke Google Sheets tanpa mencoba upload file JSON ke My Drive service account.
+- [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.

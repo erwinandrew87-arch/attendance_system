@@ -160,12 +160,11 @@ export default function AdminPortalMockup() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
   const [demoStaffList, setDemoStaffList] = useState<any[]>([]);
-  const [backupFolderId, setBackupFolderId] = useState("");
   const [backupSpreadsheetId, setBackupSpreadsheetId] = useState("");
   const [backupLastRun, setBackupLastRun] = useState<{
     generatedAt: string;
     rowCount: number;
-    destinations: Array<{ kind: "drive" | "sheet"; name: string; url: string; serviceAccountEmail: string }>;
+    destinations: Array<{ kind: "sheet"; name: string; url: string; serviceAccountEmail: string }>;
     warnings?: string[];
   } | null>(null);
   const utils = trpc.useUtils();
@@ -173,21 +172,15 @@ export default function AdminPortalMockup() {
     onMutate: () => {
       toast.loading("Backup sedang diproses…", {
         id: "manual-backup",
-        description: "Data sedang disiapkan dan diunggah ke Google Drive/Sheets.",
+        description: "Data sedang disiapkan dan ditambahkan ke Google Sheets.",
       });
     },
     onSuccess: (result) => {
       setBackupLastRun(result);
       toast.dismiss("manual-backup");
-      if (result.warnings?.length) {
-        toast.warning("Backup tersimpan sebagai JSON di Google Drive", {
-          description: `${result.rowCount} baris data diproses. Google Sheets dilewati karena API belum aktif.`,
-        });
-      } else {
-        toast.success("Backup berhasil disimpan", {
-          description: `${result.rowCount} baris data berhasil dikirim ke ${result.destinations.length} tujuan.`,
-        });
-      }
+      toast.success("Backup berhasil disimpan ke Google Sheets", {
+        description: `${result.rowCount} baris data berhasil ditambahkan sebagai sheet baru.`,
+      });
       setToastMsg(`Backup berhasil: ${result.rowCount} baris data diproses.`);
       window.setTimeout(() => setToastMsg(""), 5000);
     },
@@ -918,45 +911,31 @@ export default function AdminPortalMockup() {
                   <p className="mt-1 text-xs leading-5 text-slate-500">Simpan salinan data sistem ke Google Drive dan/atau Google Sheets. Backup hanya dapat dijalankan oleh Admin.</p>
                 </CardHeader>
                 <CardContent className="space-y-5 p-5">
-                  <div className="grid gap-5 lg:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="backup-folder-id">Folder ID Google Drive</Label>
-                      <Input id="backup-folder-id" value={backupFolderId} onChange={(event) => setBackupFolderId(event.target.value)} placeholder="Contoh: 1AbC..." className="border-amber-200 bg-white" />
-                      <p className="text-xs leading-5 text-slate-500">Buka folder Drive, lalu salin bagian ID dari URL. Pastikan folder dibagikan kepada akun layanan backup.</p>
+                      <Label htmlFor="backup-spreadsheet-id">Spreadsheet ID atau URL Google Sheets</Label>
+                      <Input id="backup-spreadsheet-id" value={backupSpreadsheetId} onChange={(event) => setBackupSpreadsheetId(event.target.value)} placeholder="Contoh: https://docs.google.com/spreadsheets/d/1XyZ... atau ID-nya saja" className="border-amber-200 bg-white" />
+                      <p className="text-xs leading-5 text-slate-500">Buka Spreadsheet tujuan, lalu salin URL lengkap atau ID dari URL. Pastikan Spreadsheet telah dibagikan kepada akun layanan sebagai <strong>Editor</strong>.</p>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="backup-spreadsheet-id">Spreadsheet ID Google Sheets</Label>
-                      <Input id="backup-spreadsheet-id" value={backupSpreadsheetId} onChange={(event) => setBackupSpreadsheetId(event.target.value)} placeholder="Contoh: 1XyZ..." className="border-amber-200 bg-white" />
-                      <p className="text-xs leading-5 text-slate-500">Buka Spreadsheet tujuan, lalu salin ID dari URL. Sistem akan membuat tab backup baru secara otomatis.</p>
+                    <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4 text-sm text-slate-700">
+                      <p className="font-semibold text-slate-900">Catatan Backup Google Sheets</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">Sistem menggunakan Google Sheets sebagai satu-satunya tujuan backup untuk menghindari batasan kuota penyimpanan akun layanan (service account) pada Google Drive pribadi.</p>
                     </div>
-                  </div>
-                  <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4 text-sm text-slate-700">
-                    <p className="font-semibold text-slate-900">Catatan akses Google</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-600">Disarankan mengisi <strong>Folder ID Google Drive</strong> agar sistem selalu memiliki tujuan cadangan file JSON jika Google Sheets API belum aktif di project Google Cloud Anda.</p>
-                  </div>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="text-xs text-slate-500">Backup menyertakan data pengguna, absensi, karyawan, cuti, inventaris, tugas, aktivitas, dan chat.</div>
-                    <Button type="button" onClick={() => {
-                      const folderId = backupFolderId.trim();
-                      const spreadsheetId = backupSpreadsheetId.trim();
-                      if (!folderId && !spreadsheetId) {
-                        toast.error("Tujuan backup belum diisi", { description: "Isi Folder ID Google Drive atau Spreadsheet ID terlebih dahulu." });
-                        setToastMsg("Isi Folder ID Google Drive atau Spreadsheet ID terlebih dahulu.");
-                        window.setTimeout(() => setToastMsg(""), 4000);
-                        return;
-                      }
-                      if (spreadsheetId && !folderId) {
-                        toast.error("Folder ID Google Drive wajib diisi", { description: "Untuk mengantisipasi jika Google Sheets API belum aktif, harap masukkan juga Folder ID Google Drive sebagai cadangan JSON." });
-                        setToastMsg("Folder ID Google Drive wajib diisi sebagai cadangan jika Google Sheets API belum aktif.");
-                        window.setTimeout(() => setToastMsg(""), 5000);
-                        return;
-                      }
-                      backupToGoogleMutation.mutate({ folderId: folderId || undefined, spreadsheetId: spreadsheetId || undefined });
-                    }} disabled={backupToGoogleMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">
-                      {backupToGoogleMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Cloud className="mr-2 h-4 w-4" />}
-                      {backupToGoogleMutation.isPending ? "Memproses backup..." : "Mulai Backup Sekarang"}
-                    </Button>
-                  </div>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="text-xs text-slate-500">Backup menyertakan data pengguna, absensi, karyawan, cuti, inventaris, tugas, aktivitas, dan chat.</div>
+                      <Button type="button" onClick={() => {
+                        const spreadsheetId = backupSpreadsheetId.trim();
+                        if (!spreadsheetId) {
+                          toast.error("Spreadsheet ID belum diisi", { description: "Masukkan Spreadsheet ID atau URL Google Sheets terlebih dahulu." });
+                          setToastMsg("Masukkan Spreadsheet ID atau URL Google Sheets terlebih dahulu.");
+                          window.setTimeout(() => setToastMsg(""), 4000);
+                          return;
+                        }
+                        backupToGoogleMutation.mutate({ spreadsheetId });
+                      }} disabled={backupToGoogleMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">
+                        {backupToGoogleMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Cloud className="mr-2 h-4 w-4" />}
+                        {backupToGoogleMutation.isPending ? "Memproses backup..." : "Mulai Backup Sekarang"}
+                      </Button>
+                    </div>
                   {backupToGoogleMutation.isPending && <div className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-900" role="status" aria-live="polite">
                     <Spinner className="h-4 w-4" />
                     <span>Backup sedang diproses. Jangan tutup halaman sampai notifikasi selesai muncul.</span>
@@ -965,7 +944,7 @@ export default function AdminPortalMockup() {
                     <p className="font-semibold">Backup terakhir berhasil</p>
                     <p className="mt-1 text-xs">{backupLastRun.rowCount} baris data diproses pada {new Date(backupLastRun.generatedAt).toLocaleString("id-ID")}.</p>
                     {backupLastRun.warnings?.map((warning) => <p key={warning} className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{warning}</p>)}
-                    <div className="mt-3 flex flex-wrap gap-2">{backupLastRun.destinations.map((destination) => <a key={`${destination.kind}-${destination.url}`} href={destination.url} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100">{destination.kind === "drive" ? "Buka file Drive" : "Buka Spreadsheet"}</a>)}</div>
+                    <div className="mt-3 flex flex-wrap gap-2">{backupLastRun.destinations.map((destination) => <a key={destination.url} href={destination.url} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100">Buka Spreadsheet</a>)}</div>
                   </div>}
                 </CardContent>
               </Card>

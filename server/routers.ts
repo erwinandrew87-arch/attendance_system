@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
-import { isGoogleSheetsApiDisabledError, uploadSnapshotToDrive, uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
+import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -986,11 +986,11 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
-        if (!input.folderId && !input.spreadsheetId) {
-          throw new Error("Masukkan Folder ID Google Drive atau Spreadsheet ID terlebih dahulu");
+        if (!input.spreadsheetId && !input.folderId) {
+          throw new Error("Masukkan Spreadsheet ID Google Sheets terlebih dahulu");
         }
-        const cleanFolderId = input.folderId ? extractGoogleId(input.folderId) : undefined;
-        const cleanSpreadsheetId = input.spreadsheetId ? extractGoogleId(input.spreadsheetId) : undefined;
+        const targetSpreadsheetId = input.spreadsheetId || input.folderId;
+        const cleanSpreadsheetId = extractGoogleId(targetSpreadsheetId!);
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
@@ -1039,32 +1039,13 @@ export const appRouter = router({
             chat_messages: chatRows as unknown as Array<Record<string, unknown>>,
           },
         };
-        const destinations = [] as Array<{
-          kind: "drive" | "sheet";
-          id: string;
-          name: string;
-          url: string;
-          serviceAccountEmail: string;
-        }>;
-        const warnings: string[] = [];
-        if (cleanFolderId) destinations.push(await uploadSnapshotToDrive(cleanFolderId, snapshot));
-        if (cleanSpreadsheetId) {
-          try {
-            destinations.push(await uploadSnapshotToSheet(cleanSpreadsheetId, snapshot));
-          } catch (error) {
-            if (!isGoogleSheetsApiDisabledError(error)) throw error;
-            if (!cleanFolderId) {
-              throw new Error("Google Sheets API belum aktif. Isi Folder ID Google Drive agar sistem dapat menyimpan fallback backup sebagai file JSON.");
-            }
-            warnings.push("Google Sheets API belum aktif; backup tetap disimpan sebagai file JSON di Google Drive.");
-          }
-        }
+        const destination = await uploadSnapshotToSheet(cleanSpreadsheetId, snapshot);
         return {
           success: true,
           generatedAt: snapshot.generatedAt,
           rowCount: Object.values(snapshot.tables).reduce((count, table) => count + table.length, 0),
-          destinations,
-          warnings,
+          destinations: [destination],
+          warnings: [],
         };
       }),
   }),
