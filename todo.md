@@ -3301,6 +3301,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 
 
 ## Pembaruan Sapaan Staff & Penjelasan Filter Tanggal — 2026-08-16
-- [ ] Ubah sapaan Portal Staff menjadi "Selamat Pagi [Nama Staff]. Semoga hari mu menyenangkan. Terus layani Tuhan."
-- [ ] Evaluasi fungsi dropdown filter tanggal pada Portal Admin dan jelaskan tujuannya.
-- [ ] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
+- [x] Ubah sapaan Portal Staff menjadi "Selamat Pagi [Nama Staff]. Semoga hari mu menyenangkan. Terus layani Tuhan."
+- [x] Evaluasi fungsi dropdown filter tanggal pada Portal Admin dan jelaskan tujuannya.
+- [x] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
