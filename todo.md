@@ -3314,3 +3314,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan pesan diagnostik ketika dataset tersedia tetapi tidak ada baris absensi yang cocok dengan profil staff.
 - [x] Jalankan regresi Vitest, type-check, build produksi, dan verifikasi visual desktop.
 - [x] Stabilkan test validasi Telegram agar tidak gagal hanya karena koneksi eksternal sandbox terputus; tetap sediakan mode live opt-in.
+
+
+## Penambahan Fitur Portal Staff — 2026-08-16
+- [x] Tambahkan menu "Kalender Tugas" ke dalam grup menu "Tugas" di Portal Staff.
+- [x] Implementasikan tampilan Kalender Tugas bulanan yang menampilkan deadline tugas pribadi staff.
+- [x] Perluas halaman "Kehadiran" di Portal Staff agar menampilkan tabel riwayat absensi pribadi lengkap selama 1 bulan (tanggal, status check-in, check-out, durasi kerja, dan keterangan).
+- [x] Jalankan regresi Vitest, type-check tsc, build produksi, dan simpan checkpoint publikasi.

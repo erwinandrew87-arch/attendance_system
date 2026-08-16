@@ -13,6 +13,7 @@ import {
   groupStaffRoomCalendarBookings,
   type StaffRoomCalendarBooking,
 } from "@/lib/staffRoomCalendar";
+import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTaskCalendar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Users,
@@ -199,13 +200,14 @@ function StaffPortalDashboard() {
   const [leaveEnd, setLeaveEnd] = useState("");
   const [leaveReason, setLeaveReason] = useState("");
   const [leaveError, setLeaveError] = useState("");
-  const [periodStart, setPeriodStart] = useState("2026-08-01");
-  const [periodEnd, setPeriodEnd] = useState("2026-08-31");
+  const [attendanceMonth, setAttendanceMonth] = useState(() => getStaffCalendarMonthKey(new Date()));
   const [calendarMonth, setCalendarMonth] = useState(() => getStaffCalendarMonthKey(new Date()));
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
+  const [selectedTaskCalendarDate, setSelectedTaskCalendarDate] = useState<string | null>(null);
   const utils = trpc.useUtils();
+  const attendancePeriod = useMemo(() => getStaffCalendarRange(attendanceMonth), [attendanceMonth]);
   const attendanceQuery = trpc.attendance.getMyAttendance.useQuery(
-    { startDate: periodStart, endDate: periodEnd },
+    attendancePeriod,
     { enabled: isLive, retry: false, refetchOnWindowFocus: true, refetchOnMount: "always" },
   );
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
@@ -222,8 +224,10 @@ function StaffPortalDashboard() {
   const selectedCalendarBookings = selectedCalendarDate ? roomCalendarByDate.get(selectedCalendarDate) ?? [] : [];
   useEffect(() => {
     setSelectedCalendarDate(null);
+    setSelectedTaskCalendarDate(null);
   }, [calendarMonth]);
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLive, retry: false });
+  const taskListQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLive, retry: false, refetchOnWindowFocus: true });
   const [selectedTaskCategory, setSelectedTaskCategory] = useState("");
   const [selectedTaskSubCategory, setSelectedTaskSubCategory] = useState("");
 
@@ -325,6 +329,9 @@ function StaffPortalDashboard() {
   const liveRequests = leaveQuery.data ?? [];
   const itemRequests = itemRequestsQuery.data ?? [];
   const taskCategories = taskCategoriesQuery.data ?? [];
+  const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
+  const taskCalendarByDate = useMemo(() => groupStaffTasksByDate(staffTasks), [staffTasks]);
+  const selectedTaskCalendarTasks = selectedTaskCalendarDate ? taskCalendarByDate.get(selectedTaskCalendarDate) ?? [] : [];
   const taskCategoryNames = Array.from(new Set(taskCategories.map((category: any) => category.categoryName)));
   const taskSubCategoryNames = taskCategories.filter((category: any) => category.categoryName === selectedTaskCategory && category.subCategoryName).map((category: any) => category.subCategoryName as string);
   const canManageInventory = attendanceQuery.data?.canManageInventory === true;
@@ -346,7 +353,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Daftar Tugas"]
+      items: ["Tambah Tugas", "Daftar Tugas", "Kalender Tugas"]
     },
     {
       group: "Absensi",
@@ -491,6 +498,78 @@ function StaffPortalDashboard() {
             </div>
           )}
 
+          {activeNav === "Kalender Tugas" && (
+            <div className="space-y-6">
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-base text-slate-900"><CalendarDays className="h-5 w-5 text-amber-700" />Kalender Tugas Saya</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Deadline tugas yang ditugaskan kepada {displayName} dalam tampilan bulanan.</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-1 sm:justify-start">
+                    <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
+                      const [year, month] = calendarMonth.split("-").map(Number);
+                      setCalendarMonth(getStaffCalendarMonthKey(new Date(year, month - 2, 1)));
+                    }} aria-label="Bulan tugas sebelumnya"><ChevronLeft className="h-4 w-4" /></Button>
+                    <span className="min-w-36 text-center text-sm font-semibold capitalize text-slate-800">{formatStaffCalendarMonth(calendarMonth)}</span>
+                    <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
+                      const [year, month] = calendarMonth.split("-").map(Number);
+                      setCalendarMonth(getStaffCalendarMonthKey(new Date(year, month, 1)));
+                    }} aria-label="Bulan tugas berikutnya"><ChevronRight className="h-4 w-4" /></Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-5">
+                  {taskListQuery.isLoading ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Memuat kalender tugas...</div>
+                  ) : taskListQuery.isError ? (
+                    <div className="rounded-xl border border-dashed border-rose-200 bg-rose-50/50 p-8 text-center text-sm text-rose-700">Kalender tugas belum dapat dimuat. Silakan coba lagi beberapa saat.</div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                        {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((dayName) => <div key={dayName} className="bg-slate-50 px-1 py-2 text-center text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:px-2">{dayName}</div>)}
+                        {calendarCells.map((cell, index) => {
+                          if (!cell) return <div key={`task-empty-${index}`} className="min-h-24 border-t border-slate-200 bg-slate-50/70" />;
+                          const dayTasks = taskCalendarByDate.get(cell.key) ?? [];
+                          const isSelected = selectedTaskCalendarDate === cell.key;
+                          return (
+                            <button key={`task-${cell.key}`} type="button" onClick={() => setSelectedTaskCalendarDate(cell.key)} className={`min-h-24 border-t border-slate-200 bg-white p-1.5 text-left align-top transition hover:bg-amber-50 sm:p-2 ${isSelected ? "relative z-10 bg-amber-50 ring-2 ring-inset ring-amber-500" : ""}`} aria-label={`Lihat tugas ${cell.key}`}>
+                              <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${dayTasks.length > 0 ? "bg-amber-100 text-amber-900" : "text-slate-500"}`}>{cell.day}</span>
+                              <div className="mt-1 space-y-1">
+                                {dayTasks.slice(0, 2).map((task) => {
+                                  const statusClass = task.status === "Selesai" ? "bg-emerald-50 text-emerald-700" : task.status === "Tertunda" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-800";
+                                  return <div key={task.id} className={`truncate rounded-md px-1.5 py-1 text-[10px] font-medium leading-tight ${statusClass}`} title={`${task.title} — ${task.status}`}><span className="block truncate">{task.title}</span><span className="block truncate opacity-75">{task.isRecurring === 1 ? "Rutin · " : ""}{task.status}</span></div>;
+                                })}
+                                {dayTasks.length > 2 && <span className="block px-1 text-[10px] font-semibold text-amber-700">+{dayTasks.length - 2} tugas</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Detail tugas pada tanggal</p>
+                        {!selectedTaskCalendarDate ? (
+                          <p className="mt-2 text-sm text-slate-500">Pilih tanggal pada kalender untuk melihat detail deadline tugas.</p>
+                        ) : selectedTaskCalendarTasks.length === 0 ? (
+                          <p className="mt-2 text-sm text-slate-500">Tidak ada deadline tugas pada tanggal tersebut.</p>
+                        ) : (
+                          <div className="mt-3 grid gap-3 md:grid-cols-2">
+                            {selectedTaskCalendarTasks.map((task) => (
+                              <div key={task.id} className="rounded-xl border border-white bg-white/80 p-3 shadow-sm">
+                                <div className="flex items-start justify-between gap-3"><p className="font-semibold text-slate-900">{task.title}</p><Badge className={task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-700"}>{task.status}</Badge></div>
+                                <p className="mt-2 text-xs text-slate-600">Prioritas: <span className="font-semibold">{task.priority}</span>{task.isRecurring === 1 ? " · Tugas rutin" : ""}</p>
+                                {task.description && <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-500">{task.description}</p>}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           {activeNav === "Chat" && (() => {
             const messages = isLive ? (chatQuery.data ?? []) : [];
             return (
@@ -559,6 +638,56 @@ function StaffPortalDashboard() {
                       <p className="mt-1 text-xs text-blue-700">{latestCheckOutLabel}</p>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base text-slate-900">Detail Kehadiran Bulanan</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Riwayat absensi {displayName} untuk satu periode bulan.</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-1 sm:justify-start">
+                    <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
+                      const [year, month] = attendanceMonth.split("-").map(Number);
+                      setAttendanceMonth(getStaffCalendarMonthKey(new Date(year, month - 2, 1)));
+                    }} aria-label="Periode absensi sebelumnya"><ChevronLeft className="h-4 w-4" /></Button>
+                    <span className="min-w-36 text-center text-sm font-semibold capitalize text-slate-800">{formatStaffCalendarMonth(attendanceMonth)}</span>
+                    <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
+                      const [year, month] = attendanceMonth.split("-").map(Number);
+                      setAttendanceMonth(getStaffCalendarMonthKey(new Date(year, month, 1)));
+                    }} aria-label="Periode absensi berikutnya"><ChevronRight className="h-4 w-4" /></Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {attendanceQuery.isLoading ? (
+                    <div className="p-8 text-center text-sm text-slate-500">Memuat detail kehadiran...</div>
+                  ) : attendanceQuery.isError ? (
+                    <div className="p-8 text-center text-sm text-rose-700">Detail kehadiran belum dapat dimuat. Silakan coba lagi beberapa saat.</div>
+                  ) : !isLive ? (
+                    <div className="p-8 text-center text-sm text-slate-500">Masuk sebagai staff untuk melihat detail kehadiran.</div>
+                  ) : rows.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-slate-500">Belum ada data absensi pada periode {formatStaffCalendarMonth(attendanceMonth)}.</div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[720px] text-left text-sm">
+                        <thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
+                          <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Check In</th><th className="px-5 py-3 font-semibold">Check Out</th><th className="px-5 py-3 font-semibold">Durasi</th><th className="px-5 py-3 font-semibold">Status</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {rows.map((row, idx) => (
+                            <tr key={`${row.date}-${idx}`} className="hover:bg-amber-50/40">
+                              <td className="px-5 py-4 font-medium text-slate-900">{row.date}</td>
+                              <td className="px-5 py-4 text-slate-700">{row.in}</td>
+                              <td className="px-5 py-4 text-slate-700">{row.out}</td>
+                              <td className="px-5 py-4 text-slate-600">{row.total}</td>
+                              <td className="px-5 py-4"><StatusBadge status={row.status} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
