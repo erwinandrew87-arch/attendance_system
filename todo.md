@@ -3348,3 +3348,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Audit server/googleBackup.ts untuk menangkap error 403 API disabled pada Google Sheets.
 - [x] Sediakan penanganan fallback atau pesan panduan aktivasi API yang jelas pada UI Backup Admin.
 - [x] Jalankan regresi, type-check, build, dan simpan checkpoint.
+
+
+## Fallback Backup ke Google Drive JSON & Animasi Loading Toast — 2026-08-16
+- [x] Implementasikan fallback otomatis dari Google Sheets ke Google Drive JSON jika terjadi error API disabled (403).
+- [x] Tambahkan animasi spinner/loading dan notifikasi toast interaktif pada tombol backup manual Admin.
+- [x] Jalankan regresi, type-check, build, dan simpan checkpoint.

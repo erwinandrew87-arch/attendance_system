@@ -94,6 +94,15 @@ async function getGoogleAccessToken(credentials: ServiceAccountCredentials) {
   return body.access_token;
 }
 
+export function isGoogleSheetsApiDisabledError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  const normalized = message.toLowerCase();
+  return normalized.includes("google sheets api belum diaktifkan")
+    || normalized.includes("google sheets api has not been used")
+    || normalized.includes("sheets.googleapis.com") && normalized.includes("disabled")
+    || normalized.includes("sheets.googleapis.com") && normalized.includes("not enabled");
+}
+
 async function googleRequest<T>(url: string, init: RequestInit, accessToken: string) {
   const response = await fetch(url, {
     ...init,

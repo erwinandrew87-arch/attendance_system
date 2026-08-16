@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import {
   Activity,
@@ -165,15 +166,34 @@ export default function AdminPortalMockup() {
     generatedAt: string;
     rowCount: number;
     destinations: Array<{ kind: "drive" | "sheet"; name: string; url: string; serviceAccountEmail: string }>;
+    warnings?: string[];
   } | null>(null);
   const utils = trpc.useUtils();
   const backupToGoogleMutation = trpc.backup.backupToGoogle.useMutation({
+    onMutate: () => {
+      toast.loading("Backup sedang diproses…", {
+        id: "manual-backup",
+        description: "Data sedang disiapkan dan diunggah ke Google Drive/Sheets.",
+      });
+    },
     onSuccess: (result) => {
       setBackupLastRun(result);
+      toast.dismiss("manual-backup");
+      if (result.warnings?.length) {
+        toast.warning("Backup tersimpan sebagai JSON di Google Drive", {
+          description: `${result.rowCount} baris data diproses. Google Sheets dilewati karena API belum aktif.`,
+        });
+      } else {
+        toast.success("Backup berhasil disimpan", {
+          description: `${result.rowCount} baris data berhasil dikirim ke ${result.destinations.length} tujuan.`,
+        });
+      }
       setToastMsg(`Backup berhasil: ${result.rowCount} baris data diproses.`);
       window.setTimeout(() => setToastMsg(""), 5000);
     },
     onError: (error) => {
+      toast.dismiss("manual-backup");
+      toast.error("Backup gagal", { description: error.message });
       setToastMsg("Backup gagal: " + error.message);
       window.setTimeout(() => setToastMsg(""), 5000);
     },
@@ -912,7 +932,7 @@ export default function AdminPortalMockup() {
                   </div>
                   <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4 text-sm text-slate-700">
                     <p className="font-semibold text-slate-900">Catatan akses Google</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">Kedua tujuan tidak wajib diisi bersamaan. Isi minimal salah satu ID. Jika muncul error akses, bagikan folder atau Spreadsheet kepada email akun layanan yang tercantum pada pesan error.</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">Kedua tujuan tidak wajib diisi bersamaan. Isi minimal salah satu ID. Jika Google Sheets API belum aktif, sistem otomatis memakai Folder ID Drive untuk menyimpan backup JSON.</p>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-xs text-slate-500">Backup menyertakan data pengguna, absensi, karyawan, cuti, inventaris, tugas, aktivitas, dan chat.</div>
@@ -920,18 +940,25 @@ export default function AdminPortalMockup() {
                       const folderId = backupFolderId.trim();
                       const spreadsheetId = backupSpreadsheetId.trim();
                       if (!folderId && !spreadsheetId) {
+                        toast.error("Tujuan backup belum diisi", { description: "Isi Folder ID Google Drive atau Spreadsheet ID terlebih dahulu." });
                         setToastMsg("Isi Folder ID Google Drive atau Spreadsheet ID terlebih dahulu.");
                         window.setTimeout(() => setToastMsg(""), 4000);
                         return;
                       }
                       backupToGoogleMutation.mutate({ folderId: folderId || undefined, spreadsheetId: spreadsheetId || undefined });
                     }} disabled={backupToGoogleMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">
-                      <Cloud className="mr-2 h-4 w-4" />{backupToGoogleMutation.isPending ? "Memproses backup..." : "Mulai Backup Sekarang"}
+                      {backupToGoogleMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Cloud className="mr-2 h-4 w-4" />}
+                      {backupToGoogleMutation.isPending ? "Memproses backup..." : "Mulai Backup Sekarang"}
                     </Button>
                   </div>
+                  {backupToGoogleMutation.isPending && <div className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-900" role="status" aria-live="polite">
+                    <Spinner className="h-4 w-4" />
+                    <span>Backup sedang diproses. Jangan tutup halaman sampai notifikasi selesai muncul.</span>
+                  </div>}
                   {backupLastRun && <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-900">
                     <p className="font-semibold">Backup terakhir berhasil</p>
                     <p className="mt-1 text-xs">{backupLastRun.rowCount} baris data diproses pada {new Date(backupLastRun.generatedAt).toLocaleString("id-ID")}.</p>
+                    {backupLastRun.warnings?.map((warning) => <p key={warning} className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{warning}</p>)}
                     <div className="mt-3 flex flex-wrap gap-2">{backupLastRun.destinations.map((destination) => <a key={`${destination.kind}-${destination.url}`} href={destination.url} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100">{destination.kind === "drive" ? "Buka file Drive" : "Buka Spreadsheet"}</a>)}</div>
                   </div>}
                 </CardContent>

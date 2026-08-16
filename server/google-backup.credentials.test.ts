@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseServiceAccountCredentials, snapshotToRows } from "./googleBackup";
+import { isGoogleSheetsApiDisabledError, parseServiceAccountCredentials, snapshotToRows } from "./googleBackup";
 
 describe("Google backup credentials", () => {
   it("serializes snapshot tables into readable sheet rows", () => {
@@ -11,6 +11,11 @@ describe("Google backup credentials", () => {
     expect(rows[0]).toEqual(["PURI INTERGEN CHURCH — BACKUP DATA"]);
     expect(rows.some((row) => row.includes("TABLE: staff_profiles"))).toBe(true);
     expect(rows.some((row) => row.includes("Erwin"))).toBe(true);
+  });
+
+  it("detects a disabled Sheets API without classifying Drive permission errors as fallback candidates", () => {
+    expect(isGoogleSheetsApiDisabledError(new Error("Google Sheets API belum diaktifkan pada project Google Cloud akun layanan Anda"))).toBe(true);
+    expect(isGoogleSheetsApiDisabledError(new Error("Google API gagal (403): The caller does not have permission"))).toBe(false);
   });
 
   it("parses and normalizes a service account credential payload", () => {
