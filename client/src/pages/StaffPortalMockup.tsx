@@ -689,7 +689,8 @@ function StaffPortalDashboard() {
               <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
                   <p className="mb-2 text-sm font-medium text-amber-700">Ringkasan aktivitas</p>
-                  <h2 className="text-xl font-semibold text-slate-950">Status Anda hari ini</h2>
+                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat Pagi, {displayName}</h2>
+                  <p className="mt-1.5 text-sm text-slate-600">Semoga hari mu menyenangkan. Terus layani Tuhan.</p>
                 </div>
                 <Button type="button" className="bg-[#17233d] text-white hover:bg-[#223252]" onClick={() => setShowLeaveForm(true)}><FileText className="mr-2 h-4 w-4" />Ajukan cuti</Button>
               </div>

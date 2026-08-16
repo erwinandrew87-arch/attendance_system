@@ -3298,3 +3298,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Implementasikan form Buat Tugas terpadu di AdminPortalMockup.tsx dengan dynamic fields untuk pengulangan rutin.
 - [x] Sempurnakan navigasi sidebar admin agar lebih rapi, tidak panjang, namun tetap memuat seluruh fitur lengkap.
 - [x] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
+
+
+## Pembaruan Sapaan Staff & Penjelasan Filter Tanggal — 2026-08-16
+- [ ] Ubah sapaan Portal Staff menjadi "Selamat Pagi [Nama Staff]. Semoga hari mu menyenangkan. Terus layani Tuhan."
+- [ ] Evaluasi fungsi dropdown filter tanggal pada Portal Admin dan jelaskan tujuannya.
+- [ ] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
