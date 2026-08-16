@@ -3361,3 +3361,16 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Wajibkan pengguna memasukkan Folder ID Google Drive sebelum menjalankan proses backup (baik Google Sheets maupun fallback JSON).
 - [x] Sediakan pesan error yang jelas pada UI jika Folder ID belum diisi.
 - [x] Jalankan regresi, type-check, build, dan simpan checkpoint.
+
+
+## Perbaikan Ekstraksi URL Google ID untuk Backup — 2026-08-16
+- [x] Buat helper normalisasi string input Google Drive/Sheets ID (ekstraksi dari URL lengkap seperti /spreadsheets/d/... atau /folders/...).
+- [x] Tolak input yang terlalu panjang atau berupa kalimat/instruksi.
+- [x] Perbarui validasi tRPC dan UI Backup Admin.
+- [x] Jalankan regresi, type-check, build, dan simpan checkpoint.
+
+
+## Perbaikan Ekstraksi URL Google ID & Validasi — 2026-08-16
+- [x] Buat helper `extractGoogleId` untuk mengambil ID pendek dari URL Google Sheets/Drive secara otomatis.
+- [x] Terapkan helper tersebut pada prosedur `backupToGoogle` di `server/routers.ts`.
+- [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.

@@ -187,6 +187,21 @@ export async function uploadSnapshotToDrive(folderId: string, snapshot: BackupSn
   };
 }
 
+export function extractGoogleId(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+  // Check if input is a URL like https://docs.google.com/spreadsheets/d/1AbC.../edit or https://drive.google.com/drive/folders/1XyZ...
+  const match = trimmed.match(/(?:\/d\/|\/folders\/|=)([a-zA-Z0-9-_]{20,})/);
+  if (match && match[1]) {
+    return match[1];
+  }
+  // If it's already a clean ID token (alphanumeric, dashes, underscores, typically 20+ chars)
+  if (/^[a-zA-Z0-9-_]{15,64}$/.test(trimmed)) {
+    return trimmed;
+  }
+  throw new Error(`Format ID Google tidak valid: "${trimmed.slice(0, 30)}...". Masukkan ID pendek atau salin URL Google Drive/Sheets secara lengkap.`);
+}
+
 export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: BackupSnapshot) {
   const rawCredentials = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (!rawCredentials) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON belum dikonfigurasi.");

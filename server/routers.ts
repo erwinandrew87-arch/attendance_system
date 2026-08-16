@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
-import { isGoogleSheetsApiDisabledError, uploadSnapshotToDrive, uploadSnapshotToSheet, type BackupSnapshot } from "./googleBackup";
+import { isGoogleSheetsApiDisabledError, uploadSnapshotToDrive, uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -989,6 +989,8 @@ export const appRouter = router({
         if (!input.folderId && !input.spreadsheetId) {
           throw new Error("Masukkan Folder ID Google Drive atau Spreadsheet ID terlebih dahulu");
         }
+        const cleanFolderId = input.folderId ? extractGoogleId(input.folderId) : undefined;
+        const cleanSpreadsheetId = input.spreadsheetId ? extractGoogleId(input.spreadsheetId) : undefined;
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
@@ -1045,13 +1047,13 @@ export const appRouter = router({
           serviceAccountEmail: string;
         }>;
         const warnings: string[] = [];
-        if (input.folderId) destinations.push(await uploadSnapshotToDrive(input.folderId, snapshot));
-        if (input.spreadsheetId) {
+        if (cleanFolderId) destinations.push(await uploadSnapshotToDrive(cleanFolderId, snapshot));
+        if (cleanSpreadsheetId) {
           try {
-            destinations.push(await uploadSnapshotToSheet(input.spreadsheetId, snapshot));
+            destinations.push(await uploadSnapshotToSheet(cleanSpreadsheetId, snapshot));
           } catch (error) {
             if (!isGoogleSheetsApiDisabledError(error)) throw error;
-            if (!input.folderId) {
+            if (!cleanFolderId) {
               throw new Error("Google Sheets API belum aktif. Isi Folder ID Google Drive agar sistem dapat menyimpan fallback backup sebagai file JSON.");
             }
             warnings.push("Google Sheets API belum aktif; backup tetap disimpan sebagai file JSON di Google Drive.");
