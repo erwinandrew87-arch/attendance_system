@@ -3304,3 +3304,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Ubah sapaan Portal Staff menjadi "Selamat Pagi [Nama Staff]. Semoga hari mu menyenangkan. Terus layani Tuhan."
 - [x] Evaluasi fungsi dropdown filter tanggal pada Portal Admin dan jelaskan tujuannya.
 - [x] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint publikasi.
+
+
+## Fitur Telegram Lanjutan: Mode Karyawan & Mode Pengelola Ruangan — 2026-08-16
+- [x] Audit tabel dan relasi Telegram session, staff profiles, tugas, dan booking approval di database.
+- [x] Rancang alur pengaitan akun Telegram (via perintah `/link <kode_akses>` atau `/myid` di bot) agar staff tidak perlu mengisi manual Chat ID.
+- [x] Implementasikan Mode Karyawan di bot Telegram (perintah `/tugas` dan `/deadline`, info tugas aktif & pending).
+- [x] Implementasikan Mode Pengelola Ruangan di bot Telegram (cek, setujui, atau tolak booking untuk staff yang memiliki izin).
+- [x] Pastikan pengingat deadline pukul 09.30 otomatis terkirim ke Telegram staff berdasarkan Chat ID yang tertaut.
+- [x] Tulis unit test, jalankan type-check, build produksi, dan simpan checkpoint.

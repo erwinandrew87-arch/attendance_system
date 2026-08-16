@@ -1641,6 +1641,7 @@ export const appRouter = router({
     create: adminProcedure
       .input(z.object({
         code: z.string().min(2),
+        mode: z.enum(["BOOKING", "STAFF", "ROOM_MANAGER"]).default("BOOKING"),
         description: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
@@ -1648,6 +1649,7 @@ export const appRouter = router({
         if (!database) throw new Error('Database not available');
         await database.insert(telegramAccessCodes).values({
           code: input.code.toUpperCase().trim(),
+          mode: input.mode,
           description: input.description || "",
           isActive: true,
           createdBy: ctx.user.name || ctx.user.email,
