@@ -3374,3 +3374,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Buat helper `extractGoogleId` untuk mengambil ID pendek dari URL Google Sheets/Drive secara otomatis.
 - [x] Terapkan helper tersebut pada prosedur `backupToGoogle` di `server/routers.ts`.
 - [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
+
+
+## Perbaikan Validasi Tipe Parent Folder Google Drive — 2026-08-16
+- [x] Tambahkan pemeriksaan metadata mimeType folder pada helper googleBackup.ts.
+- [x] Berikan pesan error yang jelas jika pengguna memasukkan ID Google Sheets sebagai Folder ID.
+- [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.

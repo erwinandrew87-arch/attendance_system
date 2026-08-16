@@ -157,6 +157,24 @@ export async function uploadSnapshotToDrive(folderId: string, snapshot: BackupSn
   if (!rawCredentials) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON belum dikonfigurasi.");
   const credentials = parseServiceAccountCredentials(rawCredentials);
   const accessToken = await getGoogleAccessToken(credentials);
+
+  // Validate folder metadata first to ensure it's a genuine folder (not a spreadsheet or file)
+  try {
+    const folderMeta = await googleRequest<{ mimeType?: string; name?: string }>(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=mimeType,name`,
+      { method: "GET" },
+      accessToken,
+    );
+    if (folderMeta.mimeType && folderMeta.mimeType !== "application/vnd.google-apps.folder") {
+      throw new Error(`ID Google Drive "${folderId}" adalah file/spreadsheet ("${folderMeta.name || 'tanpa nama'}"), bukan folder Google Drive. Harap masukkan ID folder Google Drive yang benar.`);
+    }
+  } catch (err: any) {
+    if (err.message && err.message.includes("bukan folder")) {
+      throw err;
+    }
+    throw new Error(`Gagal memverifikasi Folder ID Google Drive "${folderId}": ${err.message || "Pastikan Folder ID benar dan akun layanan (service account) memiliki hak akses Editor."}`);
+  }
+
   const timestamp = snapshot.generatedAt.replace(/[:.]/g, "-");
   const metadata = JSON.stringify({
     name: `backup-absensi-${timestamp}.json`,
