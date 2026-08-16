@@ -3283,3 +3283,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan reminder Telegram kepada staff yang memiliki tugas dengan tanggal estimasi selesai pada hari berjalan.
 - [x] Pastikan pengingat memakai zona waktu Asia/Jakarta, idempotent, tidak mengirim data sensitif, dan dapat diaudit melalui job Heartbeat.
 - [x] Tambahkan regresi, validasi job terjadwal, type-check, dan build produksi.
+
+
+## Import CSV Peminjaman Ruangan
+- [x] Audit header dan isi CSV peminjaman ruangan yang diunggah.
+- [x] Petakan kolom CSV ke struktur booking sistem dan tetapkan aturan status, tanggal, jam, serta multi-ruangan.
+- [x] Validasi duplikasi, ruangan tidak dikenal, format tanggal/jam, dan bentrok jadwal sebelum import.
+- [x] Masukkan data yang lolos validasi ke sistem secara aman dan verifikasi hasilnya.
