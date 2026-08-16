@@ -932,7 +932,7 @@ export default function AdminPortalMockup() {
                   </div>
                   <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4 text-sm text-slate-700">
                     <p className="font-semibold text-slate-900">Catatan akses Google</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-600">Kedua tujuan tidak wajib diisi bersamaan. Isi minimal salah satu ID. Jika Google Sheets API belum aktif, sistem otomatis memakai Folder ID Drive untuk menyimpan backup JSON.</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">Disarankan mengisi <strong>Folder ID Google Drive</strong> agar sistem selalu memiliki tujuan cadangan file JSON jika Google Sheets API belum aktif di project Google Cloud Anda.</p>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-xs text-slate-500">Backup menyertakan data pengguna, absensi, karyawan, cuti, inventaris, tugas, aktivitas, dan chat.</div>
@@ -943,6 +943,12 @@ export default function AdminPortalMockup() {
                         toast.error("Tujuan backup belum diisi", { description: "Isi Folder ID Google Drive atau Spreadsheet ID terlebih dahulu." });
                         setToastMsg("Isi Folder ID Google Drive atau Spreadsheet ID terlebih dahulu.");
                         window.setTimeout(() => setToastMsg(""), 4000);
+                        return;
+                      }
+                      if (spreadsheetId && !folderId) {
+                        toast.error("Folder ID Google Drive wajib diisi", { description: "Untuk mengantisipasi jika Google Sheets API belum aktif, harap masukkan juga Folder ID Google Drive sebagai cadangan JSON." });
+                        setToastMsg("Folder ID Google Drive wajib diisi sebagai cadangan jika Google Sheets API belum aktif.");
+                        window.setTimeout(() => setToastMsg(""), 5000);
                         return;
                       }
                       backupToGoogleMutation.mutate({ folderId: folderId || undefined, spreadsheetId: spreadsheetId || undefined });

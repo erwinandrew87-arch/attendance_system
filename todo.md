@@ -3354,3 +3354,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Implementasikan fallback otomatis dari Google Sheets ke Google Drive JSON jika terjadi error API disabled (403).
 - [x] Tambahkan animasi spinner/loading dan notifikasi toast interaktif pada tombol backup manual Admin.
 - [x] Jalankan regresi, type-check, build, dan simpan checkpoint.
+
+
+## Perbaikan Validasi Folder ID Google Drive untuk Fallback Backup — 2026-08-16
+- [x] Audit validasi input Folder ID pada router backup dan form Backup Admin.
+- [x] Wajibkan pengguna memasukkan Folder ID Google Drive sebelum menjalankan proses backup (baik Google Sheets maupun fallback JSON).
+- [x] Sediakan pesan error yang jelas pada UI jika Folder ID belum diisi.
+- [x] Jalankan regresi, type-check, build, dan simpan checkpoint.
