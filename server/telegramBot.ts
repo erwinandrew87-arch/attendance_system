@@ -1,29 +1,11 @@
 import { getDb } from "./db";
-import { roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, staffProfiles, tasks } from "../drizzle/schema";
+import { roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
 import { eq, and, or, inArray } from "drizzle-orm";
-import {
-  findStaffByChatId,
-  formatPendingRoomList,
-  formatStaffTaskList,
-  getRoomBookingForManager,
-  linkStaffChatId,
-  jakartaTodayIso,
-  listActiveStaffTasks,
-  listPendingRoomBookings,
-  listStaffDeadlineTasks,
-} from "./telegramModes";
 
 // In-memory session store for Telegram chat sessions (persists 24 hours for valid access code)
-type TelegramMode = "BOOKING" | "STAFF" | "ROOM_MANAGER";
-
-type TelegramAccess = { code: string; mode: TelegramMode; description?: string | null };
-
 interface TelegramSession {
   authenticated: boolean;
   authExpiresAt: number;
-  mode: TelegramMode;
-  staffUserId?: number;
-  staffName?: string;
   step: "IDLE" | "WAITING_ACCESS_CODE" | "WIZARD_NAME" | "WIZARD_PHONE" | "WIZARD_ROOMS" | "WIZARD_DATE" | "WIZARD_START" | "WIZARD_END" | "WIZARD_PURPOSE";
   wizardData: {
     applicantName?: string;
@@ -48,24 +30,16 @@ export function stripTelegramFormatting(text: string): string {
   return text.replace(/[\\*_`]/g, "");
 }
 
-async function getAccessCode(code: string): Promise<TelegramAccess | null> {
-  const normalized = code.toUpperCase().trim();
+async function isValidAccessCode(code: string): Promise<boolean> {
   const database = await getDb();
-  if (database) {
-    const matches = await database.select().from(telegramAccessCodes).where(eq(telegramAccessCodes.code, normalized));
-    if (matches.length > 0 && matches[0].isActive) {
-      return { code: matches[0].code, mode: matches[0].mode as TelegramMode, description: matches[0].description };
-    }
+  if (!database) return code === "RUANGIC"; // fallback
+  const normalized = code.toUpperCase().trim();
+  const matches = await database.select().from(telegramAccessCodes).where(eq(telegramAccessCodes.code, normalized));
+  if (matches.length > 0) {
+    return !!matches[0].isActive;
   }
-
-  const fallbackModes: Record<string, TelegramMode> = {
-    RUANGIC: "BOOKING",
-    RUANGPIC: "BOOKING",
-    ADMINIC: "ROOM_MANAGER",
-    PURIIC: "BOOKING",
-  };
-  const fallbackMode = fallbackModes[normalized];
-  return fallbackMode ? { code: normalized, mode: fallbackMode, description: "Kode bawaan sistem" } : null;
+  // Fallback default codes if none seeded
+  return ["RUANGIC", "RUANGPIC", "ADMINIC", "PURIIC"].includes(normalized);
 }
 
 function getSession(chatId: number): TelegramSession {
@@ -75,107 +49,12 @@ function getSession(chatId: number): TelegramSession {
     session = {
       authenticated: false,
       authExpiresAt: 0,
-      mode: "BOOKING",
       step: "IDLE",
       wizardData: {},
     };
     sessions.set(chatId, session);
   }
   return session;
-}
-
-async function getStaffContext(chatId: number, session: TelegramSession) {
-  const database = await getDb();
-  if (!database) return { database: null, staff: null };
-  const staff = await findStaffByChatId(database, chatId);
-  if (staff) {
-    session.staffUserId = staff.userId;
-    session.staffName = staff.personName;
-  }
-  return { database, staff };
-}
-
-function modeMenu(session: TelegramSession, canManageRooms: boolean) {
-  if (session.mode === "STAFF") {
-    return "📋 Mode Karyawan\n\n/tugas — Tugas yang sedang dikerjakan atau tertunda\n/deadline — Tugas yang deadline hari ini\n/link KODE_STAFF — Hubungkan Telegram ke profil karyawan\n/myid — Lihat Chat ID Telegram\n/logout — Keluar";
-  }
-  if (session.mode === "ROOM_MANAGER") {
-    return canManageRooms
-      ? "🏛️ Mode Pengelola Ruangan\n\n/pendingrooms — Lihat booking yang menunggu persetujuan\n/approve KODE — Setujui booking jika tidak bentrok\n/reject KODE alasan — Tolak booking dengan alasan\n/link KODE_STAFF — Hubungkan Telegram ke profil pengelola\n/logout — Keluar"
-      : "🏛️ Mode Pengelola Ruangan\n\nAkun Telegram ini belum terhubung ke profil staff dengan izin mengelola ruangan. Gunakan /link KODE_STAFF atau hubungi Admin.\n\n/myid — Lihat Chat ID Telegram\n/logout — Keluar";
-  }
-  return "🏛️ Mode Pemesanan Ruangan\n\n/pesan — Ajukan peminjaman ruangan\n/rooms — Lihat daftar ruangan\n/status KODE — Cek status booking\n/mystatus NOMOR_HP — Cek riwayat booking\n/myid — Lihat Chat ID Telegram\n/logout — Keluar";
-}
-
-async function sendStaffTasks(chatId: number, session: TelegramSession, onlyToday = false) {
-  const { database, staff } = await getStaffContext(chatId, session);
-  if (!database || !staff) {
-    await sendTelegramMessage(chatId, "Akun Telegram belum terhubung ke profil karyawan. Gunakan /link KODE_STAFF terlebih dahulu.");
-    return;
-  }
-  const taskList = onlyToday
-    ? await listStaffDeadlineTasks(database, staff.userId, jakartaTodayIso())
-    : await listActiveStaffTasks(database, staff.userId);
-  await sendTelegramMessage(chatId, formatStaffTaskList(taskList, staff.personName));
-}
-
-async function sendPendingRooms(chatId: number, session: TelegramSession) {
-  const { database, staff } = await getStaffContext(chatId, session);
-  if (!database || !staff || !staff.canManageRoomBooking) {
-    await sendTelegramMessage(chatId, "Akses ditolak. Mode ini hanya dapat digunakan oleh staff yang diberi izin mengelola pemesanan ruangan.");
-    return;
-  }
-  const pendingBookings = await listPendingRoomBookings(database);
-  await sendTelegramMessage(chatId, formatPendingRoomList(pendingBookings));
-}
-
-async function hasRoomConflict(database: any, booking: any) {
-  const currentRooms = await database.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
-  const currentRoomIds = new Set(currentRooms.map((room: any) => room.roomId));
-  const candidates = await database.select().from(roomBookings).where(
-    and(
-      eq(roomBookings.eventDate, booking.eventDate),
-      or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui")),
-    ),
-  );
-  for (const candidate of candidates) {
-    if (candidate.id === booking.id) continue;
-    const candidateRooms = await database.select().from(bookingRooms).where(eq(bookingRooms.bookingId, candidate.id));
-    const sharesRoom = candidateRooms.some((room: any) => currentRoomIds.has(room.roomId));
-    const overlaps = booking.startTime < candidate.endTime && booking.endTime > candidate.startTime;
-    if (sharesRoom && overlaps) return candidate;
-  }
-  return null;
-}
-
-async function changeRoomBookingStatus(chatId: number, session: TelegramSession, bookingCode: string, nextStatus: "Disetujui" | "Ditolak", note = "") {
-  const { database, staff } = await getStaffContext(chatId, session);
-  if (!database || !staff || !staff.canManageRoomBooking) {
-    await sendTelegramMessage(chatId, "Akses ditolak. Hanya staff yang memiliki izin mengelola ruangan yang dapat memproses booking.");
-    return;
-  }
-  const booking = await getRoomBookingForManager(database, bookingCode);
-  if (!booking) {
-    await sendTelegramMessage(chatId, `Booking ${bookingCode.toUpperCase()} tidak ditemukan.`);
-    return;
-  }
-  if (booking.status !== "Pending") {
-    await sendTelegramMessage(chatId, `Booking ${booking.bookingCode} sudah berstatus ${booking.status} dan tidak dapat diproses ulang.`);
-    return;
-  }
-  if (nextStatus === "Disetujui") {
-    const conflict = await hasRoomConflict(database, booking);
-    if (conflict) {
-      await sendTelegramMessage(chatId, `Booking tidak dapat disetujui karena bentrok dengan ${conflict.bookingCode} pada ${conflict.eventDate}, ${conflict.startTime}–${conflict.endTime}.`);
-      return;
-    }
-  }
-  await database.update(roomBookings).set({ status: nextStatus, adminNotes: note.trim() || null }).where(eq(roomBookings.id, booking.id));
-  const applicantChatId = /^-?\d+$/.test(String(booking.telegramId || "")) ? Number(booking.telegramId) : null;
-  if (applicantChatId !== null) {
-    await sendTelegramMessage(applicantChatId, `Pembaruan booking ${booking.bookingCode}\n\nKegiatan: ${booking.eventPurpose}\nTanggal: ${booking.eventDate}\nStatus: ${nextStatus}${note.trim() ? `\nCatatan: ${note.trim()}` : ""}`);
-  }
-  await sendTelegramMessage(chatId, `Booking ${booking.bookingCode} berhasil diubah menjadi ${nextStatus}.`);
 }
 
 export async function handleTelegramWebhook(update: any) {
@@ -246,30 +125,14 @@ export async function handleTelegramWebhook(update: any) {
 
   // If waiting for access code
   if (session.step === "WAITING_ACCESS_CODE") {
-    const access = await getAccessCode(text);
-    if (access) {
+    const valid = await isValidAccessCode(text);
+    if (valid) {
       session.authenticated = true;
       session.authExpiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
-      session.mode = access.mode;
       session.step = "IDLE";
-      const database = await getDb();
-      const [linkedStaff] = database
-        ? await database.select().from(staffProfiles).where(eq(staffProfiles.telegramChatId, String(chatId))).limit(1)
-        : [];
-      if (linkedStaff) {
-        session.staffUserId = linkedStaff.userId;
-        session.staffName = linkedStaff.personName;
-      }
-      const modeMessage = access.mode === "STAFF"
-        ? "Mode Karyawan aktif. Gunakan /tugas untuk melihat tugas yang sedang berjalan atau tertunda."
-        : access.mode === "ROOM_MANAGER"
-          ? linkedStaff?.canManageRoomBooking
-            ? "Mode Pengelola Ruangan aktif. Gunakan /pendingrooms untuk melihat booking yang menunggu persetujuan."
-            : "Kode ini adalah Mode Pengelola Ruangan, tetapi akun Telegram ini belum terhubung ke staff yang memiliki izin mengelola ruangan. Gunakan /link KODE_STAFF atau hubungi Admin."
-          : "Mode Pemesanan Ruangan aktif. Gunakan /pesan untuk mengajukan peminjaman ruangan.";
       await sendTelegramMessage(
         chatId,
-        `✅ Verifikasi Hak Akses Berhasil!\n\n${modeMessage}\n\nGunakan /menu untuk melihat perintah yang tersedia atau /logout untuk keluar.`
+        "✅ *Verifikasi Hak Akses Berhasil!*\n\nAnda kini memiliki izin untuk menggunakan layanan manajemen ruangan gereja selama 24 jam kedepan.\n\nSilakan pilih salah satu perintah berikut:\n• /pesan — Mulai wizard pemesanan ruangan\n• /rooms — Lihat daftar & kapasitas ruangan\n• /status <KODE> — Cek status pemesanan (mis. /status BK-ABC123)\n• /mystatus <NO_HP> — Cek riwayat pemesanan berdasarkan nomor HP\n• /myid — Lihat Telegram Chat ID untuk reminder staff\n• /logout — Keluar dari sesi ini"
       );
     } else {
       await sendTelegramMessage(
@@ -288,85 +151,6 @@ export async function handleTelegramWebhook(update: any) {
   }
 
   // General commands when authenticated
-  if (text.startsWith("/link ")) {
-    const accessCode = text.slice("/link ".length).trim();
-    const database = await getDb();
-    if (!database) {
-      await sendTelegramMessage(chatId, "Sistem database sedang tidak tersedia. Silakan coba lagi nanti.");
-      return { ok: true };
-    }
-    const linkedStaff = await linkStaffChatId(database, accessCode, chatId);
-    if (!linkedStaff) {
-      await sendTelegramMessage(chatId, "Kode akses staff tidak ditemukan atau tidak aktif. Gunakan kode akses staff yang diberikan Admin.");
-      return { ok: true };
-    }
-    session.staffUserId = linkedStaff.userId;
-    session.staffName = linkedStaff.personName;
-    const accessNote = session.mode === "ROOM_MANAGER" && !linkedStaff.canManageRoomBooking
-      ? "\n\nCatatan: profil ini belum diberi izin mengelola ruangan. Admin perlu mengaktifkan izin tersebut."
-      : "";
-    await sendTelegramMessage(chatId, `✅ Telegram berhasil dihubungkan ke profil ${linkedStaff.personName}.${accessNote}\n\nGunakan /menu untuk melihat menu yang tersedia.`);
-    return { ok: true };
-  }
-
-  if (text === "/menu") {
-    const { staff } = await getStaffContext(chatId, session);
-    await sendTelegramMessage(chatId, modeMenu(session, Boolean(staff?.canManageRoomBooking)));
-    return { ok: true };
-  }
-
-  if (text === "/tugas") {
-    if (session.mode !== "STAFF") {
-      await sendTelegramMessage(chatId, "Perintah /tugas hanya tersedia pada Mode Karyawan. Masuk ulang menggunakan kode akses mode Karyawan.");
-      return { ok: true };
-    }
-    await sendStaffTasks(chatId, session);
-    return { ok: true };
-  }
-
-  if (text === "/deadline") {
-    if (session.mode !== "STAFF") {
-      await sendTelegramMessage(chatId, "Perintah /deadline hanya tersedia pada Mode Karyawan. Masuk ulang menggunakan kode akses mode Karyawan.");
-      return { ok: true };
-    }
-    await sendStaffTasks(chatId, session, true);
-    return { ok: true };
-  }
-
-  if (text === "/pendingrooms") {
-    if (session.mode !== "ROOM_MANAGER") {
-      await sendTelegramMessage(chatId, "Perintah /pendingrooms hanya tersedia pada Mode Pengelola Ruangan.");
-      return { ok: true };
-    }
-    await sendPendingRooms(chatId, session);
-    return { ok: true };
-  }
-
-  if (text.startsWith("/approve ")) {
-    if (session.mode !== "ROOM_MANAGER") {
-      await sendTelegramMessage(chatId, "Perintah /approve hanya tersedia pada Mode Pengelola Ruangan.");
-      return { ok: true };
-    }
-    await changeRoomBookingStatus(chatId, session, text.slice("/approve ".length).trim(), "Disetujui");
-    return { ok: true };
-  }
-
-  if (text.startsWith("/reject ")) {
-    if (session.mode !== "ROOM_MANAGER") {
-      await sendTelegramMessage(chatId, "Perintah /reject hanya tersedia pada Mode Pengelola Ruangan.");
-      return { ok: true };
-    }
-    const parts = text.slice("/reject ".length).trim().split(/\s+/);
-    const bookingCode = parts.shift() || "";
-    const reason = parts.join(" ");
-    if (!reason) {
-      await sendTelegramMessage(chatId, "Format penolakan: /reject KODE alasan penolakan");
-      return { ok: true };
-    }
-    await changeRoomBookingStatus(chatId, session, bookingCode, "Ditolak", reason);
-    return { ok: true };
-  }
-
   if (text === "/rooms") {
     await sendRoomList(chatId);
     return { ok: true };

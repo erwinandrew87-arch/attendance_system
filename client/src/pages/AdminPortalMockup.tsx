@@ -207,7 +207,7 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 3000);
     }
   });
-  const [demoTelegramCodes, setDemoTelegramCodes] = useState<Array<{ id: number; code: string; description: string; mode: "BOOKING" | "STAFF" | "ROOM_MANAGER"; isActive: boolean; createdAt: string }>>([]);
+  const [demoTelegramCodes, setDemoTelegramCodes] = useState<Array<{ id: number; code: string; description: string; isActive: boolean; createdAt: string }>>([]);
   const [roomFormOpen, setRoomFormOpen] = useState(false);
   const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
@@ -808,12 +808,10 @@ export default function AdminPortalMockup() {
                     const code = prompt("Masukkan Kode Akses baru (mis. RUANGIC2026):");
                     if (!code) return;
                     const desc = prompt("Keterangan / Cabang / PIC:") || "Akses Bot Telegram";
-                    const requestedMode = (prompt("Mode: BOOKING, STAFF, atau ROOM_MANAGER:") || "BOOKING").trim().toUpperCase();
-                    const mode = requestedMode === "STAFF" || requestedMode === "ROOM_MANAGER" ? requestedMode : "BOOKING";
                     if (isLiveAdmin) {
-                      createTelegramCodeMutation.mutate({ code: code.toUpperCase().trim(), description: desc, mode });
+                      createTelegramCodeMutation.mutate({ code: code.toUpperCase().trim(), description: desc });
                     } else {
-                      setDemoTelegramCodes([{ id: Date.now(), code: code.toUpperCase().trim(), description: desc, mode, isActive: true, createdAt: new Date().toISOString() }, ...demoTelegramCodes]);
+                      setDemoTelegramCodes([{ id: Date.now(), code: code.toUpperCase().trim(), description: desc, isActive: true, createdAt: new Date().toISOString() }, ...demoTelegramCodes]);
                       setToastMsg("Kode akses ditambahkan.");
                       window.setTimeout(() => setToastMsg(""), 3000);
                     }
@@ -826,7 +824,6 @@ export default function AdminPortalMockup() {
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
                         <th className="px-5 py-4 font-medium">Kode Akses</th>
-                        <th className="px-5 py-4 font-medium">Mode</th>
                         <th className="px-5 py-4 font-medium">Keterangan</th>
                         <th className="px-5 py-4 font-medium">Status</th>
                         <th className="px-5 py-4 font-medium">Dibuat</th>
@@ -837,11 +834,6 @@ export default function AdminPortalMockup() {
                       {(isLiveAdmin ? (telegramCodesQuery.data ?? []) : demoTelegramCodes).map((item) => (
                         <tr key={item.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4 font-mono font-bold text-amber-800">{item.code}</td>
-                          <td className="px-5 py-4">
-                            <Badge className={item.mode === "ROOM_MANAGER" ? "border-violet-200 bg-violet-50 text-violet-700" : item.mode === "STAFF" ? "border-sky-200 bg-sky-50 text-sky-700" : "border-amber-200 bg-amber-50 text-amber-700"}>
-                              {item.mode === "ROOM_MANAGER" ? "Pengelola Ruangan" : item.mode === "STAFF" ? "Karyawan" : "Booking"}
-                            </Badge>
-                          </td>
                           <td className="px-5 py-4 text-slate-700">{item.description || "—"}</td>
                           <td className="px-5 py-4">
                             <Badge className={item.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"}>

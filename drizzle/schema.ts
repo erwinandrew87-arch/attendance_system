@@ -253,7 +253,6 @@ export type InsertBookingRoom = typeof bookingRooms.$inferInsert;
 export const telegramAccessCodes = mysqlTable("telegram_access_codes", {
   id: int("id").primaryKey().autoincrement(),
   code: varchar("code", { length: 128 }).notNull().unique(),
-  mode: mysqlEnum("mode", ["BOOKING", "STAFF", "ROOM_MANAGER"]).default("BOOKING").notNull(),
   description: varchar("description", { length: 255 }),
   isActive: boolean("isActive").default(true).notNull(),
   createdBy: varchar("createdBy", { length: 255 }),
