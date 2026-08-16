@@ -113,7 +113,9 @@ async function googleRequest<T>(url: string, init: RequestInit, accessToken: str
   if (!response.ok) {
     const rawMsg = body.error?.message ?? "";
     if (response.status === 403 && (rawMsg.toLowerCase().includes("has not been used") || rawMsg.toLowerCase().includes("disabled") || rawMsg.toLowerCase().includes("is not enabled"))) {
-      throw new Error(`Google Sheets API belum diaktifkan pada project Google Cloud akun layanan Anda. Aktifkan terlebih dahulu di https://console.developers.google.com/apis/api/sheets.googleapis.com/overview, lalu tunggu beberapa menit dan coba kembali.`);
+      const matchProj = rawMsg.match(/project\s+(\d+|\w+)/i);
+      const projectId = matchProj ? matchProj[1] : "867083474725";
+      throw new Error(`Google Sheets API belum diaktifkan pada project Google Cloud akun layanan Anda (Project ID: ${projectId}). Aktifkan terlebih dahulu di https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=${projectId}, lalu tunggu beberapa menit dan coba kembali.`);
     }
     throw new Error(`Google API gagal (${response.status}): ${rawMsg || "periksa Spreadsheet ID dan pastikan akun layanan (service account) memiliki hak akses Editor."}`);
   }

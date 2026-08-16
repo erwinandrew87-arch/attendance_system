@@ -3393,3 +3393,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Sederhanakan UI form Backup Admin agar hanya meminta Spreadsheet ID saja.
 - [x] Ubah server/googleBackup.ts dan server/routers.ts agar murni menggunakan upload ke Google Sheets tanpa mencoba upload file JSON ke My Drive service account.
 - [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
+
+## Perbaikan URL Aktivasi Google Sheets API dengan Project ID Dinamis — 2026-08-16
+- [x] Parse `project_id` dari file JSON kredensial service account (`GOOGLE_SERVICE_ACCOUNT_JSON`).
+- [x] Gunakan `project_id` tersebut untuk membangun URL aktivasi Sheets API yang akurat (`https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=...`).
+- [x] Perbarui pesan error pada `server/googleBackup.ts` agar menyertakan project ID yang benar.
+- [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
