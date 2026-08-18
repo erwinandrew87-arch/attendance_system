@@ -3411,13 +3411,17 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
 
 ## Penambahan Fitur Edit Jadwal, Ruangan, dan Pembatalan Booking (Room Manager) — 2026-08-18
-- [ ] Buat prosedur tRPC `roomBooking.staffUpdateBookingDetails` untuk mengubah tanggal, waktu mulai/selesai, daftar ruangan, status (Disetujui/Ditolak/Batal), dan catatan pengelola dengan validasi bentrok jadwal ruangan.
-- [ ] Perbarui modal `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` agar pengelola dapat memilih ulang tanggal, jam, ruangan, serta tombol status Batal.
-- [ ] Kirim notifikasi Telegram otomatis kepada pemohon apabila jadwal, ruangan, atau status booking diubah oleh pengelola.
-- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+- [x] Buat prosedur tRPC `roomBooking.staffUpdateBookingDetails` untuk mengubah tanggal, waktu mulai/selesai, daftar ruangan, status (Disetujui/Ditolak/Batal), dan catatan pengelola dengan validasi bentrok jadwal ruangan.
+- [x] Perbarui modal `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` agar pengelola dapat memilih ulang tanggal, jam, ruangan, serta tombol status Batal.
+- [x] Kirim notifikasi Telegram otomatis kepada pemohon apabila jadwal, ruangan, atau status booking diubah oleh pengelola.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Penambahan Kalender Bulanan & Edit Lengkap pada Pengelola Ruangan Staff — 2026-08-18
-- [ ] Pastikan import operator `ne` dan `inArray` di `server/routers.ts` sudah benar agar prosedur `staffUpdateBookingDetails` bebas error TypeScript.
-- [ ] Tambahkan Kalender Bulanan Interaktif pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` lengkap dengan navigasi bulan, daftar kegiatan/ruangan per tanggal, dan klik tanggal untuk melihat detail booking.
-- [ ] Lengkapi modal Kelola booking agar pengelola dapat mengganti tanggal, waktu, ruangan, status (termasuk Batal), dan catatan dengan validasi bentrok.
+- [x] Pastikan import operator `ne` dan `inArray` di `server/routers.ts` sudah benar agar prosedur `staffUpdateBookingDetails` bebas error TypeScript.
+- [x] Tambahkan Kalender Bulanan Interaktif pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` lengkap dengan navigasi bulan, daftar kegiatan/ruangan per tanggal, dan klik tanggal untuk melihat detail booking.
+- [x] Lengkapi modal Kelola booking agar pengelola dapat mengganti tanggal, waktu, ruangan, status (termasuk Batal), dan catatan dengan validasi bentrok.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Detail Tanggal Kalender Pengelola Ruangan Staff — 2026-08-18
+- [ ] Tambahkan state `selectedCalendarDate` pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` untuk menampilkan popup daftar seluruh booking pada tanggal yang diklik.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

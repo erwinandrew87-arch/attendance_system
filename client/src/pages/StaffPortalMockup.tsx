@@ -1129,6 +1129,7 @@ function StaffRoomManagerDashboard() {
 
   // Calendar month state
   const [calendarDate, setCalendarDate] = useState(new Date());
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
 
   const updateDetailsMutation = trpc.roomBooking.staffUpdateBookingDetails.useMutation({
     onSuccess: () => {
@@ -1212,24 +1213,32 @@ function StaffRoomManagerDashboard() {
           <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-600 pb-2">
             <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
           </div>
-          <div className="grid grid-cols-7 gap-1">
-            {calendarDays.map((item, idx) => {
-              if (!item) return <div key={`empty-${idx}`} className="h-24 rounded-xl bg-slate-50/40 p-1"></div>;
-              const dayBookings = bookings.filter((b) => b.eventDate === item.dateStr && b.status === "Disetujui");
-              return (
-                <div key={item.dateStr} className="h-24 overflow-y-auto rounded-xl border border-amber-100/60 bg-white p-1.5 shadow-2xs hover:border-amber-300">
-                  <div className="text-[11px] font-bold text-slate-800 mb-1">{item.day}</div>
-                  <div className="space-y-1">
-                    {dayBookings.map((b) => (
-                      <div key={b.id} onClick={() => openEditModal(b)} className="cursor-pointer rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-900 border border-amber-200 truncate hover:bg-amber-100" title={`${b.eventPurpose} (${b.startTime}-${b.endTime})`}>
-                        {b.startTime} {b.eventPurpose}
+              <div className="grid grid-cols-7 gap-1">
+                {calendarDays.map((item, idx) => {
+                  if (!item) return <div key={`empty-${idx}`} className="h-24 rounded-xl bg-slate-50/40 p-1"></div>;
+                  const dayBookings = bookings.filter((b) => b.eventDate === item.dateStr && b.status === "Disetujui");
+                  return (
+                    <div key={item.dateStr} onClick={() => setSelectedCalendarDate(item.dateStr)} className="h-24 overflow-y-auto rounded-xl border border-amber-100/60 bg-white p-1.5 shadow-2xs hover:border-amber-400 cursor-pointer transition hover:bg-amber-50/30">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[11px] font-bold text-slate-800">{item.day}</span>
+                        {dayBookings.length > 0 && (
+                          <span className="rounded-full bg-amber-700 text-white text-[9px] px-1.5 py-0.2 font-bold">{dayBookings.length}</span>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      <div className="space-y-1">
+                        {dayBookings.slice(0, 2).map((b) => (
+                          <div key={b.id} onClick={(e) => { e.stopPropagation(); openEditModal(b); }} className="cursor-pointer rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-900 border border-amber-200 truncate hover:bg-amber-100" title={`${b.eventPurpose} (${b.startTime}-${b.endTime})`}>
+                            {b.startTime} {b.eventPurpose}
+                          </div>
+                        ))}
+                        {dayBookings.length > 2 && (
+                          <div className="text-[9px] text-amber-800 font-bold text-center">+{dayBookings.length - 2} lagi (Klik)</div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
         </CardContent>
       </Card>
 
@@ -1319,6 +1328,65 @@ function StaffRoomManagerDashboard() {
       </Card>
 
       {/* Modal Kelola & Edit Lengkap */}
+      {/* Modal Daftar Booking pada Tanggal yang Diklik */}
+      {selectedCalendarDate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 my-8">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Daftar Pemesanan Tanggal: {selectedCalendarDate}</h3>
+                <p className="text-xs text-slate-500">Semua kegiatan dan penggunaan ruangan pada tanggal tersebut.</p>
+              </div>
+              <button type="button" onClick={() => setSelectedCalendarDate(null)} className="text-slate-400 hover:text-slate-700"><X className="h-5 w-5" /></button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto space-y-3">
+              {bookings.filter(b => b.eventDate === selectedCalendarDate).length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-500">Tidak ada pemesanan ruangan pada tanggal ini.</div>
+              ) : (
+                bookings.filter(b => b.eventDate === selectedCalendarDate).map((b) => (
+                  <div key={b.id} className="rounded-xl border border-amber-200 bg-amber-50/30 p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-bold text-slate-900 text-sm">{b.bookingCode}</span>
+                        <span className={`ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          b.status === "Disetujui" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                          b.status === "Ditolak" ? "bg-red-50 text-red-700 border border-red-200" :
+                          b.status === "Batal" ? "bg-slate-100 text-slate-600 border border-slate-200" :
+                          "bg-amber-50 text-amber-700 border border-amber-200"
+                        }`}>{b.status}</span>
+                      </div>
+                      <Button type="button" size="sm" onClick={() => { setSelectedCalendarDate(null); openEditModal(b); }} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-8">
+                        Kelola / Ubah
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                      <div>
+                        <p><strong className="text-slate-900">Pemohon:</strong> {b.applicantName} ({b.applicantPhone})</p>
+                        <p><strong className="text-slate-900">Keperluan:</strong> {b.eventPurpose}</p>
+                      </div>
+                      <div>
+                        <p><strong className="text-slate-900">Waktu:</strong> Pukul {b.startTime} - {b.endTime}</p>
+                        <p><strong className="text-slate-900">Ruangan:</strong> {b.rooms?.map((r: any) => `${r.roomName} (${r.branch})`).join(", ") || "-"}</p>
+                      </div>
+                    </div>
+                    {b.adminNotes && (
+                      <div className="text-[11px] text-amber-900 bg-amber-100/60 rounded p-2">
+                        <strong>Catatan Pengelola:</strong> {b.adminNotes}
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2 border-t">
+              <Button type="button" variant="outline" onClick={() => setSelectedCalendarDate(null)} className="text-xs">Tutup</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {selectedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm overflow-y-auto">
           <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 my-8">
