@@ -3443,6 +3443,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Perbaikan Rules of Hooks StaffPortalDashboard — 2026-08-18
-- [ ] Periksa bagian render `StaffPortalDashboard` di `StaffPortalMockup.tsx` yang memanggil `trpc.*.useMutation` atau `useQuery` di dalam blok `(() => { ... })()` kondisional (misalnya pada tab `Daftar Tugas`).
-- [ ] Pindahkan semua hook tersebut ke tingkat atas komponen `StaffPortalDashboard` agar urutan pemanggilan hook selalu konsisten di setiap render.
+- [x] Periksa bagian render `StaffPortalDashboard` di `StaffPortalMockup.tsx` yang memanggil `trpc.*.useMutation` atau `useQuery` di dalam blok `(() => { ... })()` kondisional (misalnya pada tab `Daftar Tugas`).
+- [x] Pindahkan semua hook tersebut ke tingkat atas komponen `StaffPortalDashboard` agar urutan pemanggilan hook selalu konsisten di setiap render.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Perbaikan Tambah Tugas Staff & Sinkronisasi Admin — 2026-08-18
+- [ ] Ubah form Tambah Tugas di `StaffPortalMockup.tsx` agar menggunakan mutasi tRPC (`tasks.createTask` atau prosedur serupa) alih-alih sekadar menampilkan alert statis.
+- [ ] Pastikan tugas yang dikirimkan oleh staff terikat ke profil staff yang bersangkutan dan langsung muncul di `taskListQuery` serta terlihat di Portal Admin.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

@@ -231,6 +231,28 @@ function StaffPortalDashboard() {
   const taskListQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLive, retry: false, refetchOnWindowFocus: true });
   const [selectedTaskCategory, setSelectedTaskCategory] = useState("");
   const [selectedTaskSubCategory, setSelectedTaskSubCategory] = useState("");
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskDueDate, setNewTaskDueDate] = useState("2026-08-25");
+  const [newTaskPriority, setNewTaskPriority] = useState<"Rendah" | "Sedang" | "Tinggi" | "Darurat">("Sedang");
+  const [newTaskDescription, setNewTaskDescription] = useState("");
+  const [taskSubmittedMessage, setTaskSubmittedMessage] = useState("");
+  const [taskErrorMessage, setTaskErrorMessage] = useState("");
+
+  const createTaskMutation = trpc.tasks.createTask.useMutation({
+    onSuccess: async () => {
+      setTaskSubmittedMessage("Selamat, tugas Anda telah berhasil dikirim.");
+      setTaskErrorMessage("");
+      setNewTaskTitle("");
+      setNewTaskDescription("");
+      setSelectedTaskCategory("");
+      setSelectedTaskSubCategory("");
+      await utils.tasks.listTasks.invalidate();
+    },
+    onError: (err) => {
+      setTaskErrorMessage(err.message);
+      setTaskSubmittedMessage("");
+    },
+  });
 
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [activityDate, setActivityDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -461,8 +483,18 @@ function StaffPortalDashboard() {
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader><CardTitle className="text-base text-slate-900">Tambah Tugas Baru</CardTitle><p className="mt-1 text-xs text-slate-500">Isi detail pekerjaan, kategori, estimasi tanggal selesai, dan tingkat prioritas.</p></CardHeader>
                 <CardContent className="space-y-4 p-6">
+                  {taskSubmittedMessage && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+                      {taskSubmittedMessage}
+                    </div>
+                  )}
+                  {taskErrorMessage && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
+                      {taskErrorMessage}
+                    </div>
+                  )}
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2"><Label>Nama Tugas</Label><Input placeholder="Contoh: Penyusunan Laporan Bulanan PIC" className="h-11 border-slate-200" /></div>
+                    <div className="space-y-2"><Label>Nama Tugas</Label><Input value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} placeholder="Contoh: Penyusunan Laporan Bulanan PIC" className="h-11 border-slate-200" /></div>
                     <div className="space-y-2">
                       <Label htmlFor="staff-task-category">Kategori</Label>
                       <select id="staff-task-category" value={selectedTaskCategory} onChange={(event) => { setSelectedTaskCategory(event.target.value); setSelectedTaskSubCategory(""); }} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
@@ -477,18 +509,40 @@ function StaffPortalDashboard() {
                         {taskSubCategoryNames.map((subCategoryName) => <option key={subCategoryName} value={subCategoryName}>{subCategoryName}</option>)}
                       </select>
                     </div>
-                    <div className="space-y-2"><Label>Estimasi Tanggal Selesai</Label><Input type="date" defaultValue="2026-08-25" className="h-11 border-slate-200" /></div>
+                    <div className="space-y-2"><Label>Estimasi Tanggal Selesai</Label><Input type="date" value={newTaskDueDate} onChange={(e) => setNewTaskDueDate(e.target.value)} className="h-11 border-slate-200" /></div>
                     <div className="space-y-2">
                       <Label>Tingkat Prioritas</Label>
-                      <select defaultValue="normal" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
-                        <option value="high">Tinggi (High)</option>
-                        <option value="normal">Normal</option>
-                        <option value="low">Rendah (Low)</option>
+                      <select value={newTaskPriority} onChange={(e) => setNewTaskPriority(e.target.value as any)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
+                        <option value="Tinggi">Tinggi</option>
+                        <option value="Sedang">Sedang</option>
+                        <option value="Rendah">Rendah</option>
+                        <option value="Darurat">Darurat</option>
                       </select>
                     </div>
-                    <div className="sm:col-span-2 space-y-2"><Label>Deskripsi Pekerjaan</Label><textarea placeholder="Tuliskan rincian tugas secara lengkap..." className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" /></div>
+                    <div className="sm:col-span-2 space-y-2"><Label>Deskripsi Pekerjaan</Label><textarea value={newTaskDescription} onChange={(e) => setNewTaskDescription(e.target.value)} placeholder="Tuliskan rincian tugas secara lengkap..." className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" /></div>
                   </div>
-                  <Button type="button" onClick={() => alert("Selamat, tugas Anda telah berhasil dikirim.")} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">Kirim Tugas</Button>
+                  <Button type="button" onClick={() => {
+                    if (!newTaskTitle.trim()) {
+                      setTaskErrorMessage("Nama tugas wajib diisi.");
+                      return;
+                    }
+                    if (!selectedTaskCategory) {
+                      setTaskErrorMessage("Pilih kategori terlebih dahulu.");
+                      return;
+                    }
+                    const matchedCat = taskCategories.find((c: any) => c.categoryName === selectedTaskCategory && (selectedTaskSubCategory ? c.subCategoryName === selectedTaskSubCategory : !c.subCategoryName));
+                    const categoryId = matchedCat ? matchedCat.id : taskCategories[0]?.id || 1;
+                    const fullDesc = selectedTaskSubCategory ? `[Sub: ${selectedTaskSubCategory}] ${newTaskDescription}` : newTaskDescription;
+                    createTaskMutation.mutate({
+                      title: newTaskTitle.trim(),
+                      description: fullDesc,
+                      categoryId,
+                      dueDate: newTaskDueDate || "2026-08-25",
+                      priority: newTaskPriority,
+                    });
+                  }} disabled={createTaskMutation.isPending} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">
+                    {createTaskMutation.isPending ? "Mengirim..." : "Kirim Tugas"}
+                  </Button>
                 </CardContent>
               </Card>
             </div>
