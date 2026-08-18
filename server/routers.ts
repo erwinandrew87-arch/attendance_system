@@ -552,32 +552,39 @@ export const appRouter = router({
         }
 
         if (csvBuffer) {
-          let processor: AttendanceProcessor | null = null;
-          let selectedPeriodWasEmpty = false;
+          // Always run processor without strict date clipping first to get all uploaded rows,
+          // then optionally filter or return all attendance so staff never see an empty table if their upload spans different dates.
+          let fullProcessor: AttendanceProcessor | null = null;
           try {
-            processor = new AttendanceProcessor(
-              csvBuffer,
-              input?.startDate || undefined,
-              input?.endDate || undefined,
-              staffDirectory,
-            );
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            if (input?.startDate && input?.endDate && message.includes("rentang tanggal")) {
-              processor = new AttendanceProcessor(csvBuffer, undefined, undefined, staffDirectory);
-              selectedPeriodWasEmpty = true;
-            } else {
-              processor = null;
-            }
+            fullProcessor = new AttendanceProcessor(csvBuffer, undefined, undefined, staffDirectory);
+          } catch {
+            fullProcessor = null;
           }
 
-          if (processor) {
-            const summary = processor.get_summary();
-            const personDataById = profile.personId ? processor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };
+          if (fullProcessor) {
+            const summary = fullProcessor.get_summary();
+            const personDataById = profile.personId ? fullProcessor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };
             const personData = personDataById.attendance.length > 0
               ? personDataById
-              : processor.get_person_attendance_by_name(personName);
-            const finalAttendance = personData.attendance.length > 0 ? personData.attendance : (processor.get_person_attendance_by_name(personName).attendance);
+              : fullProcessor.get_person_attendance_by_name(personName);
+            
+            // If requested dates are provided, try filtering; if resulting attendance is empty, fallback to full attendance for this person
+            let finalAttendance = personData.attendance;
+            if (input?.startDate && input?.endDate && finalAttendance.length > 0) {
+              const filtered = finalAttendance.filter(row => {
+                // row.date is DD/MM/YYYY
+                const parts = row.date.split("/");
+                if (parts.length === 3) {
+                  const iso = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                  return iso >= input.startDate! && iso <= input.endDate!;
+                }
+                return true;
+              });
+              if (filtered.length > 0) {
+                finalAttendance = filtered;
+              }
+            }
+
             return {
               attendance: finalAttendance,
               leaveBalance,
