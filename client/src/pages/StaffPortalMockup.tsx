@@ -700,6 +700,32 @@ function StaffPortalDashboard() {
                                       <span className="text-[11px] text-emerald-700 font-medium">Foto bukti terlampir</span>
                                     </div>
                                   )}
+
+                                  {/* Sub-aktivitas bertingkat */}
+                                  <div className="mt-3 rounded-xl border border-amber-200/60 bg-amber-50/30 p-3 space-y-2">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-semibold text-slate-800">Aktivitas / Progress ({task.activities?.length || 0})</span>
+                                      <Button size="sm" variant="outline" className="h-7 text-xs border-amber-300 text-amber-900 bg-amber-50" onClick={() => {
+                                        setSelectedTaskForActivity(task.id);
+                                        setActiveNav("Tambah Aktivitas");
+                                      }}>+ Tambah Aktivitas</Button>
+                                    </div>
+                                    {task.activities && task.activities.length > 0 ? (
+                                      <div className="space-y-1.5 pt-1">
+                                        {task.activities.map((act: any) => (
+                                          <div key={act.id} className="flex items-start justify-between rounded-lg bg-white p-2 border border-slate-200/85 text-xs shadow-2xs">
+                                            <div>
+                                              <p className="font-semibold text-slate-900">{act.activityTitle}</p>
+                                              {act.notes && <p className="text-slate-600 mt-0.5">{act.notes}</p>}
+                                            </div>
+                                            <span className="text-[10px] text-slate-400">{act.activityDate}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <p className="text-[11px] text-slate-500 italic">Belum ada aktivitas bertingkat yang ditambahkan untuk tugas ini.</p>
+                                    )}
+                                  </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
                                   <Button size="sm" variant="outline" className="border-slate-200 text-slate-700" onClick={() => {

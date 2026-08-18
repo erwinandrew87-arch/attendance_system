@@ -3462,3 +3462,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Tambahkan tombol Edit, Catatan (Notes), dan Upload Foto bukti pengerjaan pada daftar tugas staff.
 - [ ] Perbarui schema Drizzle dan prosedur tRPC (`tasks`) untuk mendukung penyimpanan catatan dan lampiran foto (URL S3).
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Aktivitas Bertingkat di Dalam Satu Tugas Utama — 2026-08-18
+- [ ] Perbarui router tRPC `tasks` di `server/routers.ts` agar mengambil daftar aktivitas (`taskActivities`) beserta relasinya saat mengambil daftar tugas (`listTasks`), sehingga setiap tugas memuat riwayat aktivitasnya.
+- [ ] Perbarui komponen Daftar Tugas di `StaffPortalMockup.tsx` agar setiap kartu tugas menampilkan accordion atau daftar riwayat aktivitas yang telah ditambahkan (misal meeting, revisi, pengerjaan tahap 1).
+- [ ] Sediakan tombol "Tambah Aktivitas" langsung di dalam kartu atau modal detail tugas tersebut agar staff dapat mencatat progress bertahap tanpa membuat tugas baru.
+- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

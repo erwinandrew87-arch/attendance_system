@@ -1114,10 +1114,17 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return [];
       const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+      const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
+      
+      const combined = list.map(t => ({
+        ...t,
+        activities: allActivities.filter(a => a.taskId === t.id)
+      }));
+
       if (ctx.user.role === 'admin') {
-        return list;
+        return combined;
       }
-      return list.filter(t => t.staffId === String(ctx.user.id));
+      return combined.filter(t => t.staffId === String(ctx.user.id));
     }),
 
     createTask: protectedProcedure
