@@ -166,6 +166,9 @@ export const tasks = mysqlTable("tasks", {
   isOnTime: int("isOnTime").default(0), // 0 or 1 — selesai sesuai estimasi
   isDelayedForOther: int("isDelayedForOther").default(0), // 0 or 1 (ditunda karena pihak lain, excluded from KPI)
   kpiScore: varchar("kpiScore", { length: 64 }), // e.g. "5/5"
+  kpiAccuracyScore: int("kpiAccuracyScore").default(0), // 1-5 Ketepatan
+  kpiCommunicationScore: int("kpiCommunicationScore").default(0), // 1-5 Komunikasi
+  kpiCreativityScore: int("kpiCreativityScore").default(0), // 1-5 Kreativitas
   adminReviewNotes: text("adminReviewNotes"),
   proofPhotoUrl: text("proofPhotoUrl"),
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),

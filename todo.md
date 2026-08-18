@@ -3470,6 +3470,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Penghapusan Menu Mandiri Tambah Aktivitas — 2026-08-18
-- [ ] Hapus menu "Tambah Aktivitas" dari sidebar navigasi Portal Staff di `StaffPortalMockup.tsx`.
-- [ ] Sediakan modal atau form input "Tambah Aktivitas" langsung di dalam kartu/detail tugas yang bersangkutan.
+- [x] Hapus menu "Tambah Aktivitas" dari sidebar navigasi Portal Staff di `StaffPortalMockup.tsx`.
+- [x] Sediakan modal atau form input "Tambah Aktivitas" langsung di dalam kartu/detail tugas yang bersangkutan.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Implementasi Modul KPI Ketepatan, Komunikasi, dan Kreativitas — 2026-08-18
+- [ ] Perbarui schema tabel tugas di `drizzle/schema.ts` untuk menyimpan nilai penilaian atasan: `kpiAccuracyScore` (Ketepatan), `kpiCommunicationScore` (Komunikasi), `kpiCreativityScore` (Kreativitas), dan `adminReviewNotes` (Catatan Atasan).
+- [ ] Perbarui router tRPC `tasks` di `server/routers.ts` untuk mendukung prosedur penyimpanan review KPI atasan.
+- [ ] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar saat meninjau tugas selesai, admin dapat memasukkan nilai Ketepatan, Komunikasi, dan Kreativitas (skala 1-5) serta catatan, dengan pengecualian otomatis untuk tugas berstatus Tertunda.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

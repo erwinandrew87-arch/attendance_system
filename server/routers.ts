@@ -1222,30 +1222,26 @@ export const appRouter = router({
     reviewAndCompleteTask: protectedProcedure
       .input(z.object({
         id: z.number().int(),
-        hasCommunication: z.number().int(),
-        hasCreativity: z.number().int(),
-        isAccurate: z.number().int(),
-        isOnTime: z.number().int(),
-        isDelayedForOther: z.number().int(),
+        kpiAccuracyScore: z.number().int().min(1).max(5),
+        kpiCommunicationScore: z.number().int().min(1).max(5),
+        kpiCreativityScore: z.number().int().min(1).max(5),
         adminReviewNotes: z.string().optional(),
-        adminEstimatedDueDate: z.string().optional(),
-        kpiScore: z.string(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const avgScore = Number(((input.kpiAccuracyScore + input.kpiCommunicationScore + input.kpiCreativityScore) / 3).toFixed(1));
+        const kpiScoreStr = `${avgScore}/5`;
+
         await db.update(tasks).set({
           status: "Selesai",
-          hasCommunication: input.hasCommunication,
-          hasCreativity: input.hasCreativity,
-          isAccurate: input.isAccurate,
-          isOnTime: input.isOnTime,
-          isDelayedForOther: input.isDelayedForOther,
+          kpiAccuracyScore: input.kpiAccuracyScore,
+          kpiCommunicationScore: input.kpiCommunicationScore,
+          kpiCreativityScore: input.kpiCreativityScore,
+          kpiScore: kpiScoreStr,
           adminReviewNotes: input.adminReviewNotes || null,
-          adminEstimatedDueDate: input.adminEstimatedDueDate || null,
-          kpiScore: input.kpiScore,
         }).where(eq(tasks.id, input.id));
 
         return { success: true };

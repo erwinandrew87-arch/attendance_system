@@ -148,7 +148,18 @@ export default function AdminPortalMockup() {
   const [taskViewMode, setTaskViewMode] = useState<"grid" | "list">("list");
   const [taskKind, setTaskKind] = useState<"Sekali jalan" | "Rutin">("Sekali jalan");
   const [annualLeaveDraft, setAnnualLeaveDraft] = useState<Record<number, string>>({});
-  const [taskReviewState, setTaskReviewState] = useState<Record<number, { hasCommunication: boolean; hasCreativity: boolean; isAccurate: boolean; isOnTime: boolean; isDelayed: boolean; notes: string; estimatedDueDate: string }>>({});
+  const [taskReviewState, setTaskReviewState] = useState<Record<number, { accuracy: number; communication: number; creativity: number; notes: string }>>({});
+  const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
+    onSuccess: async () => {
+      await tasksQuery.refetch();
+      setToastMsg("Tugas diselesaikan dan penilaian KPI tersimpan.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (err) => {
+      setToastMsg("Gagal menyimpan review tugas: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
   const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
   const [leaveNoteDraft, setLeaveNoteDraft] = useState<Record<number, string>>({});
   const [itemNoteDraft, setItemNoteDraft] = useState<Record<number, string>>({});
@@ -389,6 +400,8 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 4500);
     },
   });
+
+
   const [taskForm, setTaskForm] = useState<AdminTaskFormState>(emptyAdminTaskForm);
   const [invBranchFilter, setInvBranchFilter] = useState("Semua");
   const [invRoomFilter, setInvRoomFilter] = useState("");
@@ -466,10 +479,7 @@ export default function AdminPortalMockup() {
     onSuccess: async () => { await staffProfilesQuery.refetch(); setToastMsg("Saldo cuti tahunan diperbarui."); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal memperbarui saldo cuti: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
-  const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
-    onSuccess: async () => { await tasksQuery.refetch(); setToastMsg("Tugas diselesaikan dan penilaian KPI tersimpan."); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal menyimpan review tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
-  });
+
   const delayTaskMutation = trpc.tasks.setTaskDelayed.useMutation({
     onSuccess: async () => { await tasksQuery.refetch(); setToastMsg("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
@@ -1648,8 +1658,8 @@ export default function AdminPortalMockup() {
                 <CardContent className="p-5">
                   <div className={taskViewMode === "grid" ? "grid gap-4 xl:grid-cols-2" : "space-y-4"}>
                     {(isLiveAdmin ? filteredTasks : []).map((task: any) => {
-                      const draft = taskReviewState[task.id] ?? { hasCommunication: Boolean(task.hasCommunication), hasCreativity: Boolean(task.hasCreativity), isAccurate: true, isOnTime: task.status !== "Terlambat", isDelayed: Boolean(task.isDelayedForOther), notes: task.adminReviewNotes ?? "", estimatedDueDate: task.adminEstimatedDueDate ?? task.dueDate ?? "" };
-                      const score = Number((Number(draft.hasCommunication) + Number(draft.hasCreativity) + Number(draft.isAccurate) * 2 + Number(draft.isOnTime)).toFixed(1));
+                      const draft = taskReviewState[task.id] ?? { accuracy: Number(task.kpiAccuracyScore ?? 4), communication: Number(task.kpiCommunicationScore ?? 4), creativity: Number(task.kpiCreativityScore ?? 4), notes: task.adminReviewNotes ?? "" };
+                      const score = Number(((draft.accuracy + draft.communication + draft.creativity) / 3).toFixed(1));
                       const isSubmitted = task.status === "Submit Done" || task.status === "Terlambat";
                       const isLate = task.status === "Terlambat" || (task.dueDate && new Date(`${task.dueDate}T23:59:59`) < new Date() && task.status !== "Selesai");
                       const updateDraft = (patch: Partial<typeof draft>) => setTaskReviewState((current) => ({ ...current, [task.id]: { ...draft, ...patch } }));
@@ -1661,7 +1671,53 @@ export default function AdminPortalMockup() {
                           </div>
                           <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.1fr]">
                             <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan</p>{task.proofPhotoUrl ? <a href={task.proofPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-medium text-amber-700 hover:underline">Buka foto bukti yang dikirim staff</a> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim foto bukti pekerjaan.</p>}{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
-                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI sebelum tugas diselesaikan</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.hasCommunication} onChange={(event) => updateDraft({ hasCommunication: event.target.checked })} className="rounded text-amber-600" />Komunikasi bidang terkait <span className="ml-auto text-slate-400">1 pt</span></label><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.hasCreativity} onChange={(event) => updateDraft({ hasCreativity: event.target.checked })} className="rounded text-amber-600" />Kreativitas & inovasi <span className="ml-auto text-slate-400">1 pt</span></label><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.isAccurate} onChange={(event) => updateDraft({ isAccurate: event.target.checked })} className="rounded text-amber-600" />Ketepatan hasil kerja <span className="ml-auto text-slate-400">2 pt</span></label><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs"><input type="checkbox" checked={draft.isOnTime} onChange={(event) => updateDraft({ isOnTime: event.target.checked })} className="rounded text-amber-600" />Tepat waktu <span className="ml-auto text-slate-400">1 pt</span></label></div><div className="mt-3 grid gap-3 sm:grid-cols-2"><textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau alasan pengembalian" className="h-20 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" /><input type="date" value={draft.estimatedDueDate} onChange={(event) => updateDraft({ estimatedDueDate: event.target.value })} className="h-10 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-amber-400" aria-label="Estimasi tanggal selesai dari Admin" /></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-slate-500">Grade sementara: <strong className="text-amber-700">{score >= 4.5 ? "A" : score >= 3.5 ? "B" : score >= 2.5 ? "C" : "D"}</strong> ({score}/5)</span><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => delayTaskMutation.mutate({ id: task.id, notes: draft.notes || "Mohon lengkapi pekerjaan sesuai catatan Admin.", estimatedDueDate: draft.estimatedDueDate || undefined })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan ke Staff</Button>{isSubmitted && <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, hasCommunication: draft.hasCommunication ? 1 : 0, hasCreativity: draft.hasCreativity ? 1 : 0, isAccurate: draft.isAccurate ? 1 : 0, isOnTime: draft.isOnTime ? 1 : 0, isDelayedForOther: draft.isDelayed ? 1 : 0, adminReviewNotes: draft.notes || undefined, adminEstimatedDueDate: draft.estimatedDueDate || undefined, kpiScore: `${score}/5` })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Selesaikan & Simpan KPI</Button>}</div></div></div>
+                            <div className="rounded-xl border border-amber-100 bg-white p-4">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI Atasan (Skala 1 - 5)</p>
+                              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                                <div>
+                                  <label className="text-[11px] font-medium text-slate-600">1. Ketepatan</label>
+                                  <select value={draft.accuracy} onChange={(event) => updateDraft({ accuracy: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
+                                    <option value={5}>5 - Sangat Tepat / Sempurna</option>
+                                    <option value={4}>4 - Tepat Sesuai SLA</option>
+                                    <option value={3}>3 - Cukup Tepat</option>
+                                    <option value={2}>2 - Kurang Tepat</option>
+                                    <option value={1}>1 - Sangat Terlambat</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-medium text-slate-600">2. Komunikasi</label>
+                                  <select value={draft.communication} onChange={(event) => updateDraft({ communication: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
+                                    <option value={5}>5 - Sangat Komunikatif</option>
+                                    <option value={4}>4 - Baik & Responsif</option>
+                                    <option value={3}>3 - Cukup</option>
+                                    <option value={2}>2 - Kurang Koordinasi</option>
+                                    <option value={1}>1 - Sulit Dihubungi</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-medium text-slate-600">3. Kreativitas</label>
+                                  <select value={draft.creativity} onChange={(event) => updateDraft({ creativity: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
+                                    <option value={5}>5 - Sangat Inovatif</option>
+                                    <option value={4}>4 - Baik & Inisiatif</option>
+                                    <option value={3}>3 - Standar / Sesuai Arahan</option>
+                                    <option value={2}>2 - Kurang Inisiatif</option>
+                                    <option value={1}>1 - Pasif</option>
+                                  </select>
+                                </div>
+                              </div>
+                              <div className="mt-3">
+                                <textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau arahan atasan..." className="h-16 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" />
+                              </div>
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{score}/5</strong></span>
+                                <div className="flex flex-wrap gap-2">
+                                  <Button type="button" size="sm" variant="outline" onClick={() => delayTaskMutation.mutate({ id: task.id, notes: draft.notes || "Mohon lengkapi pekerjaan.", estimatedDueDate: task.dueDate || undefined })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan ke Staff</Button>
+                                  {isSubmitted && (
+                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: draft.accuracy, kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Simpan Penilaian & Selesaikan</Button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         </article>
                       );
