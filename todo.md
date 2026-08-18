@@ -3554,3 +3554,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Add a regression test that returns attendance rows for a matched Staff profile.
 - [ ] Re-test the live Staff flow, type-check, build, preview, and save a checkpoint.
 - [ ] Move Tertunda status control to Admin panel exclusively
+- [ ] Add task deletion feature in task lists
+- [ ] Correct branding typography to "Puri Intergen Church Work Force" everywhere
+- [ ] Add Admin monthly staff activity calendar with staff and status filters

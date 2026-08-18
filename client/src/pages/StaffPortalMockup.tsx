@@ -106,9 +106,9 @@ function LoginMockup() {
           <section className="p-8 sm:p-10">
             <div className="text-center">
               <div className="mx-auto flex h-16 w-24 items-center justify-center overflow-hidden rounded-2xl border border-amber-100 bg-white p-2 shadow-lg shadow-slate-900/10">
-                <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
+                <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" />
               </div>
-              <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-950">Puri Integen Church Work Force</h1>
+              <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-950">Puri Intergen Church Work Force</h1>
               <p className="mt-1 text-sm font-semibold tracking-wide text-amber-800">Portal Staff</p>
               <p className="mt-1 text-xs text-slate-500">Absensi & Operasional Karyawan</p>
             </div>
@@ -282,6 +282,12 @@ function StaffPortalDashboard() {
   const updateTaskDetailsMutation = trpc.tasks.updateTaskDetails.useMutation({
     onSuccess: async () => {
       setEditingTaskId(null);
+      await utils.tasks.listTasks.invalidate();
+    },
+  });
+
+  const deleteTaskMutation = trpc.tasks.deleteTask.useMutation({
+    onSuccess: async () => {
       await utils.tasks.listTasks.invalidate();
     },
   });
@@ -463,10 +469,10 @@ function StaffPortalDashboard() {
             <Users className="h-5 w-5" />
           </button>
           <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/85 p-1.5">
-            <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
+            <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold tracking-tight text-slate-900">Puri Integen Church Work Force</h1>
+            <h1 className="truncate text-sm font-bold tracking-tight text-slate-900">Puri Intergen Church Work Force</h1>
             <p className="text-[11px] font-medium text-amber-800">Portal Staff</p>
           </div>
         </div>
@@ -755,6 +761,12 @@ function StaffPortalDashboard() {
                                     setEditDueDate(task.dueDate || "2026-08-25");
                                     setEditPriority((task.priority as any) || "Sedang");
                                   }}>Edit</Button>
+
+                                  <Button size="sm" variant="outline" className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100" onClick={() => {
+                                    if (confirm("Apakah Anda yakin ingin menghapus tugas ini?")) {
+                                      deleteTaskMutation.mutate({ id: task.id });
+                                    }
+                                  }}>Hapus</Button>
 
                                   <label className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 hover:bg-amber-100 text-xs">
                                     Upload Foto
