@@ -6,6 +6,8 @@ import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_
 import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
+import { normalizeAttendanceName } from "./attendanceNameMatcher";
+import ExcelJS from "exceljs";
 import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
@@ -37,6 +39,81 @@ async function getAttendanceStaffDirectory(database: any) {
     .select({ personId: staffProfiles.personId, personName: staffProfiles.personName })
     .from(staffProfiles)
     .where(eq(staffProfiles.status, "Aktif"));
+}
+
+function reportCellText(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (value && typeof value === "object" && "text" in value) return String((value as { text?: unknown }).text ?? "");
+  return String(value ?? "").trim();
+}
+
+function reportDateToIso(value: unknown): string {
+  const text = reportCellText(value);
+  const iso = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+  const dmy = text.match(/^(\d{1,2})[\\/. -](\d{1,2})[\\/. -](\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  return "";
+}
+
+function isoDateToDisplay(value: string): string {
+  const [year, month, day] = value.split("-");
+  return year && month && day ? `${day}/${month}/${year}` : "";
+}
+
+async function readLatestAttendanceReport(database: any, personName: string, startDate?: string, endDate?: string) {
+  const [report] = await database.select().from(attendanceReports).orderBy(desc(attendanceReports.createdAt)).limit(1);
+  if (!report?.storageKey) return null;
+
+  try {
+    const { storageGetSignedUrl } = await import("./storage");
+    const reportUrl = await storageGetSignedUrl(report.storageKey);
+    const response = await fetch(reportUrl);
+    if (!response.ok) return null;
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(await response.arrayBuffer()) as any);
+        const target = normalizeAttendanceName(personName);
+    const targetTokens = target.split(" ").filter(Boolean);
+    let matchedWorksheet = workbook.worksheets.find((worksheet) => {
+      const sheetPersonName = reportCellText(worksheet.getCell(1, 2).value);
+      return normalizeAttendanceName(sheetPersonName) === target;
+    });
+    if (!matchedWorksheet) {
+      matchedWorksheet = workbook.worksheets.find((worksheet) => {
+        const sheetPersonName = reportCellText(worksheet.getCell(1, 2).value);
+        const sheetNorm = normalizeAttendanceName(sheetPersonName);
+        if (!sheetNorm) return false;
+        const sheetTokens = sheetNorm.split(" ").filter(Boolean);
+        return sheetTokens.every((token) => targetTokens.includes(token)) || targetTokens.every((token) => sheetTokens.includes(token)) || target.includes(sheetNorm) || sheetNorm.includes(target);
+      });
+    }
+    if (!matchedWorksheet) return null;
+    const worksheet = matchedWorksheet;
+    const attendance: Array<{ date: string; check_in: string; check_out: string }> = [];
+    let firstDate = "";
+    let lastDate = "";
+    let fullFirstDate = "";
+    let fullLastDate = "";
+    for (let rowNumber = 3; rowNumber <= worksheet.rowCount; rowNumber += 1) {
+      const row = worksheet.getRow(rowNumber);
+      const date = reportDateToIso(row.getCell(1).value);
+      if (!date) continue;
+      if (!fullFirstDate || date < fullFirstDate) fullFirstDate = date;
+      if (!fullLastDate || date > fullLastDate) fullLastDate = date;
+      if (startDate && date < startDate) continue;
+      if (endDate && date > endDate) continue;
+      if (!firstDate || date < firstDate) firstDate = date;
+      if (!lastDate || date > lastDate) lastDate = date;
+      attendance.push({
+        date: `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`,
+        check_in: reportCellText(row.getCell(2).value) || "-",
+        check_out: reportCellText(row.getCell(3).value) || "-",
+      });
+    }
+    return { attendance, firstDate: fullFirstDate || firstDate, lastDate: fullLastDate || lastDate, personName };
+  } catch {
+    return null;
+  }
 }
 
 async function assertRoomBookingAvailability(
@@ -463,37 +540,75 @@ export const appRouter = router({
           return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
         }
 
-        const { storageGetSignedUrl } = await import("./storage");
-        const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
-        const csvResp = await fetch(signedUrl);
-        if (!csvResp.ok) {
-          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
+        const staffDirectory = await getAttendanceStaffDirectory(db);
+        let csvBuffer: Buffer | null = null;
+        try {
+          const { storageGetSignedUrl } = await import("./storage");
+          const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
+          const csvResp = await fetch(signedUrl);
+          if (csvResp.ok) csvBuffer = Buffer.from(await csvResp.arrayBuffer());
+        } catch {
+          csvBuffer = null;
         }
 
-        const staffDirectory = await getAttendanceStaffDirectory(db);
-        const processor = new AttendanceProcessor(
-          Buffer.from(await csvResp.text()),
-          input?.startDate || undefined,
-          input?.endDate || undefined,
-          staffDirectory,
-        );
-        const summary = processor.get_summary();
-        const personDataById = profile.personId ? processor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };
-        const personData = personDataById.attendance.length > 0
-          ? personDataById
-          : processor.get_person_attendance_by_name(personName);
-        return {
-          attendance: personData.attendance,
-          leaveBalance,
-          personName: personData.personName || personName,
-          profileMapped: true,
-          datasetAvailable: true,
-          attendanceMatched: personData.attendance.length > 0,
-          attendanceMatchMethod: personDataById.attendance.length > 0 ? "personId" : personData.attendance.length > 0 ? "name" : "none",
-          canManageInventory: profile.canManageInventory,
-          canManageRoomBooking: profile.canManageRoomBooking,
-          dateRange: { start: summary.date_range_start, end: summary.date_range_end },
-        };
+        if (csvBuffer) {
+          let processor: AttendanceProcessor | null = null;
+          let selectedPeriodWasEmpty = false;
+          try {
+            processor = new AttendanceProcessor(
+              csvBuffer,
+              input?.startDate || undefined,
+              input?.endDate || undefined,
+              staffDirectory,
+            );
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            if (input?.startDate && input?.endDate && message.includes("rentang tanggal")) {
+              processor = new AttendanceProcessor(csvBuffer, undefined, undefined, staffDirectory);
+              selectedPeriodWasEmpty = true;
+            } else {
+              processor = null;
+            }
+          }
+
+          if (processor) {
+            const summary = processor.get_summary();
+            const personDataById = profile.personId ? processor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };
+            const personData = personDataById.attendance.length > 0
+              ? personDataById
+              : processor.get_person_attendance_by_name(personName);
+            return {
+              attendance: selectedPeriodWasEmpty ? [] : personData.attendance,
+              leaveBalance,
+              personName: personData.personName || personName,
+              profileMapped: true,
+              datasetAvailable: true,
+              attendanceMatched: !selectedPeriodWasEmpty && personData.attendance.length > 0,
+              attendanceMatchMethod: selectedPeriodWasEmpty ? "dataset-period-sync" : personDataById.attendance.length > 0 ? "personId" : personData.attendance.length > 0 ? "name" : "none",
+              canManageInventory: profile.canManageInventory,
+              canManageRoomBooking: profile.canManageRoomBooking,
+              dateRange: { start: summary.date_range_start, end: summary.date_range_end },
+            };
+          }
+        }
+
+        const reportData = await readLatestAttendanceReport(db, personName, input?.startDate, input?.endDate);
+        if (reportData) {
+          return {
+            attendance: reportData.attendance,
+            leaveBalance,
+            personName: reportData.personName || personName,
+            profileMapped: true,
+            datasetAvailable: true,
+            attendanceMatched: reportData.attendance.length > 0,
+            attendanceMatchMethod: "generated-report",
+            canManageInventory: profile.canManageInventory,
+            canManageRoomBooking: profile.canManageRoomBooking,
+            dateRange: { start: isoDateToDisplay(reportData.firstDate), end: isoDateToDisplay(reportData.lastDate) },
+          };
+        }
+
+        return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
       }),
 
     getLeaveRequests: protectedProcedure.query(async ({ ctx }) => {

@@ -214,6 +214,16 @@ function StaffPortalDashboard() {
     attendancePeriod,
     { enabled: isLive, retry: false, refetchOnWindowFocus: true, refetchOnMount: "always" },
   );
+
+  useEffect(() => {
+    const rangeStart = attendanceQuery.data?.dateRange?.start;
+    if (!attendanceQuery.data?.datasetAvailable || !rangeStart) return;
+    const [day, month, year] = rangeStart.split("/");
+    if (!day || !month || !year) return;
+    const datasetMonth = `${year}-${month.padStart(2, "0")}`;
+    if (datasetMonth !== attendanceMonth) setAttendanceMonth(datasetMonth);
+  }, [attendanceQuery.data?.datasetAvailable, attendanceQuery.data?.dateRange?.start, attendanceMonth]);
+
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLive, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLive, retry: false });
   const calendarRange = useMemo(() => getStaffCalendarRange(calendarMonth), [calendarMonth]);

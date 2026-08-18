@@ -3546,3 +3546,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Restore the Staff Kehadiran periodic table so uploaded attendance data resolves for the logged-in staff profile.
 - [x] Add regression coverage for Staff attendance matching and the removed activity navigation item.
 - [x] Run type-check, tests, build, preview verification, and save a checkpoint.
+
+## Staff attendance still empty — requested 2026-08-18
+- [ ] Inspect the latest attendance file metadata and Florence/Zakaria staff profile mapping.
+- [ ] Verify the stored CSV can be fetched and parsed by the Staff attendance procedure.
+- [ ] Fix the actual dataset, profile ID, name-match, or period-filter cause of the empty table.
+- [ ] Add a regression test that returns attendance rows for a matched Staff profile.
+- [ ] Re-test the live Staff flow, type-check, build, preview, and save a checkpoint.
