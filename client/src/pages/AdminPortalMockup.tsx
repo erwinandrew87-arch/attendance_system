@@ -1662,8 +1662,9 @@ export default function AdminPortalMockup() {
                 <CardContent className="p-5">
                   <div className={taskViewMode === "grid" ? "grid gap-4 xl:grid-cols-2" : "space-y-4"}>
                     {(isLiveAdmin ? filteredTasks : []).map((task: any) => {
-                      const draft = taskReviewState[task.id] ?? { accuracy: Number(task.kpiAccuracyScore ?? 4), communication: Number(task.kpiCommunicationScore ?? 4), creativity: Number(task.kpiCreativityScore ?? 4), notes: task.adminReviewNotes ?? "" };
-                      const score = Number(((draft.accuracy + draft.communication + draft.creativity) / 3).toFixed(1));
+                      const draft = taskReviewState[task.id] ?? { accuracy: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), communication: Number(task.kpiCommunicationScore ?? 4), creativity: Number(task.kpiCreativityScore ?? 4), notes: task.adminReviewNotes ?? "" };
+                      const automaticAccuracy = Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5);
+                      const score = Number(((automaticAccuracy + draft.communication + draft.creativity) / 3).toFixed(1));
                       const isSubmitted = task.status === "Submit Done" || task.status === "Terlambat";
                       const isLate = task.status === "Terlambat" || (task.dueDate && new Date(`${task.dueDate}T23:59:59`) < new Date() && task.status !== "Selesai");
                       const updateDraft = (patch: Partial<typeof draft>) => setTaskReviewState((current) => ({ ...current, [task.id]: { ...draft, ...patch } }));
@@ -1678,15 +1679,10 @@ export default function AdminPortalMockup() {
                             <div className="rounded-xl border border-amber-100 bg-white p-4">
                               <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI Atasan (Skala 1 - 5)</p>
                               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                                <div>
-                                  <label className="text-[11px] font-medium text-slate-600">1. Ketepatan</label>
-                                  <select value={draft.accuracy} onChange={(event) => updateDraft({ accuracy: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
-                                    <option value={5}>5 - Sangat Tepat / Sempurna</option>
-                                    <option value={4}>4 - Tepat Sesuai SLA</option>
-                                    <option value={3}>3 - Cukup Tepat</option>
-                                    <option value={2}>2 - Kurang Tepat</option>
-                                    <option value={1}>1 - Sangat Terlambat</option>
-                                  </select>
+                                <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-3">
+                                  <label className="text-[11px] font-medium text-blue-900">1. Ketepatan (Otomatis)</label>
+                                  <p className="mt-2 text-sm font-bold text-blue-800">{task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5}/5</p>
+                                  <p className="mt-1 text-[10px] leading-4 text-blue-700">Dihitung dari waktu submit dibandingkan deadline.</p>
                                 </div>
                                 <div>
                                   <label className="text-[11px] font-medium text-slate-600">2. Komunikasi</label>
@@ -1713,14 +1709,14 @@ export default function AdminPortalMockup() {
                                 <textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau arahan atasan..." className="h-16 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" />
                               </div>
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{score}/5</strong></span>
+                                <span className="text-xs text-slate-500">Rata-rata KPI Atasan: <strong className="text-amber-700">{score}/5</strong> · Ketepatan otomatis: <strong className="text-blue-700">{task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5}/5</strong></span>
                                 <div className="mt-2 text-xs text-slate-500">
                                   Jumlah Revisi: <strong className="text-amber-700">{task.revisionCount ?? 0}x</strong> (Kualitas Hasil Kerja Otomatis: <strong className="text-amber-700">{task.kpiQualityScore ?? 5}/5</strong>)
                                 </div>
                                 <div className="mt-3 flex flex-wrap gap-2">
                                   <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>
                                   {isSubmitted && (
-                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: draft.accuracy, kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
+                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
                                   )}
                                 </div>
                               </div>

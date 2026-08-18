@@ -3512,3 +3512,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tests complete
 - [x] Type-check/build/preview complete
 - [x] Checkpoint saved
+
+## Staff Portal attendance and summary redesign — requested 2026-08-18
+- [x] Remove daily Check In and Check Out columns from the Staff Portal attendance view.
+- [x] Display Staff Portal attendance as a periodic table based on the uploaded attendance dataset and selected month/period.
+- [x] Redesign Staff Portal Ringkasan with KPI value tables and points earned.
+- [x] Add attendance and submission/request summary cards or tables to Ringkasan.
+- [x] Keep the activity calendar, announcements, and schedule sections visible in Ringkasan.
+- [x] Run Staff Portal regression tests, type-check, production build, and preview verification.
+- [x] Save a checkpoint after the Staff Portal redesign is verified.

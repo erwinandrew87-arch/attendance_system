@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approveTask, isExcludedFromKpi, qualityScoreFromRevisions, returnForRevision } from "./kpiQuality";
+import { approveTask, isExcludedFromKpi, qualityScoreFromRevisions, returnForRevision, timelinessScoreFromDates } from "./kpiQuality";
 
 describe("revision-based quality KPI", () => {
   it("maps revisions to the agreed 5-to-1 scale", () => {
@@ -20,5 +20,16 @@ describe("revision-based quality KPI", () => {
     expect(isExcludedFromKpi("Tertunda", 0)).toBe(true);
     expect(isExcludedFromKpi("Selesai", 1)).toBe(true);
     expect(isExcludedFromKpi("Selesai", 0)).toBe(false);
+  });
+
+  it("awards full punctuality score when completed by the deadline", () => {
+    expect(timelinessScoreFromDates("2026-08-20", new Date("2026-08-20T23:59:59Z"))).toBe(5);
+    expect(timelinessScoreFromDates("2026-08-20", new Date("2026-08-19T10:00:00Z"))).toBe(5);
+  });
+
+  it("reduces punctuality score by each late day but floors at one", () => {
+    expect(timelinessScoreFromDates("2026-08-20", new Date("2026-08-21T10:00:00Z"))).toBe(4);
+    expect(timelinessScoreFromDates("2026-08-20", new Date("2026-08-23T10:00:00Z"))).toBe(2);
+    expect(timelinessScoreFromDates("2026-08-20", new Date("2026-09-01T10:00:00Z"))).toBe(1);
   });
 });

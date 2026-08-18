@@ -8,6 +8,13 @@ export type StaffTaskCalendarItem = {
   isRecurring?: number | null;
   adminReviewNotes?: string | null;
   proofPhotoUrl?: string | null;
+  revisionCount?: number | null;
+  kpiQualityScore?: number | null;
+  kpiTimelinessScore?: number | null;
+  kpiAccuracyScore?: number | null;
+  kpiCommunicationScore?: number | null;
+  kpiCreativityScore?: number | null;
+  kpiScore?: string | null;
   activities?: any[];
 };
 

@@ -26,6 +26,9 @@ import {
   AlertTriangle,
   LogOut,
   LogIn,
+  Award,
+  BarChart3,
+  CalendarCheck,
   Search,
   Plus,
   ChevronDown,
@@ -373,21 +376,30 @@ function StaffPortalDashboard() {
     total: formatDuration(row.check_in, row.check_out),
     status: row.check_in === "-" ? "Tidak hadir" : row.check_out === "-" ? "Perlu perhatian" : "Hadir",
   })), [attendanceQuery.data?.attendance]);
-  const currentAttendance = attendanceQuery.data?.attendance?.[0];
-  const currentCheckIn = isLive ? currentAttendance?.check_in || "-" : "-";
-  const latestCheckOut = isLive
-    ? currentAttendance?.check_out && currentAttendance.check_out !== "-"
-      ? currentAttendance.check_out
-      : attendanceQuery.data?.attendance?.find((row) => row.check_out && row.check_out !== "-")?.check_out || "-"
-    : "-";
-  const latestCheckOutLabel = latestCheckOut === "-" ? "Belum tercatat" : "Terakhir tercatat";
   const rows = isLive ? liveRows : [];
+  const presentDays = rows.filter((row) => row.status === "Hadir").length;
+  const attentionDays = rows.filter((row) => row.status === "Perlu perhatian").length;
+  const absentDays = rows.filter((row) => row.status === "Tidak hadir").length;
+  const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
+  const kpiEligibleTasks = staffTasks.filter((task) => task.status !== "Tertunda");
+  const kpiScoredTasks = kpiEligibleTasks.filter((task) => task.kpiScore || task.kpiQualityScore || task.kpiTimelinessScore);
+  const kpiAverage = kpiScoredTasks.length
+    ? Number((kpiScoredTasks.reduce((sum, task) => sum + Number(String(task.kpiScore ?? "0").split("/")[0] || 0), 0) / kpiScoredTasks.length).toFixed(1))
+    : 0;
+  const qualityAverage = kpiScoredTasks.length
+    ? Number((kpiScoredTasks.reduce((sum, task) => sum + Number(task.kpiQualityScore ?? 0), 0) / kpiScoredTasks.length).toFixed(1))
+    : 0;
+  const timelinessAverage = kpiScoredTasks.length
+    ? Number((kpiScoredTasks.reduce((sum, task) => sum + Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 0), 0) / kpiScoredTasks.length).toFixed(1))
+    : 0;
+  const earnedKpiPoints = kpiScoredTasks.reduce((sum, task) => sum + Number(String(task.kpiScore ?? "0").split("/")[0] || 0), 0);
   const displayName = attendanceQuery.data?.personName || user?.name || "Staff";
   const leaveBalance = attendanceQuery.data?.leaveBalance ?? 0;
   const liveRequests = leaveQuery.data ?? [];
+  const approvedLeaveCount = liveRequests.filter((request: any) => request.status === "approved").length;
+  const pendingLeaveCount = liveRequests.filter((request: any) => request.status === "pending").length;
   const itemRequests = itemRequestsQuery.data ?? [];
   const taskCategories = taskCategoriesQuery.data ?? [];
-  const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
   const taskCalendarByDate = useMemo(() => groupStaffTasksByDate(staffTasks), [staffTasks]);
   const selectedTaskCalendarTasks = selectedTaskCalendarDate ? taskCalendarByDate.get(selectedTaskCalendarDate) ?? [] : [];
   const taskCategoryNames = Array.from(new Set(taskCategories.map((category: any) => category.categoryName)));
@@ -411,7 +423,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Daftar Tugas", "Kalender Tugas"]
+      items: ["Tambah Tugas", "Daftar Tugas", "Tambah Aktivitas", "Kalender Tugas"]
     },
     {
       group: "Absensi",
@@ -481,7 +493,7 @@ function StaffPortalDashboard() {
                   {isOpen && (
                     <div className="mt-1 space-y-1 pl-2">
                       {group.items.map((item) => (
-                        <button key={item} type="button" onClick={() => { setActiveNav(item); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${activeNav === item ? "bg-amber-200/80 font-semibold text-slate-950" : "text-slate-600 hover:bg-amber-50 hover:text-slate-900"}`}>
+                        <button key={item} type="button" onClick={() => { if (item === "Tambah Aktivitas") { setActiveNav("Daftar Tugas"); setSelectedTaskForActivity(staffTasks[0]?.id ?? ""); setActivityModalOpen(true); } else { setActiveNav(item); } setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${activeNav === item ? "bg-amber-200/80 font-semibold text-slate-950" : "text-slate-600 hover:bg-amber-50 hover:text-slate-900"}`}>
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-600" /> {item}
                         </button>
                       ))}
@@ -894,24 +906,6 @@ function StaffPortalDashboard() {
           {activeNav === "Kehadiran" && (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                <CardHeader><CardTitle className="text-base text-slate-900">Kehadiran Hari Ini & Kemarin</CardTitle><p className="mt-1 text-xs text-slate-500">Data absensi langsung dari sistem pencatatan gereja.</p></CardHeader>
-                <CardContent className="space-y-4 p-6">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5">
-                      <p className="text-xs font-semibold text-emerald-800">Check-In Hari Ini</p>
-                      <p className="mt-2 text-3xl font-bold text-slate-900">{currentCheckIn}</p>
-                      <p className="mt-1 text-xs text-emerald-700">Tercatat tepat waktu pukul 08:00 WIB</p>
-                    </div>
-                    <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
-                      <p className="text-xs font-semibold text-blue-800">Check-Out Terakhir / Kemarin</p>
-                      <p className="mt-2 text-3xl font-bold text-slate-900">{latestCheckOut}</p>
-                      <p className="mt-1 text-xs text-blue-700">{latestCheckOutLabel}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base text-slate-900">Detail Kehadiran Bulanan</CardTitle>
@@ -942,14 +936,12 @@ function StaffPortalDashboard() {
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[720px] text-left text-sm">
                         <thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
-                          <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Check In</th><th className="px-5 py-3 font-semibold">Check Out</th><th className="px-5 py-3 font-semibold">Durasi</th><th className="px-5 py-3 font-semibold">Status</th></tr>
+                          <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Durasi</th><th className="px-5 py-3 font-semibold">Status</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {rows.map((row, idx) => (
                             <tr key={`${row.date}-${idx}`} className="hover:bg-amber-50/40">
                               <td className="px-5 py-4 font-medium text-slate-900">{row.date}</td>
-                              <td className="px-5 py-4 text-slate-700">{row.in}</td>
-                              <td className="px-5 py-4 text-slate-700">{row.out}</td>
                               <td className="px-5 py-4 text-slate-600">{row.total}</td>
                               <td className="px-5 py-4"><StatusBadge status={row.status} /></td>
                             </tr>
@@ -1065,14 +1057,12 @@ function StaffPortalDashboard() {
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[680px] text-left text-sm">
                       <thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
-                        <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Check In</th><th className="px-5 py-3 font-semibold">Check Out</th><th className="px-5 py-3 font-semibold">Durasi</th><th className="px-5 py-3 font-semibold">Status</th></tr>
+                        <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Durasi</th><th className="px-5 py-3 font-semibold">Status</th></tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {rows.map((row, idx) => (
                           <tr key={idx} className="hover:bg-amber-50/40">
                             <td className="px-5 py-4 font-medium text-slate-900">{row.date}</td>
-                            <td className="px-5 py-4 text-slate-700">{row.in}</td>
-                            <td className="px-5 py-4 text-slate-700">{row.out}</td>
                             <td className="px-5 py-4 text-slate-600">{row.total}</td>
                             <td className="px-5 py-4"><StatusBadge status={row.status} /></td>
                           </tr>
@@ -1097,10 +1087,18 @@ function StaffPortalDashboard() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-in hari ini</span><span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><LogIn className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{currentCheckIn}</p><p className={`mt-1 text-xs ${currentCheckIn === "-" ? "text-slate-500" : "text-emerald-600"}`}>{currentCheckIn === "-" ? "Belum tercatat" : "Tepat waktu"}</p></CardContent></Card>
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Check-out terakhir</span><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><LogOut className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{latestCheckOut}</p><p className="mt-1 text-xs text-slate-500">{latestCheckOutLabel}</p></CardContent></Card>
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Sisa cuti tahunan</span><span className="rounded-xl bg-amber-50 p-2 text-amber-700"><CalendarDays className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{leaveBalance} <span className="text-sm font-normal text-slate-500">hari</span></p><p className="mt-1 text-xs text-slate-500">Saldo cuti tahunan</p></CardContent></Card>
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">Pengajuan aktif</span><span className="rounded-xl bg-violet-50 p-2 text-violet-600"><FileText className="h-4 w-4" /></span></div><p className="text-2xl font-semibold text-slate-950">{pendingCount}</p><p className="mt-1 text-xs text-violet-600">{isLive ? "Dari akun Anda" : "Belum ada data"}</p></CardContent></Card>
+                <Card className="border-violet-100 bg-gradient-to-br from-violet-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-violet-700">Poin KPI terkumpul</span><span className="rounded-xl bg-violet-100 p-2 text-violet-700"><Award className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{earnedKpiPoints || "-"}</p><p className="mt-1 text-xs text-violet-700">Dari {kpiScoredTasks.length} tugas yang dinilai</p></CardContent></Card>
+                <Card className="border-amber-100 bg-gradient-to-br from-amber-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-amber-800">Rata-rata KPI</span><span className="rounded-xl bg-amber-100 p-2 text-amber-700"><BarChart3 className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{kpiAverage ? `${kpiAverage}/5` : "-"}</p><p className="mt-1 text-xs text-amber-700">Ketepatan, kualitas, dan review atasan</p></CardContent></Card>
+                <Card className="border-blue-100 bg-gradient-to-br from-blue-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-blue-800">Kehadiran periode</span><span className="rounded-xl bg-blue-100 p-2 text-blue-700"><CalendarCheck className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{presentDays}<span className="text-base font-normal text-slate-500">/{rows.length || 0}</span></p><p className="mt-1 text-xs text-blue-700">Hadir · {attentionDays} perlu perhatian · {absentDays} tidak hadir</p></CardContent></Card>
+                <Card className="border-emerald-100 bg-gradient-to-br from-emerald-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-emerald-800">Pengajuan & cuti</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><FileText className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{pendingLeaveCount}</p><p className="mt-1 text-xs text-emerald-700">Menunggu · {approvedLeaveCount} disetujui · saldo {leaveBalance} hari</p></CardContent></Card>
+              </div>
+
+              <div className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                  <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base text-slate-900">Rincian Nilai KPI</CardTitle><p className="mt-1 text-xs text-slate-500">Ringkasan nilai dari tugas yang telah direview. Tugas tertunda tidak dihitung.</p></CardHeader>
+                  <CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Indikator</th><th className="px-5 py-3 font-semibold">Sumber</th><th className="px-5 py-3 text-right font-semibold">Nilai</th></tr></thead><tbody className="divide-y divide-slate-100"><tr><td className="px-5 py-3 font-medium text-slate-800">Ketepatan waktu</td><td className="px-5 py-3 text-xs text-blue-700">Otomatis dari deadline</td><td className="px-5 py-3 text-right font-semibold text-slate-900">{timelinessAverage ? `${timelinessAverage}/5` : "-"}</td></tr><tr><td className="px-5 py-3 font-medium text-slate-800">Kualitas hasil kerja</td><td className="px-5 py-3 text-xs text-blue-700">Otomatis dari jumlah revisi</td><td className="px-5 py-3 text-right font-semibold text-slate-900">{qualityAverage ? `${qualityAverage}/5` : "-"}</td></tr><tr><td className="px-5 py-3 font-medium text-slate-800">Komunikasi & kreativitas</td><td className="px-5 py-3 text-xs text-amber-700">Review atasan</td><td className="px-5 py-3 text-right font-semibold text-slate-900">{kpiScoredTasks.length ? `${Number((kpiScoredTasks.reduce((sum, task) => sum + Number(task.kpiCommunicationScore ?? 0) + Number(task.kpiCreativityScore ?? 0), 0) / (kpiScoredTasks.length * 2)).toFixed(1))}/5` : "-"}</td></tr></tbody></table></div></CardContent>
+                </Card>
+                <Card className="border-emerald-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base text-slate-900">Status Pengajuan</CardTitle><p className="mt-1 text-xs text-slate-500">Cuti dan kebutuhan barang dari akun Anda.</p></CardHeader><CardContent className="space-y-3 p-5"><div className="flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3"><span className="text-sm text-slate-700">Cuti menunggu</span><strong className="text-amber-800">{pendingLeaveCount}</strong></div><div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3"><span className="text-sm text-slate-700">Cuti disetujui</span><strong className="text-emerald-800">{approvedLeaveCount}</strong></div><div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-sm text-slate-700">Pengajuan barang</span><strong className="text-slate-800">{itemRequests.length}</strong></div></CardContent></Card>
               </div>
 
               <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
@@ -1227,6 +1225,13 @@ function StaffPortalDashboard() {
             <p className="mt-1 text-xs text-slate-500">Catat progres pekerjaan harian untuk tugas ini.</p>
             <div className="mt-4 space-y-4">
               <div className="space-y-2">
+                <Label>Tugas</Label>
+                <select value={selectedTaskForActivity} onChange={(e) => setSelectedTaskForActivity(e.target.value ? Number(e.target.value) : "")} className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
+                  <option value="">Pilih tugas</option>
+                  {staffTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+                </select>
+              </div>
+              <div className="space-y-2">
                 <Label>Tanggal Aktivitas</Label>
                 <Input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} className="h-11 border-slate-200" />
               </div>
@@ -1242,13 +1247,11 @@ function StaffPortalDashboard() {
             <div className="mt-6 flex items-center justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setActivityModalOpen(false)}>Batal</Button>
               <Button type="button" className="bg-[#17233d] text-white hover:bg-[#223252]" onClick={() => {
-                if (!activityTitle.trim()) {
-                  alert("Judul aktivitas wajib diisi.");
+                if (!selectedTaskForActivity || !activityTitle.trim()) {
+                  alert("Pilih tugas dan isi judul aktivitas terlebih dahulu.");
                   return;
                 }
-                alert("Aktivitas berhasil ditambahkan ke tugas.");
-                setActivityTitle("");
-                setActivityNotes("");
+                addActivityMutation.mutate({ taskId: Number(selectedTaskForActivity), activityDate, activityTitle: activityTitle.trim(), notes: activityNotes.trim() || undefined });
                 setActivityModalOpen(false);
               }}>Simpan Aktivitas</Button>
             </div>

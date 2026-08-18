@@ -16,7 +16,7 @@ import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
-import { approveTask, returnForRevision } from "./kpiQuality";
+import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates } from "./kpiQuality";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1159,7 +1159,20 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!existingTask) throw new Error("Tugas tidak ditemukan");
+        const now = new Date();
         const updateData: any = { status: input.status };
+        if (input.status === "Sedang Dikerjakan" && !existingTask.startedAt) {
+          updateData.startedAt = now;
+        }
+        if (input.status === "Selesai") {
+          const completedAt = existingTask.completedAt ?? now;
+          updateData.completedAt = completedAt;
+          updateData.kpiTimelinessScore = isExcludedFromKpi(input.status, existingTask.isDelayedForOther)
+            ? 0
+            : timelinessScoreFromDates(existingTask.dueDate, completedAt);
+        }
         if (input.status === "Tertunda") {
           updateData.isDelayedForOther = 1;
         } else if (input.status === "Sedang Dikerjakan" || input.status === "Belum Mulai") {
@@ -1216,7 +1229,16 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        await db.update(tasks).set({ status: "Selesai" }).where(eq(tasks.id, input.id));
+        const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!existingTask) throw new Error("Tugas tidak ditemukan");
+        const completedAt = new Date();
+        await db.update(tasks).set({
+          status: "Selesai",
+          completedAt,
+          kpiTimelinessScore: isExcludedFromKpi("Selesai", existingTask.isDelayedForOther)
+            ? 0
+            : timelinessScoreFromDates(existingTask.dueDate, completedAt),
+        }).where(eq(tasks.id, input.id));
         return { success: true };
       }),
 
@@ -1237,6 +1259,8 @@ export const appRouter = router({
 
         await db.update(tasks).set({
           status: "Sedang Dikerjakan", // dikembalikan ke staff untuk dikerjakan ulang
+          completedAt: null,
+          kpiTimelinessScore: 5,
           revisionCount: revision.revisionCount,
           kpiQualityScore: revision.kpiQualityScore,
           adminReviewNotes: input.adminReviewNotes,
@@ -1262,14 +1286,20 @@ export const appRouter = router({
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
         const approved = approveTask(existingTask.revisionCount);
 
-        const avgScore = Number(((input.kpiAccuracyScore + input.kpiCommunicationScore + input.kpiCreativityScore) / 3).toFixed(1));
+        const completedAt = existingTask.completedAt ?? new Date();
+        const timelinessScore = isExcludedFromKpi(existingTask.status, existingTask.isDelayedForOther)
+          ? 0
+          : timelinessScoreFromDates(existingTask.dueDate, completedAt);
+        const avgScore = Number(((timelinessScore + input.kpiCommunicationScore + input.kpiCreativityScore) / 3).toFixed(1));
         const kpiScoreStr = `${avgScore}/5`;
 
         await db.update(tasks).set({
           status: "Selesai",
+          completedAt,
+          kpiTimelinessScore: timelinessScore,
           revisionCount: approved.revisionCount,
           kpiQualityScore: approved.kpiQualityScore,
-          kpiAccuracyScore: input.kpiAccuracyScore,
+          kpiAccuracyScore: timelinessScore,
           kpiCommunicationScore: input.kpiCommunicationScore,
           kpiCreativityScore: input.kpiCreativityScore,
           kpiScore: kpiScoreStr,

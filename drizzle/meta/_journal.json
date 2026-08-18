@@ -169,6 +169,13 @@
       "when": 1787036379458,
       "tag": "0023_jittery_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1787037343099,
+      "tag": "0024_living_radioactive_man",
+      "breakpoints": true
     }
   ]
 }

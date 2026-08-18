@@ -20,6 +20,14 @@ export function isExcludedFromKpi(status: string, delayedForOther?: number | nul
   return status === "Tertunda" || Boolean(delayedForOther);
 }
 
+export function timelinessScoreFromDates(dueDate: string, completedAt: Date): number {
+  const due = new Date(`${dueDate}T23:59:59Z`).getTime();
+  const completed = completedAt.getTime();
+  if (!Number.isFinite(due) || !Number.isFinite(completed) || completed <= due) return 5;
+  const lateDays = Math.ceil((completed - due) / 86400000);
+  return Math.max(1, 5 - lateDays);
+}
+
 export const QUALITY_RULES = [
   { revisionCount: 0, score: 5 },
   { revisionCount: 1, score: 4 },
