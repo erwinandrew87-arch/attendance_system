@@ -1271,7 +1271,24 @@ export const appRouter = router({
       if (ctx.user.role === 'admin') {
         return combined;
       }
-      return combined.filter(t => t.staffId === String(ctx.user.id));
+      const userIdStr = String(ctx.user.id);
+      const userName = (ctx.user.name || "").toLowerCase().trim();
+      
+      // Also lookup staff profile for this user
+      const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+      const profileName = (profile?.personName || "").toLowerCase().trim();
+
+      return combined.filter(t => {
+        if (t.staffId === userIdStr) return true;
+        const tStaffName = (t.staffName || "").toLowerCase().trim();
+        if (profileName && (tStaffName === profileName || tStaffName.includes(profileName) || profileName.includes(tStaffName))) {
+          return true;
+        }
+        if (userName && (tStaffName === userName || tStaffName.includes(userName) || userName.includes(tStaffName))) {
+          return true;
+        }
+        return false;
+      });
     }),
 
     createTask: protectedProcedure
