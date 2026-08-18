@@ -1664,7 +1664,11 @@ export default function AdminPortalMockup() {
                     {(isLiveAdmin ? filteredTasks : []).map((task: any) => {
                       const draft = taskReviewState[task.id] ?? { accuracy: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), communication: Number(task.kpiCommunicationScore ?? 4), creativity: Number(task.kpiCreativityScore ?? 4), notes: task.adminReviewNotes ?? "" };
                       const automaticAccuracy = Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5);
-                      const score = Number(((automaticAccuracy + draft.communication + draft.creativity) / 3).toFixed(1));
+                      const automaticQuality = Number(task.kpiQualityScore ?? 0);
+                      const automaticResponsiveness = Number(task.kpiResponsivenessScore ?? 0);
+                      const automaticDocumentation = Number(task.kpiDocumentationScore ?? 0);
+                      const score = task.kpiScore ? Number(String(task.kpiScore).split("/")[0]) : Number(((automaticAccuracy + draft.communication + draft.creativity) / 3).toFixed(1));
+                      const activityCount = Array.isArray(task.activities) ? task.activities.length : 0;
                       const isSubmitted = task.status === "Submit Done" || task.status === "Terlambat";
                       const isLate = task.status === "Terlambat" || (task.dueDate && new Date(`${task.dueDate}T23:59:59`) < new Date() && task.status !== "Selesai");
                       const updateDraft = (patch: Partial<typeof draft>) => setTaskReviewState((current) => ({ ...current, [task.id]: { ...draft, ...patch } }));
@@ -1675,17 +1679,32 @@ export default function AdminPortalMockup() {
                             <div className="flex items-center gap-3 lg:shrink-0"><div className="text-right"><p className="text-[10px] uppercase tracking-wider text-slate-400">Nilai KPI</p><p className="text-2xl font-bold text-amber-700">{task.kpiScore ?? `${score}/5`}</p></div>{task.proofPhotoUrl ? <img src={task.proofPhotoUrl} alt={`Bukti ${task.title}`} className="h-16 w-16 rounded-xl border border-amber-200 object-cover" /> : <div className="flex h-16 w-16 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-400"><ImageIcon className="h-5 w-5" /><span className="mt-1 text-[9px]">Tanpa foto</span></div>}</div>
                           </div>
                           <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.1fr]">
-                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan</p>{task.proofPhotoUrl ? <a href={task.proofPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-medium text-amber-700 hover:underline">Buka foto bukti yang dikirim staff</a> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim foto bukti pekerjaan.</p>}{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
+                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan & Dokumentasi otomatis</p>{task.proofPhotoUrl ? <a href={task.proofPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-medium text-amber-700 hover:underline">Buka foto bukti yang dikirim staff</a> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim foto bukti pekerjaan.</p>}<p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">Dokumentasi terdeteksi: {task.proofPhotoUrl ? "foto bukti tersedia" : "belum ada foto"} · {activityCount} aktivitas tercatat · skor otomatis {automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "belum dihitung"}</p>{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
                             <div className="rounded-xl border border-amber-100 bg-white p-4">
-                              <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI Atasan (Skala 1 - 5)</p>
-                              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI Tugas (Skala 1 - 5)</p><p className="mt-1 text-[10px] text-slate-500">Otomatis: Ketepatan, Kualitas, Responsivitas, Dokumentasi · Atasan: Komunikasi dan Kreativitas</p>
+                              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-3">
                                   <label className="text-[11px] font-medium text-blue-900">1. Ketepatan (Otomatis)</label>
                                   <p className="mt-2 text-sm font-bold text-blue-800">{task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5}/5</p>
                                   <p className="mt-1 text-[10px] leading-4 text-blue-700">Dihitung dari waktu submit dibandingkan deadline.</p>
                                 </div>
+                                <div className="rounded-lg border border-amber-100 bg-amber-50/50 p-3">
+                                  <label className="text-[11px] font-medium text-amber-900">2. Kualitas Hasil Kerja (Otomatis)</label>
+                                  <p className="mt-2 text-sm font-bold text-amber-800">{automaticQuality > 0 ? `${automaticQuality}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-1 text-[10px] leading-4 text-amber-700">Berdasarkan {task.revisionCount ?? 0} kali pekerjaan dikembalikan untuk revisi.</p>
+                                </div>
+                                <div className="rounded-lg border border-violet-100 bg-violet-50/60 p-3">
+                                  <label className="text-[11px] font-medium text-violet-900">3. Responsivitas (Otomatis)</label>
+                                  <p className="mt-2 text-sm font-bold text-violet-800">{automaticResponsiveness > 0 ? `${automaticResponsiveness}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-1 text-[10px] leading-4 text-violet-700">Kecepatan dari tugas diberikan sampai staff mulai mengerjakan.</p>
+                                </div>
+                                <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 p-3">
+                                  <label className="text-[11px] font-medium text-emerald-900">4. Dokumentasi (Otomatis)</label>
+                                  <p className="mt-2 text-sm font-bold text-emerald-800">{automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-1 text-[10px] leading-4 text-emerald-700">Catatan aktivitas dan foto bukti pekerjaan.</p>
+                                </div>
                                 <div>
-                                  <label className="text-[11px] font-medium text-slate-600">2. Komunikasi</label>
+                                  <label className="text-[11px] font-medium text-slate-600">5. Komunikasi (Atasan)</label>
                                   <select value={draft.communication} onChange={(event) => updateDraft({ communication: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
                                     <option value={5}>5 - Sangat Komunikatif</option>
                                     <option value={4}>4 - Baik & Responsif</option>
@@ -1695,7 +1714,7 @@ export default function AdminPortalMockup() {
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="text-[11px] font-medium text-slate-600">3. Kreativitas</label>
+                                  <label className="text-[11px] font-medium text-slate-600">6. Kreativitas (Atasan)</label>
                                   <select value={draft.creativity} onChange={(event) => updateDraft({ creativity: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
                                     <option value={5}>5 - Sangat Inovatif</option>
                                     <option value={4}>4 - Baik & Inisiatif</option>
@@ -1709,9 +1728,9 @@ export default function AdminPortalMockup() {
                                 <textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau arahan atasan..." className="h-16 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" />
                               </div>
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500">Rata-rata KPI Atasan: <strong className="text-amber-700">{score}/5</strong> · Ketepatan otomatis: <strong className="text-blue-700">{task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5}/5</strong></span>
+                                <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{score}/5</strong> · Otomatis: Ketepatan {automaticAccuracy}/5, Kualitas {automaticQuality > 0 ? `${automaticQuality}/5` : "—"}, Responsivitas {automaticResponsiveness > 0 ? `${automaticResponsiveness}/5` : "—"}, Dokumentasi {automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "—"}</span>
                                 <div className="mt-2 text-xs text-slate-500">
-                                  Jumlah Revisi: <strong className="text-amber-700">{task.revisionCount ?? 0}x</strong> (Kualitas Hasil Kerja Otomatis: <strong className="text-amber-700">{task.kpiQualityScore ?? 5}/5</strong>)
+                                  Jumlah Revisi: <strong className="text-amber-700">{task.revisionCount ?? 0}x</strong> (Kualitas Hasil Kerja Otomatis: <strong className="text-amber-700">{automaticQuality > 0 ? `${automaticQuality}/5` : "Belum dihitung"}</strong>)
                                 </div>
                                 <div className="mt-3 flex flex-wrap gap-2">
                                   <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>

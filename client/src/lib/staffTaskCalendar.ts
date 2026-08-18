@@ -11,6 +11,8 @@ export type StaffTaskCalendarItem = {
   revisionCount?: number | null;
   kpiQualityScore?: number | null;
   kpiTimelinessScore?: number | null;
+  kpiResponsivenessScore?: number | null;
+  kpiDocumentationScore?: number | null;
   kpiAccuracyScore?: number | null;
   kpiCommunicationScore?: number | null;
   kpiCreativityScore?: number | null;

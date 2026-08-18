@@ -3521,3 +3521,21 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Keep the activity calendar, announcements, and schedule sections visible in Ringkasan.
 - [x] Run Staff Portal regression tests, type-check, production build, and preview verification.
 - [x] Save a checkpoint after the Staff Portal redesign is verified.
+
+## CSV attendance name matching — requested 2026-08-18
+- [ ] Audit the current CSV employee-name parsing and staff profile source.
+- [ ] Normalize names for case, punctuation, whitespace, diacritics, and common ordering differences.
+- [ ] Match CSV names to staff profiles using exact matching first and conservative similarity matching second.
+- [ ] Prevent ambiguous low-confidence matches from being assigned automatically; report them for review.
+- [ ] Generate per-staff attendance summaries from matched CSV rows using earliest check-in and latest check-out rules.
+- [ ] Show matched, unmatched, and ambiguous name results after processing.
+- [ ] Add unit tests for exact, normalized, similar, ambiguous, and unmatched names.
+- [ ] Run type-check, tests, build, preview verification, and save a checkpoint.
+
+## KPI Responsivity and Documentation visibility — requested 2026-08-18
+- [x] Audit whether Responsivitas and Dokumentasi are currently calculated or only absent from the UI.
+- [x] Define deterministic scoring inputs and 1–5 score bands for Responsivitas and Dokumentasi.
+- [x] Persist automatic Responsivitas and Dokumentasi scores for eligible completed tasks.
+- [x] Display Responsivitas and Dokumentasi with their scores, evidence, and weights in Admin review.
+- [x] Include Responsivitas and Dokumentasi in Staff Ringkasan and overall KPI aggregation.
+- [x] Add unit tests and run type-check, full tests, build, preview verification, and checkpoint.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approveTask, isExcludedFromKpi, qualityScoreFromRevisions, returnForRevision, timelinessScoreFromDates } from "./kpiQuality";
+import { approveTask, documentationScoreFromEvidence, isExcludedFromKpi, qualityScoreFromRevisions, responsivenessScoreFromDates, returnForRevision, timelinessScoreFromDates, weightedKpiAverage } from "./kpiQuality";
 
 describe("revision-based quality KPI", () => {
   it("maps revisions to the agreed 5-to-1 scale", () => {
@@ -31,5 +31,21 @@ describe("revision-based quality KPI", () => {
     expect(timelinessScoreFromDates("2026-08-20", new Date("2026-08-21T10:00:00Z"))).toBe(4);
     expect(timelinessScoreFromDates("2026-08-20", new Date("2026-08-23T10:00:00Z"))).toBe(2);
     expect(timelinessScoreFromDates("2026-08-20", new Date("2026-09-01T10:00:00Z"))).toBe(1);
+  });
+
+  it("scores responsiveness from assignment-to-start delay", () => {
+    expect(responsivenessScoreFromDates("2026-08-18T08:00:00Z", "2026-08-18T10:00:00Z")).toBe(5);
+    expect(responsivenessScoreFromDates("2026-08-18T08:00:00Z", "2026-08-19T08:00:00Z")).toBe(4);
+    expect(responsivenessScoreFromDates("2026-08-18T08:00:00Z", null)).toBe(1);
+  });
+
+  it("scores documentation from notes and proof evidence", () => {
+    expect(documentationScoreFromEvidence({ proofPhotoUrl: "https://example.com/proof.jpg", taskNotes: "Selesai" })).toBe(5);
+    expect(documentationScoreFromEvidence({ activityCount: 2 })).toBe(3);
+    expect(documentationScoreFromEvidence({})).toBe(1);
+  });
+
+  it("combines all six indicators using the agreed weights", () => {
+    expect(weightedKpiAverage({ timeliness: 5, quality: 4, responsiveness: 3, documentation: 2, communication: 5, creativity: 4 })).toBe(3.9);
   });
 });

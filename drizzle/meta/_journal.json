@@ -176,6 +176,13 @@
       "when": 1787037343099,
       "tag": "0024_living_radioactive_man",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1787039533951,
+      "tag": "0025_dapper_katie_power",
+      "breakpoints": true
     }
   ]
 }

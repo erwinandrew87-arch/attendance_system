@@ -175,6 +175,8 @@ export const tasks = mysqlTable("tasks", {
   revisionCount: int("revisionCount").default(0).notNull(),
   kpiQualityScore: int("kpiQualityScore").default(5).notNull(),
   kpiTimelinessScore: int("kpiTimelinessScore").default(5).notNull(),
+  kpiResponsivenessScore: int("kpiResponsivenessScore").default(0).notNull(), // 1-5 response speed from assignment to start
+  kpiDocumentationScore: int("kpiDocumentationScore").default(0).notNull(), // 1-5 notes/activity/photo evidence
   startedAt: timestamp("startedAt"),
   completedAt: timestamp("completedAt"),
   deadlineReminderSentAt: timestamp("deadlineReminderSentAt"),

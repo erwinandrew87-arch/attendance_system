@@ -16,12 +16,20 @@ import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
-import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates } from "./kpiQuality";
+import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates, responsivenessScoreFromDates, documentationScoreFromEvidence, kpiMetricsFromTask, weightedKpiAverage } from "./kpiQuality";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 function hasTimeOverlap(startTime: string, endTime: string, otherStartTime: string, otherEndTime: string) {
   return startTime < otherEndTime && otherStartTime < endTime;
+}
+
+async function getTaskDocumentationEvidence(database: any, taskId: number) {
+  const activities = await database.select().from(taskActivities).where(eq(taskActivities.taskId, taskId));
+  return {
+    activityCount: activities.length,
+    activityNotesCount: activities.filter((activity: any) => Boolean(String(activity.notes ?? "").trim())).length,
+  };
 }
 
 async function assertRoomBookingAvailability(
@@ -1165,13 +1173,17 @@ export const appRouter = router({
         const updateData: any = { status: input.status };
         if (input.status === "Sedang Dikerjakan" && !existingTask.startedAt) {
           updateData.startedAt = now;
+          updateData.kpiResponsivenessScore = responsivenessScoreFromDates(existingTask.createdAt, now);
         }
         if (input.status === "Selesai") {
           const completedAt = existingTask.completedAt ?? now;
+          const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
           updateData.completedAt = completedAt;
           updateData.kpiTimelinessScore = isExcludedFromKpi(input.status, existingTask.isDelayedForOther)
             ? 0
             : timelinessScoreFromDates(existingTask.dueDate, completedAt);
+          updateData.kpiResponsivenessScore = responsivenessScoreFromDates(existingTask.createdAt, existingTask.startedAt);
+          updateData.kpiDocumentationScore = documentationScoreFromEvidence({ proofPhotoUrl: existingTask.proofPhotoUrl, ...evidence });
         }
         if (input.status === "Tertunda") {
           updateData.isDelayedForOther = 1;
@@ -1232,12 +1244,15 @@ export const appRouter = router({
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
         const completedAt = new Date();
+        const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
         await db.update(tasks).set({
           status: "Selesai",
           completedAt,
           kpiTimelinessScore: isExcludedFromKpi("Selesai", existingTask.isDelayedForOther)
             ? 0
             : timelinessScoreFromDates(existingTask.dueDate, completedAt),
+          kpiResponsivenessScore: responsivenessScoreFromDates(existingTask.createdAt, existingTask.startedAt),
+          kpiDocumentationScore: documentationScoreFromEvidence({ proofPhotoUrl: existingTask.proofPhotoUrl, ...evidence }),
         }).where(eq(tasks.id, input.id));
         return { success: true };
       }),
@@ -1285,23 +1300,35 @@ export const appRouter = router({
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
         const approved = approveTask(existingTask.revisionCount);
-
         const completedAt = existingTask.completedAt ?? new Date();
-        const timelinessScore = isExcludedFromKpi(existingTask.status, existingTask.isDelayedForOther)
-          ? 0
-          : timelinessScoreFromDates(existingTask.dueDate, completedAt);
-        const avgScore = Number(((timelinessScore + input.kpiCommunicationScore + input.kpiCreativityScore) / 3).toFixed(1));
+        const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
+        const metrics = kpiMetricsFromTask({
+          status: "Selesai",
+          isDelayedForOther: existingTask.isDelayedForOther,
+          dueDate: existingTask.dueDate,
+          completedAt,
+          createdAt: existingTask.createdAt,
+          startedAt: existingTask.startedAt,
+          revisionCount: approved.revisionCount,
+          proofPhotoUrl: existingTask.proofPhotoUrl,
+          ...evidence,
+          communication: input.kpiCommunicationScore,
+          creativity: input.kpiCreativityScore,
+        });
+        const avgScore = weightedKpiAverage(metrics);
         const kpiScoreStr = `${avgScore}/5`;
 
         await db.update(tasks).set({
           status: "Selesai",
           completedAt,
-          kpiTimelinessScore: timelinessScore,
+          kpiTimelinessScore: metrics.timeliness,
+          kpiResponsivenessScore: metrics.responsiveness,
+          kpiDocumentationScore: metrics.documentation,
           revisionCount: approved.revisionCount,
-          kpiQualityScore: approved.kpiQualityScore,
-          kpiAccuracyScore: timelinessScore,
-          kpiCommunicationScore: input.kpiCommunicationScore,
-          kpiCreativityScore: input.kpiCreativityScore,
+          kpiQualityScore: metrics.quality,
+          kpiAccuracyScore: metrics.timeliness,
+          kpiCommunicationScore: metrics.communication,
+          kpiCreativityScore: metrics.creativity,
           kpiScore: kpiScoreStr,
           adminReviewNotes: input.adminReviewNotes || null,
         }).where(eq(tasks.id, input.id));
