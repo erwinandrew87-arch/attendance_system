@@ -306,6 +306,8 @@ function StaffPortalDashboard() {
       await utils.tasks.listTasks.invalidate();
     },
   });
+
+  const staffAnnouncementsQuery = trpc.announcements.list.useQuery(undefined, { retry: false });
   const [chatTab, setChatTab] = useState<"general" | "private">("general");
   const [selectedRecipientId, setSelectedRecipientId] = useState<string>("");
   const [chatInput, setChatInput] = useState("");
@@ -1151,7 +1153,25 @@ function StaffPortalDashboard() {
 
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                   <CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base text-slate-900">Pengumuman & Jadwal</CardTitle><p className="mt-1 text-xs text-slate-500">Agenda penting gereja minggu ini</p></CardHeader>
-                  <CardContent className="p-5"><div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada pengumuman atau jadwal.</div></CardContent>
+                  <CardContent className="p-5 space-y-3">
+                    {staffAnnouncementsQuery.isLoading ? (
+                      <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">Memuat pengumuman...</div>
+                    ) : (!staffAnnouncementsQuery.data || staffAnnouncementsQuery.data.length === 0) ? (
+                      <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada pengumuman atau jadwal.</div>
+                    ) : (
+                      staffAnnouncementsQuery.data.map((ann: any) => (
+                        <div key={ann.id} className="rounded-xl border border-amber-100 bg-amber-50/40 p-4 shadow-sm space-y-1">
+                          <div className="flex items-center justify-between">
+                            <Badge className="border-amber-200 bg-amber-100 text-amber-900 text-[10px]">{ann.category}</Badge>
+                            <span className="text-[10px] text-slate-400">{new Date(ann.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
+                          </div>
+                          <h4 className="text-sm font-bold text-slate-900">{ann.title}</h4>
+                          <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{ann.content}</p>
+                          <p className="text-[10px] text-slate-400">Oleh: {ann.createdBy}</p>
+                        </div>
+                      ))
+                    )}
+                  </CardContent>
                 </Card>
               </div>
 

@@ -183,6 +183,13 @@
       "when": 1787039533951,
       "tag": "0025_dapper_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1787045636934,
+      "tag": "0026_round_krista_starr",
+      "breakpoints": true
     }
   ]
 }

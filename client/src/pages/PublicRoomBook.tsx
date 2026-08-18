@@ -101,10 +101,10 @@ export default function PublicRoomBook() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/90 p-1.5 shadow-sm">
-              <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" />
+              <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 sm:text-xs">Puri Integen Church Work Force</p>
+              <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 sm:text-xs">Puri Intergen Church Work Force</p>
               <h1 className="truncate text-sm font-semibold tracking-tight text-slate-950 sm:text-base">Pemesanan Ruangan Gereja</h1>
             </div>
           </div>

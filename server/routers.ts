@@ -11,7 +11,7 @@ import ExcelJS from "exceljs";
 import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
 import { and, asc, desc, eq, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -2161,6 +2161,44 @@ export const appRouter = router({
         return { success: true };
       }),
   }),
+  announcements: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return await db.select().from(announcements).orderBy(desc(announcements.createdAt));
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        content: z.string().min(1),
+        category: z.string().default("Umum"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(announcements).values({
+          title: input.title,
+          content: input.content,
+          category: input.category,
+          createdBy: ctx.user.name || ctx.user.email || "Admin",
+        });
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.delete(announcements).where(eq(announcements.id, input.id));
+        return { success: true };
+      }),
+  }),
 });
+
+
 
 export type AppRouter = typeof appRouter;

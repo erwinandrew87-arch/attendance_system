@@ -272,3 +272,15 @@ export const telegramAccessCodes = mysqlTable("telegram_access_codes", {
 
 export type TelegramAccessCode = typeof telegramAccessCodes.$inferSelect;
 export type InsertTelegramAccessCode = typeof telegramAccessCodes.$inferInsert;
+
+export const announcements = mysqlTable("announcements", {
+  id: int("id").primaryKey().autoincrement(),
+  title: varchar("title", { length: 255 }).notNull(),
+  content: text("content").notNull(),
+  category: varchar("category", { length: 64 }).default("Umum").notNull(),
+  createdBy: varchar("createdBy", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Announcement = typeof announcements.$inferSelect;
+export type InsertAnnouncement = typeof announcements.$inferInsert;

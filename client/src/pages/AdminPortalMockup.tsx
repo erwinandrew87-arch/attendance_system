@@ -78,7 +78,7 @@ const emptyAdminTaskForm: AdminTaskFormState = {
 
 const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
-  { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }] },
+  { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Kategori & Subkategori", icon: List }] },
   { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
@@ -385,6 +385,42 @@ export default function AdminPortalMockup() {
     onSuccess: async () => { await utils.tasks.listCategories.invalidate(); setToastMsg("Kategori berhasil dihapus."); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
+  const deleteTaskMutation = trpc.tasks.deleteTask.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+      setToastMsg("Tugas berhasil dihapus.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (error) => {
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+
+  const announcementsQuery = trpc.announcements.list.useQuery(undefined, { enabled: isLiveAdmin });
+  const createAnnouncementMutation = trpc.announcements.create.useMutation({
+    onSuccess: async () => {
+      await utils.announcements.list.invalidate();
+      setToastMsg("Pengumuman berhasil diterbitkan ke Portal Staff.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (error) => {
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+  const deleteAnnouncementMutation = trpc.announcements.delete.useMutation({
+    onSuccess: async () => {
+      await utils.announcements.list.invalidate();
+      setToastMsg("Pengumuman berhasil dihapus.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (error) => {
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+
   const adminAssignTaskMutation = trpc.tasks.adminAssignTask.useMutation({
     onSuccess: async () => {
       await utils.tasks.listTasks.invalidate();
@@ -614,7 +650,7 @@ export default function AdminPortalMockup() {
         {mobileMenuOpen && <button type="button" aria-label="Tutup menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-900/20 lg:hidden" />}
 
         <main className="min-w-0 flex-1 px-4 pb-10 sm:px-8 lg:px-10">
-          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex min-w-0 items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div className="flex min-w-0 items-center gap-3"><div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/80 p-1.5"><img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Integen Church Work Force" className="max-h-full w-full object-contain" /></div><div className="min-w-0"><p className="truncate text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">Puri Integen Church Work Force</p><h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Portal Admin & HR</h1></div></div></div><div className="flex shrink-0 items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Belum ada sesi Admin aktif"}</div><Button type="button" variant="outline" onClick={() => { void handleAdminLogout(); }} disabled={authLoading} className="hidden border-amber-200 bg-white/70 text-slate-700 hover:bg-amber-50 sm:inline-flex"><LogOut className="mr-2 h-4 w-4" />{authLoading ? "Keluar..." : "Keluar"}</Button><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
+          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex min-w-0 items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div className="flex min-w-0 items-center gap-3"><div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/80 p-1.5"><img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" /></div><div className="min-w-0"><p className="truncate text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">Puri Intergen Church Work Force</p><h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Portal Admin & HR</h1></div></div></div><div className="flex shrink-0 items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Belum ada sesi Admin aktif"}</div><Button type="button" variant="outline" onClick={() => { void handleAdminLogout(); }} disabled={authLoading} className="hidden border-amber-200 bg-white/70 text-slate-700 hover:bg-amber-50 sm:inline-flex"><LogOut className="mr-2 h-4 w-4" />{authLoading ? "Keluar..." : "Keluar"}</Button><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
 
           {(authLoading || accessDenied || (isLiveAdmin && (analyticsQuery.isError || leaveQuery.isError))) && <div className={`rounded-2xl border px-4 py-3 text-sm ${authLoading ? "border-slate-200 bg-white/80 text-slate-600" : accessDenied || analyticsQuery.isError || leaveQuery.isError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{authLoading ? "Memeriksa akses admin…" : accessDenied ? "Akun ini tidak memiliki akses ke Portal Admin. Silakan gunakan akun Admin yang terdaftar." : `Data admin belum dapat dimuat: ${analyticsQuery.error?.message ?? leaveQuery.error?.message ?? "periksa konfigurasi dataset terbaru."}`}</div>}
 
@@ -836,6 +872,87 @@ export default function AdminPortalMockup() {
                   })}
                   {!activeItemRequests.length && (
                     <div className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan barang dari staff.</div>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {activeNav === "Pengumuman" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="text-base">Kirim Pengumuman Baru ke Portal Staff</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Buat pengumuman penting yang akan langsung tampil di beranda Portal Staff.</p>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const formData = new FormData(form);
+                    const title = String(formData.get("title") || "").trim();
+                    const content = String(formData.get("content") || "").trim();
+                    const category = String(formData.get("category") || "Umum");
+                    if (!title || !content) {
+                      toast.error("Judul dan isi pengumuman wajib diisi.");
+                      return;
+                    }
+                    createAnnouncementMutation.mutate({ title, content, category });
+                    form.reset();
+                  }} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <Label className="text-xs font-medium text-slate-700">Judul Pengumuman</Label>
+                        <Input name="title" placeholder="Contoh: Jadwal Ibadah Raya & Briefing Pelayan" className="mt-1 h-9 text-xs" required />
+                      </div>
+                      <div>
+                        <Label className="text-xs font-medium text-slate-700">Kategori</Label>
+                        <select name="category" className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs outline-none focus:border-amber-400">
+                          <option value="Umum">Umum</option>
+                          <option value="Penting">Penting / Darurat</option>
+                          <option value="Jadwal & Ibadah">Jadwal & Ibadah</option>
+                          <option value="HR & Absensi">HR & Absensi</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-xs font-medium text-slate-700">Isi Pengumuman / Pesan</Label>
+                      <Textarea name="content" placeholder="Tuliskan isi pengumuman lengkap untuk seluruh staff..." className="mt-1 min-h-[100px] text-xs p-3" required />
+                    </div>
+                    <Button type="submit" disabled={createAnnouncementMutation.isPending} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">
+                      <Send className="mr-1.5 h-3.5 w-3.5" /> Terbitkan Pengumuman
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="text-base">Daftar Pengumuman Aktif</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Semua pengumuman yang pernah diterbitkan.</p>
+                </CardHeader>
+                <CardContent className="p-6 space-y-4">
+                  {announcementsQuery.isLoading ? (
+                    <div className="py-8 text-center text-xs text-slate-400">Memuat pengumuman...</div>
+                  ) : (!announcementsQuery.data || announcementsQuery.data.length === 0) ? (
+                    <div className="py-8 text-center text-xs text-slate-500">Belum ada pengumuman yang diterbitkan.</div>
+                  ) : (
+                    announcementsQuery.data.map((ann: any) => (
+                      <div key={ann.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Badge className="border-amber-200 bg-amber-50 text-amber-800 text-[10px]">{ann.category}</Badge>
+                            <span className="text-[11px] text-slate-400">{new Date(ann.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span>
+                          </div>
+                          <h4 className="text-sm font-bold text-slate-900">{ann.title}</h4>
+                          <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{ann.content}</p>
+                          <p className="text-[10px] text-slate-400">Oleh: {ann.createdBy}</p>
+                        </div>
+                        <Button type="button" size="sm" variant="destructive" onClick={() => deleteAnnouncementMutation.mutate({ id: ann.id })} className="bg-rose-600 text-xs text-white hover:bg-rose-700">
+                          Hapus
+                        </Button>
+                      </div>
+                    ))
                   )}
                 </CardContent>
               </Card>
@@ -1067,8 +1184,17 @@ export default function AdminPortalMockup() {
           )}
 
           {activeNav === "Kalender Bulanan" && (() => {
-            const rawBookings: any = roomBookingsQuery.data;
-            const bookings = (Array.isArray(rawBookings) ? rawBookings : (rawBookings?.bookings ?? [])).filter((b: any) => b.status === "Disetujui");
+            const rawTasks: any = tasksQuery.data ?? [];
+            const staffList = taskStaffOptions;
+            const [calendarStaffFilter, setCalendarStaffFilter] = useState("Semua");
+            const [calendarStatusFilter, setCalendarStatusFilter] = useState("Semua");
+
+            const filteredWorkloadTasks = rawTasks.filter((t: any) => {
+              if (calendarStaffFilter !== "Semua" && t.staffName !== calendarStaffFilter) return false;
+              if (calendarStatusFilter !== "Semua" && t.status !== calendarStatusFilter) return false;
+              return true;
+            });
+
             const today = new Date();
             const year = today.getFullYear();
             const month = today.getMonth();
@@ -1086,17 +1212,30 @@ export default function AdminPortalMockup() {
               days.push(`${year}-${mm}-${dd}`);
             }
 
-            const selectedDateBookings = selectedCalendarDate ? bookings.filter((b: any) => b.eventDate === selectedCalendarDate) : [];
+            const selectedDateTasks = selectedCalendarDate ? filteredWorkloadTasks.filter((t: any) => t.dueDate === selectedCalendarDate) : [];
 
             return (
               <section className="space-y-6">
                 <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                  <CardHeader className="flex flex-col gap-2 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <CardTitle className="text-lg">Kalender Bulanan Kegiatan & Peminjaman Ruangan</CardTitle>
-                      <p className="mt-1 text-xs text-slate-500">Menampilkan seluruh kegiatan dan ruangan yang disetujui pada bulan {monthName}. Klik tanggal untuk melihat detail.</p>
+                      <CardTitle className="text-lg">Kalender Bulanan Beban Kerja Staff</CardTitle>
+                      <p className="mt-1 text-xs text-slate-500">Melihat secara langsung jadwal dan kesibukan setiap staff pada bulan {monthName}. Tanggal padat vs tanggal kosong.</p>
                     </div>
-                    <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800">{bookings.length} Jadwal Disetujui</Badge>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <select value={calendarStaffFilter} onChange={(e) => setCalendarStaffFilter(e.target.value)} className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-amber-400">
+                        <option value="Semua">Semua Staff</option>
+                        {staffList.map((sName) => <option key={sName} value={sName}>{sName}</option>)}
+                      </select>
+                      <select value={calendarStatusFilter} onChange={(e) => setCalendarStatusFilter(e.target.value)} className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-amber-400">
+                        <option value="Semua">Semua Status</option>
+                        <option value="Dalam Proses">Dalam Proses</option>
+                        <option value="Submit Done">Submit Done</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Tertunda">Tertunda</option>
+                      </select>
+                      <Badge className="border-amber-200 bg-amber-50 text-amber-800">{filteredWorkloadTasks.length} Tugas</Badge>
+                    </div>
                   </CardHeader>
                   <CardContent className="p-6">
                     <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
@@ -1111,38 +1250,42 @@ export default function AdminPortalMockup() {
                     <div className="grid grid-cols-7 gap-2">
                       {days.map((dateStr, idx) => {
                         if (!dateStr) {
-                          return <div key={`empty-${idx}`} className="h-24 rounded-xl bg-slate-50/50 border border-slate-100/50" />;
+                          return <div key={`empty-${idx}`} className="h-28 rounded-xl bg-slate-50/50 border border-slate-100/50" />;
                         }
-                        const dayBookings = bookings.filter((b: any) => b.eventDate === dateStr);
+                        const dayTasks = filteredWorkloadTasks.filter((t: any) => t.dueDate === dateStr);
                         const isSelected = selectedCalendarDate === dateStr;
                         const dayNum = dateStr.split("-")[2];
+                        const isBusy = dayTasks.length >= 3;
+                        const isMedium = dayTasks.length > 0 && dayTasks.length < 3;
 
                         return (
                           <div
                             key={dateStr}
                             onClick={() => setSelectedCalendarDate(dateStr)}
-                            className={`h-28 rounded-xl border p-2 flex flex-col justify-between transition cursor-pointer overflow-y-auto ${
-                              isSelected ? "border-amber-500 bg-amber-50/60 shadow-md ring-2 ring-amber-400/30" : "border-slate-200 bg-white hover:border-amber-300 hover:bg-slate-50/50"
+                            className={`h-32 rounded-xl border p-2 flex flex-col justify-between transition cursor-pointer overflow-y-auto ${
+                              isSelected ? "border-amber-500 bg-amber-50/70 shadow-md ring-2 ring-amber-400/30" : isBusy ? "border-rose-300 bg-rose-50/40 hover:border-rose-400" : isMedium ? "border-amber-200 bg-amber-50/30 hover:border-amber-300" : "border-slate-200 bg-white hover:border-slate-300"
                             }`}
                           >
                             <div className="flex items-center justify-between">
                               <span className={`text-xs font-bold ${Number(dayNum) === today.getDate() ? "bg-amber-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow" : "text-slate-700"}`}>
                                 {Number(dayNum)}
                               </span>
-                              {dayBookings.length > 0 && (
-                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                                  {dayBookings.length}
+                              {dayTasks.length > 0 ? (
+                                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${isBusy ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>
+                                  {dayTasks.length} tugas {isBusy ? "(Padat)" : ""}
                                 </span>
+                              ) : (
+                                <span className="text-[10px] text-slate-300">Kosong</span>
                               )}
                             </div>
                             <div className="space-y-1 mt-1 flex-1 overflow-y-auto">
-                              {dayBookings.slice(0, 2).map((b: any) => (
-                                <div key={b.id} className="rounded bg-amber-600/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 truncate" title={getRoomBookingEventLabel(b.eventPurpose)}>
-                                  {b.startTime} • {getRoomBookingEventLabel(b.eventPurpose)}
+                              {dayTasks.slice(0, 2).map((t: any) => (
+                                <div key={t.id} className="rounded bg-white/90 border border-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-800 truncate" title={`${t.staffName}: ${t.title}`}>
+                                  <strong className="text-amber-800">{t.staffName.split(" ")[0]}</strong>: {t.title}
                                 </div>
                               ))}
-                              {dayBookings.length > 2 && (
-                                <span className="text-[10px] text-slate-400 font-medium">+ {dayBookings.length - 2} lainnya</span>
+                              {dayTasks.length > 2 && (
+                                <span className="text-[10px] text-slate-500 font-medium">+ {dayTasks.length - 2} tugas lainnya</span>
                               )}
                             </div>
                           </div>
@@ -1156,34 +1299,31 @@ export default function AdminPortalMockup() {
                   <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                     <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100">
                       <div>
-                        <CardTitle className="text-base">Detail Kegiatan & Ruangan — {selectedCalendarDate}</CardTitle>
-                        <p className="mt-0.5 text-xs text-slate-500">Daftar peminjaman ruangan yang disetujui pada tanggal terpilih.</p>
+                        <CardTitle className="text-base">Detail Pekerjaan Staff — {selectedCalendarDate}</CardTitle>
+                        <p className="mt-0.5 text-xs text-slate-500">Daftar tugas dengan deadline pada tanggal terpilih.</p>
                       </div>
                       <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedCalendarDate(null)} className="text-slate-500 hover:bg-slate-100">
                         Tutup Detail
                       </Button>
                     </CardHeader>
                     <CardContent className="p-6">
-                      {selectedDateBookings.length === 0 ? (
-                        <div className="py-8 text-center text-sm text-slate-500">Tidak ada peminjaman ruangan yang disetujui pada tanggal ini.</div>
+                      {selectedDateTasks.length === 0 ? (
+                        <div className="py-8 text-center text-sm text-slate-500">Tidak ada tugas dengan deadline pada tanggal ini (Tanggal Kosong).</div>
                       ) : (
                         <div className="space-y-4">
-                          {selectedDateBookings.map((b: any) => (
-                            <div key={b.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                          {selectedDateTasks.map((t: any) => (
+                            <div key={t.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2">
-                                  <Badge className="border-amber-200 bg-amber-50 text-amber-800 font-mono text-xs">{b.bookingCode}</Badge>
-                                  <span className="text-xs font-semibold text-slate-700">{b.applicantName} ({b.applicantPhone})</span>
+                                  <Badge className="border-amber-200 bg-amber-50 text-amber-800 text-xs">{t.staffName}</Badge>
+                                  <Badge className="border-slate-200 bg-slate-50 text-slate-700 text-xs">{t.status}</Badge>
                                 </div>
-                                <p className="text-sm font-semibold text-slate-900">Keperluan: {b.eventPurpose}</p>
-                                <p className="text-xs text-slate-500">Waktu: <span className="font-medium text-slate-700">{b.startTime} - {b.endTime}</span></p>
+                                <p className="text-sm font-semibold text-slate-900">{t.title}</p>
+                                <p className="text-xs text-slate-500">{t.description || "Tidak ada deskripsi."}</p>
                               </div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {(b.rooms ?? []).map((r: any) => (
-                                  <Badge key={r.id} className="border-slate-200 bg-slate-50 text-slate-700 text-xs">
-                                    {r.roomName} ({r.branch})
-                                  </Badge>
-                                ))}
+                              <div className="text-right">
+                                <p className="text-[10px] uppercase tracking-wider text-slate-400">Prioritas</p>
+                                <p className="text-xs font-semibold text-slate-800">{t.priority ?? "Sedang"}</p>
                               </div>
                             </div>
                           ))}
@@ -1732,11 +1872,18 @@ export default function AdminPortalMockup() {
                                 <div className="mt-2 text-xs text-slate-500">
                                   Jumlah Revisi: <strong className="text-amber-700">{task.revisionCount ?? 0}x</strong> (Kualitas Hasil Kerja Otomatis: <strong className="text-amber-700">{automaticQuality > 0 ? `${automaticQuality}/5` : "Belum dihitung"}</strong>)
                                 </div>
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                  <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>
-                                  {isSubmitted && (
-                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
-                                  )}
+                                <div className="mt-3 flex flex-wrap gap-2 items-center justify-between">
+                                  <div className="flex flex-wrap gap-2">
+                                    <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>
+                                    {isSubmitted && (
+                                      <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
+                                    )}
+                                  </div>
+                                  <Button type="button" size="sm" variant="destructive" onClick={() => {
+                                    if (window.confirm("Apakah Anda yakin ingin menghapus tugas ini?")) {
+                                      deleteTaskMutation.mutate({ id: task.id });
+                                    }
+                                  }} className="bg-rose-600 text-xs text-white hover:bg-rose-700">Hapus Tugas</Button>
                                 </div>
                               </div>
                             </div>
