@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, adminWhitelist } from "../drizzle/schema";
+import { eq } from "drizzle-orm";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -52,12 +52,21 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.lastSignedIn = user.lastSignedIn;
       updateSet.lastSignedIn = user.lastSignedIn;
     }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+    let assignedRole = user.role;
+    if (assignedRole === undefined) {
+      if (user.openId === ENV.ownerOpenId) {
+        assignedRole = 'admin';
+      } else if (user.email) {
+        const existingWhitelist = await db.select().from(adminWhitelist).where(eq(adminWhitelist.email, user.email));
+        if (existingWhitelist.length > 0) {
+          assignedRole = 'admin';
+        }
+      }
+    }
+
+    if (assignedRole !== undefined) {
+      values.role = assignedRole;
+      updateSet.role = assignedRole;
     }
 
     if (!values.lastSignedIn) {

@@ -3431,8 +3431,13 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Alur Status Tugas & Pengecualian KPI Tertunda — 2026-08-18
-- [ ] Perbarui schema tabel tugas/aktivitas di `drizzle/schema.ts` dan prosedur tRPC di `server/routers.ts` untuk mendukung status: "Belum Mulai", "Sedang Dikerjakan", "Tertunda", dan "Selesai".
-- [ ] Pastikan tugas dengan status "Tertunda" dikecualikan dari perhitungan KPI staff di backend maupun frontend.
-- [ ] Perbarui Portal Staff (`StaffPortalMockup.tsx`) agar staff dapat mengubah status tugas ("Belum Mulai" → "Sedang Dikerjakan" → "Tertunda" atau "Selesai" dan submit).
-- [ ] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar menampilkan status tugas dengan jelas serta merefleksikan pengecualian KPI untuk tugas tertunda.
+- [x] Perbarui schema tabel tugas/aktivitas di `drizzle/schema.ts` dan prosedur tRPC di `server/routers.ts` untuk mendukung status: "Belum Mulai", "Sedang Dikerjakan", "Tertunda", dan "Selesai".
+- [x] Pastikan tugas dengan status "Tertunda" dikecualikan dari perhitungan KPI staff di backend maupun frontend.
+- [x] Perbarui Portal Staff (`StaffPortalMockup.tsx`) agar staff dapat mengubah status tugas ("Belum Mulai" → "Sedang Dikerjakan" → "Tertunda" atau "Selesai" dan submit).
+- [x] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar menampilkan status tugas dengan jelas serta merefleksikan pengecualian KPI untuk tugas tertunda.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Perbaikan Login Admin Tambahan — 2026-08-18
+- [ ] Periksa bagaimana Portal Admin memeriksa otorisasi login email tambahan (apakah dibatasi hanya pada owner openId / owner email).
+- [ ] Perbarui router otentikasi / otorisasi admin agar email yang terdaftar sebagai admin atau memiliki role `admin` dapat masuk tanpa tertolak.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
