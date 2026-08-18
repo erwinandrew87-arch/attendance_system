@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { AttendanceProcessor } from "./attendance_processor";
+import { matchAttendanceName, normalizeAttendanceName } from "./attendanceNameMatcher";
+
+const directory = [
+  { personId: "EMP-ERWIN", personName: "Erwin Andrew" },
+  { personId: "EMP-FLORENCE", personName: "Florence Abigail" },
+  { personId: "EMP-ZAKARIA", personName: "Zakaria Immanuel" },
+];
+
+describe("attendance name matcher", () => {
+  it("normalizes case, punctuation, whitespace, and accents", () => {
+    expect(normalizeAttendanceName("  Érwin   Andrew  ")).toBe("erwin andrew");
+  });
+
+  it("accepts exact and reordered names", () => {
+    expect(matchAttendanceName("Erwin Andrew", directory)).toMatchObject({
+      status: "exact",
+      personId: "EMP-ERWIN",
+      personName: "Erwin Andrew",
+      score: 1,
+    });
+    expect(matchAttendanceName("Andrew, Erwin", directory)).toMatchObject({
+      status: "normalized",
+      personId: "EMP-ERWIN",
+      personName: "Erwin Andrew",
+    });
+  });
+
+  it("accepts a strong typo match but rejects weak or ambiguous matches", () => {
+    expect(matchAttendanceName("Erwin Andew", directory)).toMatchObject({
+      status: "similar",
+      personName: "Erwin Andrew",
+    });
+    expect(matchAttendanceName("Florence", [
+      { personName: "Florence Abigail" },
+      { personName: "Florence Angel" },
+    ]).status).toBe("ambiguous");
+    expect(matchAttendanceName("Unknown Person", directory).status).toBe("unmatched");
+  });
+});
+
+describe("AttendanceProcessor staff directory matching", () => {
+  it("canonicalizes similar CSV names and reports match diagnostics", () => {
+    const csv = `Person ID,Name,Time,Attendance Status\n99,Erwin Andew,2026-07-15 08:00:00,Check-in\n99,Erwin Andew,2026-07-15 17:00:00,Check-out\n100,Unknown Person,2026-07-15 08:30:00,Check-in\n100,Unknown Person,2026-07-15 16:30:00,Check-out\n`;
+    const processor = new AttendanceProcessor(csv, "2026-07-15", "2026-07-15", directory);
+    expect(processor.get_employees_map()["Erwin Andrew"]).toEqual([
+      { date: "15/07/2026", check_in: "08:00", check_out: "17:00" },
+    ]);
+    expect(processor.get_person_attendance_by_name("Erwin Andrew").attendance).toHaveLength(1);
+    expect(processor.get_summary().name_matching).toMatchObject({
+      directory_available: true,
+      matched_count: 1,
+      unmatched_count: 1,
+      ambiguous_count: 0,
+    });
+  });
+});

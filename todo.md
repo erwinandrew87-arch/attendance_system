@@ -3523,14 +3523,14 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Save a checkpoint after the Staff Portal redesign is verified.
 
 ## CSV attendance name matching — requested 2026-08-18
-- [ ] Audit the current CSV employee-name parsing and staff profile source.
-- [ ] Normalize names for case, punctuation, whitespace, diacritics, and common ordering differences.
-- [ ] Match CSV names to staff profiles using exact matching first and conservative similarity matching second.
-- [ ] Prevent ambiguous low-confidence matches from being assigned automatically; report them for review.
-- [ ] Generate per-staff attendance summaries from matched CSV rows using earliest check-in and latest check-out rules.
-- [ ] Show matched, unmatched, and ambiguous name results after processing.
-- [ ] Add unit tests for exact, normalized, similar, ambiguous, and unmatched names.
-- [ ] Run type-check, tests, build, preview verification, and save a checkpoint.
+- [x] Audit the current CSV employee-name parsing and staff profile source.
+- [x] Normalize names for case, punctuation, whitespace, diacritics, and common ordering differences.
+- [x] Match CSV names to staff profiles using exact matching first and conservative similarity matching second.
+- [x] Prevent ambiguous low-confidence matches from being assigned automatically; report them for review.
+- [x] Generate per-staff attendance summaries from matched CSV rows using earliest check-in and latest check-out rules.
+- [x] Show matched, unmatched, and ambiguous name results after processing.
+- [x] Add unit tests for exact, normalized, similar, ambiguous, and unmatched names.
+- [x] Run type-check, tests, build, preview verification, and save a checkpoint.
 
 ## KPI Responsivity and Documentation visibility — requested 2026-08-18
 - [x] Audit whether Responsivitas and Dokumentasi are currently calculated or only absent from the UI.

@@ -32,6 +32,13 @@ async function getTaskDocumentationEvidence(database: any, taskId: number) {
   };
 }
 
+async function getAttendanceStaffDirectory(database: any) {
+  return database
+    .select({ personId: staffProfiles.personId, personName: staffProfiles.personName })
+    .from(staffProfiles)
+    .where(eq(staffProfiles.status, "Aktif"));
+}
+
 async function assertRoomBookingAvailability(
   database: any,
   input: { bookingId?: number; eventDate: string; startTime: string; endTime: string; roomIds: number[] },
@@ -91,12 +98,15 @@ export const appRouter = router({
         try {
           writeFileSync(inputFile, input.csvContent);
 
-          // Use AttendanceProcessor directly in Node for robust error handling and date filtering
+          // Use AttendanceProcessor directly in Node for robust error handling, date filtering, and staff-name matching.
+          const db = await getDb();
+          const staffDirectory = db ? await getAttendanceStaffDirectory(db) : [];
           const csvBytes = readFileSync(inputFile);
           const processor = new AttendanceProcessor(
-            csvBytes, 
-            input.startDate || undefined, 
-            input.endDate || undefined
+            csvBytes,
+            input.startDate || undefined,
+            input.endDate || undefined,
+            staffDirectory,
           );
           
           await processor.save_excel(outputFile);
@@ -113,7 +123,6 @@ export const appRouter = router({
           );
 
           // Save to database if user is logged in
-          const db = await getDb();
           let fileRecordId: number | null = null;
           if (db && ctx.user) {
             // Save raw CSV file record
@@ -274,10 +283,12 @@ export const appRouter = router({
         try {
           writeFileSync(inputFile, csvText);
           const csvBytes = readFileSync(inputFile);
+          const staffDirectory = await getAttendanceStaffDirectory(db);
           const processor = new AttendanceProcessor(
             csvBytes,
             input.startDate || undefined,
-            input.endDate || undefined
+            input.endDate || undefined,
+            staffDirectory,
           );
 
           await processor.save_excel(outputFile);
@@ -459,10 +470,12 @@ export const appRouter = router({
           return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
         }
 
+        const staffDirectory = await getAttendanceStaffDirectory(db);
         const processor = new AttendanceProcessor(
           Buffer.from(await csvResp.text()),
           input?.startDate || undefined,
           input?.endDate || undefined,
+          staffDirectory,
         );
         const summary = processor.get_summary();
         const personDataById = profile.personId ? processor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };

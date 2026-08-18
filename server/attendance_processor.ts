@@ -1,5 +1,12 @@
 import ExcelJS from "exceljs";
 import { parse } from "csv-parse/sync";
+import {
+  buildAttendanceNameMatches,
+  matchAttendanceName,
+  normalizeAttendanceName,
+  type AttendanceNameMatch,
+  type AttendanceStaffDirectoryEntry,
+} from "./attendanceNameMatcher";
 
 const thinBorder: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FFD7D1C7" } },
@@ -28,11 +35,19 @@ export class AttendanceProcessor {
   private minDate = "";
   private maxDate = "";
   private dateRange: string[] = [];
+  private staffDirectory: AttendanceStaffDirectoryEntry[];
+  private nameMatches: AttendanceNameMatch[] = [];
 
-  constructor(csvContent: string | Buffer, startDate?: string, endDate?: string) {
+  constructor(
+    csvContent: string | Buffer,
+    startDate?: string,
+    endDate?: string,
+    staffDirectory: AttendanceStaffDirectoryEntry[] = [],
+  ) {
     this.csvContent = csvContent;
     this.startDate = startDate;
     this.endDate = endDate;
+    this.staffDirectory = staffDirectory;
     this.parseAndClean();
   }
 
@@ -106,7 +121,17 @@ export class AttendanceProcessor {
       throw new Error(`Tidak ada data absensi dalam rentang tanggal ${this.startDate || minD} s/d ${this.endDate || maxD}`);
     }
 
-    this.records = filtered;
+    const rawNames = Array.from(new Set(filtered.map((record) => record.name)));
+    this.nameMatches = buildAttendanceNameMatches(rawNames, this.staffDirectory);
+    const canonicalNames = new Map(
+      this.nameMatches
+        .filter((match) => match.personName && match.status !== "ambiguous" && match.status !== "unmatched")
+        .map((match) => [match.csvName, match.personName as string]),
+    );
+    this.records = filtered.map((record) => ({
+      ...record,
+      name: canonicalNames.get(record.name) ?? record.name,
+    }));
     this.minDate = this.startDate || filtered.reduce((min, record) => (record.date < min ? record.date : min), filtered[0].date);
     this.maxDate = this.endDate || filtered.reduce((max, record) => (record.date > max ? record.date : max), filtered[0].date);
 
@@ -117,7 +142,7 @@ export class AttendanceProcessor {
       curr.setUTCDate(curr.getUTCDate() + 1);
     }
 
-    this.employees = Array.from(new Set(filtered.map((record) => record.name))).sort((a, b) => a.localeCompare(b));
+    this.employees = Array.from(new Set(this.records.map((record) => record.name))).sort((a, b) => a.localeCompare(b));
   }
 
   private parseAttendanceDateTime(rawDateValue: string, rawClockValue?: string) {
@@ -160,20 +185,38 @@ export class AttendanceProcessor {
   }
 
   public get_summary() {
+    const matched = this.nameMatches.filter((match) => match.personName && match.status !== "ambiguous" && match.status !== "unmatched");
+    const ambiguous = this.nameMatches.filter((match) => match.status === "ambiguous");
+    const unmatched = this.nameMatches.filter((match) => match.status === "unmatched");
     return {
       total_employees: this.employees.length,
       date_range_start: this.formatDateID(this.minDate),
       date_range_end: this.formatDateID(this.maxDate),
       total_days: this.dateRange.length,
       employees_list: this.employees,
+      name_matching: {
+        directory_available: this.staffDirectory.length > 0,
+        matched_count: matched.length,
+        ambiguous_count: ambiguous.length,
+        unmatched_count: unmatched.length,
+        matched: matched.map((match) => ({ csvName: match.csvName, personName: match.personName, status: match.status, score: Number(match.score.toFixed(3)) })),
+        ambiguous: ambiguous.map((match) => ({ csvName: match.csvName, status: match.status, score: Number(match.score.toFixed(3)), candidates: match.candidates })),
+        unmatched: unmatched.map((match) => ({ csvName: match.csvName, status: match.status, score: Number(match.score.toFixed(3)), candidates: match.candidates })),
+      },
     };
   }
 
   public get_person_attendance(personId: string) {
-    const names = Array.from(new Set(this.records.filter((record) => record.personId === personId).map((record) => record.name)));
+    const directoryEntry = this.staffDirectory.find((entry) => entry.personId === personId);
+    const matchedNames = directoryEntry
+      ? this.nameMatches.filter((match) => match.personId === personId && match.personName).map((match) => match.personName as string)
+      : [];
+    const names = matchedNames.length
+      ? Array.from(new Set(matchedNames))
+      : Array.from(new Set(this.records.filter((record) => record.personId === personId).map((record) => record.name)));
     const map = this.get_employees_map();
     return {
-      personName: names.length === 1 ? names[0] : "",
+      personName: directoryEntry?.personName ?? (names.length === 1 ? names[0] : ""),
       attendance: names.flatMap((name) => map[name] ?? []),
     };
   }
@@ -184,6 +227,22 @@ export class AttendanceProcessor {
    * A relaxed match is only accepted when it produces one unique employee.
    */
   public get_person_attendance_by_name(personName: string) {
+    const directoryEntry = this.staffDirectory.find((entry) => normalizeAttendanceName(entry.personName) === normalizeAttendanceName(personName));
+    if (directoryEntry) {
+      const staffMatch = matchAttendanceName(directoryEntry.personName, this.staffDirectory);
+      if (staffMatch.status === "ambiguous" || !staffMatch.personName) {
+        return { personName: directoryEntry.personName, attendance: [] };
+      }
+      const map = this.get_employees_map();
+      const names = this.nameMatches
+        .filter((match) => match.personName === directoryEntry.personName && match.status !== "ambiguous" && match.status !== "unmatched")
+        .map((match) => match.personName as string);
+      return {
+        personName: directoryEntry.personName,
+        attendance: Array.from(new Set(names)).flatMap((name) => map[name] ?? []),
+      };
+    }
+
     const requestedName = normalizeEmployeeName(personName);
     const exactNames = this.employees.filter((name) => normalizeEmployeeName(name) === requestedName);
     const relaxedNames = exactNames.length > 0

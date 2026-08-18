@@ -32,6 +32,15 @@ interface ProcessingResult {
     date_range_start: string;
     date_range_end: string;
     total_days: number;
+    name_matching?: {
+      directory_available: boolean;
+      matched_count: number;
+      ambiguous_count: number;
+      unmatched_count: number;
+      matched: Array<{ csvName: string; personName?: string; status: string; score: number }>;
+      ambiguous: Array<{ csvName: string; status: string; score: number; candidates: Array<{ personId?: string; personName: string; score: number }> }>;
+      unmatched: Array<{ csvName: string; status: string; score: number; candidates: Array<{ personId?: string; personName: string; score: number }> }>;
+    };
   };
 }
 
@@ -330,6 +339,59 @@ export default function AttendanceUploader() {
                 </Button>
               </div>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {result?.success && result.summary?.name_matching && (
+        <Card className="border-amber-200 bg-white/90 shadow-lg">
+          <CardHeader className="border-b border-amber-100 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg text-slate-900">
+              <AlertCircle className="h-5 w-5 text-amber-700" />
+              Hasil Pencocokan Nama Staff
+            </CardTitle>
+            <p className="text-sm text-slate-500">
+              Sistem mencocokkan nama CSV dengan daftar staff aktif. Nama yang ambigu atau belum ditemukan tidak dipindahkan otomatis ke staff lain.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4 p-6">
+            {!result.summary.name_matching.directory_available ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                Daftar staff belum tersedia, sehingga pencocokan profil belum dijalankan. Rekap tetap dibuat berdasarkan nama yang tertulis di CSV.
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                    <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">Cocok</p>
+                    <p className="mt-1 text-2xl font-semibold text-emerald-900">{result.summary.name_matching.matched_count}</p>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <p className="text-xs font-medium uppercase tracking-wide text-amber-700">Perlu Review</p>
+                    <p className="mt-1 text-2xl font-semibold text-amber-900">{result.summary.name_matching.ambiguous_count}</p>
+                  </div>
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+                    <p className="text-xs font-medium uppercase tracking-wide text-red-700">Belum Cocok</p>
+                    <p className="mt-1 text-2xl font-semibold text-red-900">{result.summary.name_matching.unmatched_count}</p>
+                  </div>
+                </div>
+                {(result.summary.name_matching.ambiguous.length > 0 || result.summary.name_matching.unmatched.length > 0) && (
+                  <div className="space-y-2 rounded-xl border border-red-100 bg-red-50/60 p-4 text-sm">
+                    <p className="font-semibold text-red-900">Nama yang perlu diperiksa</p>
+                    {result.summary.name_matching.ambiguous.map((match) => (
+                      <p key={`ambiguous-${match.csvName}`} className="text-red-800">
+                        <span className="font-medium">{match.csvName}</span> — ambigu: {match.candidates.map((candidate) => candidate.personName).join(", ") || "lebih dari satu kemungkinan"}
+                      </p>
+                    ))}
+                    {result.summary.name_matching.unmatched.map((match) => (
+                      <p key={`unmatched-${match.csvName}`} className="text-red-800">
+                        <span className="font-medium">{match.csvName}</span> — belum ditemukan di daftar staff
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </CardContent>
         </Card>
       )}
