@@ -1875,9 +1875,7 @@ export default function AdminPortalMockup() {
                                 <div className="mt-3 flex flex-wrap gap-2 items-center justify-between">
                                   <div className="flex flex-wrap gap-2">
                                     <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>
-                                    {isSubmitted && (
-                                      <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
-                                    )}
+                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
                                   </div>
                                   <Button type="button" size="sm" variant="destructive" onClick={() => {
                                     if (window.confirm("Apakah Anda yakin ingin menghapus tugas ini?")) {

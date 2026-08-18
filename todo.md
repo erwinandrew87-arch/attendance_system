@@ -3548,11 +3548,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Run type-check, tests, build, preview verification, and save a checkpoint.
 
 ## Staff attendance still empty — requested 2026-08-18
-- [ ] Inspect the latest attendance file metadata and Florence/Zakaria staff profile mapping.
-- [ ] Verify the stored CSV can be fetched and parsed by the Staff attendance procedure.
-- [ ] Fix the actual dataset, profile ID, name-match, or period-filter cause of the empty table.
-- [ ] Add a regression test that returns attendance rows for a matched Staff profile.
-- [ ] Re-test the live Staff flow, type-check, build, preview, and save a checkpoint.
+- [x] Inspect the latest attendance file metadata and Florence/Zakaria staff profile mapping.
+- [x] Verify the stored CSV can be fetched and parsed by the Staff attendance procedure.
+- [x] Fix the actual dataset, profile ID, name-match, or period-filter cause of the empty table.
+- [x] Add a regression test that returns attendance rows for a matched Staff profile.
+- [x] Re-test the live Staff flow, type-check, build, preview, and save a checkpoint.
 - [x] Move Tertunda status control to Admin panel exclusively
 - [x] Add task deletion feature in task lists
 - [x] Correct branding typography to "Puri Intergen Church Work Force" everywhere
@@ -3565,3 +3565,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Ensure task deletion feature is fully visible and functional in task lists
 - [x] Build Admin monthly staff workload calendar with staff & status filters (showing busy vs empty days)
 - [x] Add Admin announcement publishing flow and Staff Portal announcement card integration
+- [ ] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
+- [ ] Implement Staff Portal photo upload for task evidence and review rendering

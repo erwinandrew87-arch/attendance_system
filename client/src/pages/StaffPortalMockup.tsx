@@ -771,14 +771,21 @@ function StaffPortalDashboard() {
                                   }}>Hapus</Button>
 
                                   <label className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 hover:bg-amber-100 text-xs">
-                                    Upload Foto
-                                    <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                                    {submitTaskProofMutation.isPending ? "Mengunggah..." : "Upload Foto"}
+                                    <input type="file" accept="image/*" className="hidden" disabled={submitTaskProofMutation.isPending} onChange={(e) => {
                                       const file = e.target.files?.[0];
                                       if (!file) return;
                                       const reader = new FileReader();
                                       reader.onload = () => {
                                         const res = reader.result as string;
-                                        submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: res });
+                                        submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: res }, {
+                                          onSuccess: () => {
+                                            if (taskListQuery.refetch) taskListQuery.refetch();
+                                          },
+                                          onError: (err) => {
+                                            alert("Gagal mengunggah foto: " + err.message);
+                                          }
+                                        });
                                       };
                                       reader.readAsDataURL(file);
                                     }} />
