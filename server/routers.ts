@@ -16,6 +16,7 @@ import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
+import { approveTask, returnForRevision } from "./kpiQuality";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1232,18 +1233,16 @@ export const appRouter = router({
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
 
-        const newRevisionCount = (existingTask.revisionCount ?? 0) + 1;
-        // 0 revisions = 5, 1 = 4, 2 = 3, 3 = 2, >=4 = 1
-        const computedQuality = Math.max(1, 6 - newRevisionCount);
+        const revision = returnForRevision(existingTask.revisionCount);
 
         await db.update(tasks).set({
           status: "Sedang Dikerjakan", // dikembalikan ke staff untuk dikerjakan ulang
-          revisionCount: newRevisionCount,
-          kpiQualityScore: computedQuality,
+          revisionCount: revision.revisionCount,
+          kpiQualityScore: revision.kpiQualityScore,
           adminReviewNotes: input.adminReviewNotes,
         }).where(eq(tasks.id, input.id));
 
-        return { success: true, message: `Tugas dikembalikan untuk revisi ke-${newRevisionCount}` };
+        return { success: true, message: `Tugas dikembalikan untuk revisi ke-${revision.revisionCount}` };
       }),
 
     reviewAndCompleteTask: protectedProcedure
@@ -1260,15 +1259,16 @@ export const appRouter = router({
         if (!db) throw new Error("Database tidak tersedia");
 
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
-        const revCount = existingTask?.revisionCount ?? 0;
-        const computedQuality = Math.max(1, 5 - revCount);
+        if (!existingTask) throw new Error("Tugas tidak ditemukan");
+        const approved = approveTask(existingTask.revisionCount);
 
         const avgScore = Number(((input.kpiAccuracyScore + input.kpiCommunicationScore + input.kpiCreativityScore) / 3).toFixed(1));
         const kpiScoreStr = `${avgScore}/5`;
 
         await db.update(tasks).set({
           status: "Selesai",
-          kpiQualityScore: computedQuality,
+          revisionCount: approved.revisionCount,
+          kpiQualityScore: approved.kpiQualityScore,
           kpiAccuracyScore: input.kpiAccuracyScore,
           kpiCommunicationScore: input.kpiCommunicationScore,
           kpiCreativityScore: input.kpiCreativityScore,

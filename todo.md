@@ -3492,25 +3492,23 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Terapkan pengecualian tugas **Tertunda** agar tidak menurunkan skor Ketepatan.
 
 ## KPI revision-based quality — approved 2026-08-18
-- [ ] Add revisionCount and automatic quality score fields to tasks schema with additive migration
-- [ ] Update task review flow: return for revision increments revisionCount; approve completes task without incrementing it
-- [ ] Display automatic quality score and revision count in admin review and KPI report UI
-- [ ] Add tests for quality score boundaries, return/approve flow, and legacy task defaults
-- [ ] Run type-check, tests, build, preview verification, then save checkpoint
-
+- [x] Add revisionCount and automatic quality score fields to tasks schema with additive migration
+- [x] Update task review flow: return for revision increments revisionCount; approve completes task without incrementing it
+- [x] Display automatic quality score and revision count in admin review and KPI report UI
+- [x] Add tests for quality score boundaries, return/approve flow, and legacy task defaults
+- [x] Run type-check, tests, build, preview verification, then save checkpoint
 ## KPI scoring contract
-- [ ] 0 revisions = score 5
-- [ ] 1 revision = score 4
-- [ ] 2 revisions = score 3
-- [ ] 3 revisions = score 2
-- [ ] 4 or more revisions = score 1
-- [ ] quality score is computed by the system from supervisor returns, not entered manually by the supervisor
-
+- [x] 0 revisions = score 5
+- [x] 1 revision = score 4
+- [x] 2 revisions = score 3
+- [x] 3 revisions = score 2
+- [x] 4 or more revisions = score 1
+- [x] quality score is computed by the system from supervisor returns, not entered manually by the supervisor
 ## KPI implementation status
-- [ ] Audit existing task review procedures and UI
-- [ ] Schema/migration complete
-- [ ] Backend logic complete
-- [ ] UI/report complete
-- [ ] Tests complete
-- [ ] Type-check/build/preview complete
-- [ ] Checkpoint saved
+- [x] Audit existing task review procedures and UI
+- [x] Schema/migration complete
+- [x] Backend logic complete
+- [x] UI/report complete
+- [x] Tests complete
+- [x] Type-check/build/preview complete
+- [x] Checkpoint saved
