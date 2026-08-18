@@ -1262,7 +1262,7 @@ export const appRouter = router({
       }),
 
     submitTaskProof: protectedProcedure
-      .input(z.object({ id: z.number().int().positive(), proofPhotoUrl: z.string().url() }))
+      .input(z.object({ id: z.number().int().positive(), proofPhotoUrl: z.string() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
@@ -1271,6 +1271,31 @@ export const appRouter = router({
         if (ctx.user.role !== "admin" && task.staffId !== String(ctx.user.id)) throw new Error("Anda tidak memiliki akses ke tugas ini");
         await db.update(tasks).set({ proofPhotoUrl: input.proofPhotoUrl }).where(eq(tasks.id, input.id));
         return { success: true, message: "Bukti foto tugas berhasil disimpan" };
+      }),
+
+    updateTaskDetails: protectedProcedure
+      .input(z.object({
+        id: z.number().int(),
+        title: z.string().min(1),
+        description: z.string().optional(),
+        dueDate: z.string().min(1),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]),
+        adminReviewNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        if (ctx.user.role !== "admin" && task.staffId !== String(ctx.user.id)) throw new Error("Akses ditolak");
+        await db.update(tasks).set({
+          title: input.title,
+          description: input.description || null,
+          dueDate: input.dueDate,
+          priority: input.priority,
+          adminReviewNotes: input.adminReviewNotes || task.adminReviewNotes,
+        }).where(eq(tasks.id, input.id));
+        return { success: true };
       }),
 
     // Activities per task

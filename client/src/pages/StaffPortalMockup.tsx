@@ -258,6 +258,35 @@ function StaffPortalDashboard() {
   const [activityDate, setActivityDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [activityTitle, setActivityTitle] = useState("");
   const [activityNotes, setActivityNotes] = useState("");
+  const [selectedTaskForActivity, setSelectedTaskForActivity] = useState<number | "" >("");
+
+  const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
+  const [editPriority, setEditPriority] = useState<"Rendah" | "Sedang" | "Tinggi" | "Darurat">("Sedang");
+
+  const updateTaskDetailsMutation = trpc.tasks.updateTaskDetails.useMutation({
+    onSuccess: async () => {
+      setEditingTaskId(null);
+      await utils.tasks.listTasks.invalidate();
+    },
+  });
+
+  const submitTaskProofMutation = trpc.tasks.submitTaskProof.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+    },
+  });
+
+  const addActivityMutation = trpc.tasks.addActivity.useMutation({
+    onSuccess: async () => {
+      setActivityTitle("");
+      setActivityNotes("");
+      alert("Aktivitas berhasil ditambahkan.");
+      await utils.tasks.listTasks.invalidate();
+    },
+  });
   const [chatTab, setChatTab] = useState<"general" | "private">("general");
   const [selectedRecipientId, setSelectedRecipientId] = useState<string>("");
   const [chatInput, setChatInput] = useState("");
@@ -382,7 +411,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Daftar Tugas", "Kalender Tugas"]
+      items: ["Tambah Tugas", "Tambah Aktivitas", "Daftar Tugas", "Kalender Tugas"]
     },
     {
       group: "Absensi",
@@ -548,13 +577,67 @@ function StaffPortalDashboard() {
             </div>
           )}
 
+          {activeNav === "Tambah Aktivitas" && (
+            <div className="space-y-6">
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader>
+                  <CardTitle className="text-base text-slate-900">Tambah Aktivitas / Catatan Harian</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Catat progress atau aktivitas harian terkait tugas yang sedang Anda kerjakan.</p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Pilih Tugas</Label>
+                      <select value={selectedTaskForActivity} onChange={(e) => setSelectedTaskForActivity(e.target.value ? Number(e.target.value) : "")} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none">
+                        <option value="">-- Pilih Tugas Terkait --</option>
+                        {staffTasks.map((t: any) => (
+                          <option key={t.id} value={t.id}>{t.title} ({t.status})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Tanggal Aktivitas</Label>
+                      <Input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} />
+                    </div>
+                    <div className="sm:col-span-2 space-y-2">
+                      <Label>Judul Aktivitas</Label>
+                      <Input value={activityTitle} onChange={(e) => setActivityTitle(e.target.value)} placeholder="Contoh: Rapat koordinasi sound system dan lighting" />
+                    </div>
+                    <div className="sm:col-span-2 space-y-2">
+                      <Label>Catatan / Keterangan</Label>
+                      <textarea value={activityNotes} onChange={(e) => setActivityNotes(e.target.value)} placeholder="Tuliskan detail progress aktivitas..." className="min-h-24 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" />
+                    </div>
+                  </div>
+                  <Button type="button" onClick={() => {
+                    if (!selectedTaskForActivity) {
+                      alert("Pilih tugas terlebih dahulu.");
+                      return;
+                    }
+                    if (!activityTitle.trim()) {
+                      alert("Judul aktivitas wajib diisi.");
+                      return;
+                    }
+                    addActivityMutation.mutate({
+                      taskId: Number(selectedTaskForActivity),
+                      activityDate,
+                      activityTitle: activityTitle.trim(),
+                      notes: activityNotes.trim(),
+                    });
+                  }} disabled={addActivityMutation.isPending} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">
+                    {addActivityMutation.isPending ? "Menyimpan..." : "Simpan Aktivitas"}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           {activeNav === "Daftar Tugas" && (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
                     <CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Ubah status tugas: Belum Mulai → Sedang Dikerjakan → Selesai (atau Tertunda jika di luar wewenang).</p>
+                    <p className="mt-1 text-xs text-slate-500">Ubah status tugas, edit detail, tambahkan catatan, dan upload foto bukti pengerjaan.</p>
                   </div>
                   <Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button>
                 </CardHeader>
@@ -567,37 +650,98 @@ function StaffPortalDashboard() {
                     <div className="grid gap-4">
                       {staffTasks.map((task) => {
                         const statusColor = task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : task.status === "Sedang Dikerjakan" ? "border-blue-200 bg-blue-50 text-blue-800" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-800";
+                        const isEditing = editingTaskId === task.id;
                         return (
-                          <div key={task.id} className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-slate-900">{task.title}</span>
-                                <Badge className={statusColor}>{task.status}</Badge>
-                                {task.isRecurring === 1 && <Badge variant="outline" className="text-amber-700 border-amber-300">Rutin</Badge>}
+                          <div key={task.id} className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                            {isEditing ? (
+                              <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+                                <p className="text-xs font-bold text-slate-900">Edit Tugas</p>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                  <div className="sm:col-span-2"><Label className="text-xs">Nama Tugas</Label><Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} /></div>
+                                  <div className="sm:col-span-2"><Label className="text-xs">Deskripsi</Label><textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="min-h-20 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs" /></div>
+                                  <div><Label className="text-xs">Deadline</Label><Input type="date" value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} /></div>
+                                  <div>
+                                    <Label className="text-xs">Prioritas</Label>
+                                    <select value={editPriority} onChange={(e) => setEditPriority(e.target.value as any)} className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs">
+                                      <option value="Rendah">Rendah</option>
+                                      <option value="Sedang">Sedang</option>
+                                      <option value="Tinggi">Tinggi</option>
+                                      <option value="Darurat">Darurat</option>
+                                    </select>
+                                  </div>
+                                </div>
+                                <div className="flex gap-2 pt-2">
+                                  <Button size="sm" className="bg-[#17233d] text-white" onClick={() => {
+                                    updateTaskDetailsMutation.mutate({
+                                      id: task.id,
+                                      title: editTitle,
+                                      description: editDescription,
+                                      dueDate: editDueDate,
+                                      priority: editPriority,
+                                    });
+                                  }}>Simpan</Button>
+                                  <Button size="sm" variant="outline" onClick={() => setEditingTaskId(null)}>Batal</Button>
+                                </div>
                               </div>
-                              {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
-                              <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
-                              {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && (
-                                <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
-                                  Mulai Kerjakan
-                                </Button>
-                              )}
-                              {task.status !== "Tertunda" && task.status !== "Selesai" && (
-                                <Button type="button" size="sm" variant="outline" className="border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Tertunda" })}>
-                                  Tertunda
-                                </Button>
-                              )}
-                              {task.status !== "Selesai" && (
-                                <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
-                                  Submit Selesai
-                                </Button>
-                              )}
-                              {task.status === "Selesai" && (
-                                <span className="text-xs font-semibold text-emerald-700">✓ Selesai & Dinilai</span>
-                              )}
-                            </div>
+                            ) : (
+                              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-slate-900">{task.title}</span>
+                                    <Badge className={statusColor}>{task.status}</Badge>
+                                    {task.isRecurring === 1 && <Badge variant="outline" className="text-amber-700 border-amber-300">Rutin</Badge>}
+                                  </div>
+                                  {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
+                                  <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
+                                  {task.adminReviewNotes && <p className="mt-1 text-xs text-amber-800 bg-amber-50 p-2 rounded-lg">Catatan: {task.adminReviewNotes}</p>}
+                                  {task.proofPhotoUrl && (
+                                    <div className="mt-2 flex items-center gap-2">
+                                      <img src={task.proofPhotoUrl} alt="Bukti" className="h-12 w-12 rounded-lg object-cover border border-amber-200" />
+                                      <span className="text-[11px] text-emerald-700 font-medium">Foto bukti terlampir</span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
+                                  <Button size="sm" variant="outline" className="border-slate-200 text-slate-700" onClick={() => {
+                                    setEditingTaskId(task.id);
+                                    setEditTitle(task.title);
+                                    setEditDescription(task.description || "");
+                                    setEditDueDate(task.dueDate || "2026-08-25");
+                                    setEditPriority((task.priority as any) || "Sedang");
+                                  }}>Edit</Button>
+
+                                  <label className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 hover:bg-amber-100 text-xs">
+                                    Upload Foto
+                                    <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+                                      const reader = new FileReader();
+                                      reader.onload = () => {
+                                        const res = reader.result as string;
+                                        submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: res });
+                                      };
+                                      reader.readAsDataURL(file);
+                                    }} />
+                                  </label>
+
+                                  {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && (
+                                    <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
+                                      Mulai
+                                    </Button>
+                                  )}
+                                  {task.status !== "Tertunda" && task.status !== "Selesai" && (
+                                    <Button type="button" size="sm" variant="outline" className="border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Tertunda" })}>
+                                      Tertunda
+                                    </Button>
+                                  )}
+                                  {task.status !== "Selesai" && (
+                                    <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
+                                      Selesai
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         );
                       })}

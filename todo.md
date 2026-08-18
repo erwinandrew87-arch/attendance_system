@@ -3448,6 +3448,17 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Perbaikan Tambah Tugas Staff & Sinkronisasi Admin — 2026-08-18
-- [ ] Ubah form Tambah Tugas di `StaffPortalMockup.tsx` agar menggunakan mutasi tRPC (`tasks.createTask` atau prosedur serupa) alih-alih sekadar menampilkan alert statis.
-- [ ] Pastikan tugas yang dikirimkan oleh staff terikat ke profil staff yang bersangkutan dan langsung muncul di `taskListQuery` serta terlihat di Portal Admin.
+- [x] Ubah form Tambah Tugas di `StaffPortalMockup.tsx` agar menggunakan mutasi tRPC (`tasks.createTask` atau prosedur serupa) alih-alih sekadar menampilkan alert statis.
+- [x] Pastikan tugas yang dikirimkan oleh staff terikat ke profil staff yang bersangkutan dan langsung muncul di `taskListQuery` serta terlihat di Portal Admin.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Pemulihan Menu Tambah Aktivitas di Portal Staff — 2026-08-18
+- [ ] Periksa sidebar navigasi di `StaffPortalMockup.tsx` dan pastikan menu "Tambah Aktivitas" (atau tombol pemicu modal aktivitas) kembali tersedia di bawah grup Tugas.
+- [ ] Pastikan dialog/modal "Tambah Aktivitas" dapat dibuka, diisi (tanggal, nama aktivitas, catatan/rincian), dan dikirimkan dengan sukses ke database melalui mutasi tRPC.
+- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Fitur Tambah Aktivitas, Edit Tugas, Catatan, & Upload Foto — 2026-08-18
+- [ ] Kembalikan menu "Tambah Aktivitas" pada sidebar Portal Staff di bawah grup Tugas.
+- [ ] Tambahkan tombol Edit, Catatan (Notes), dan Upload Foto bukti pengerjaan pada daftar tugas staff.
+- [ ] Perbarui schema Drizzle dan prosedur tRPC (`tasks`) untuk mendukung penyimpanan catatan dan lampiran foto (URL S3).
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

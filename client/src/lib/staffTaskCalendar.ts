@@ -6,6 +6,8 @@ export type StaffTaskCalendarItem = {
   status: string;
   priority: string;
   isRecurring?: number | null;
+  adminReviewNotes?: string | null;
+  proofPhotoUrl?: string | null;
 };
 
 export function getStaffTaskDateKey(dueDate: string | null | undefined) {
