@@ -431,7 +431,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Daftar Tugas", "Tambah Aktivitas", "Kalender Tugas"]
+      items: ["Tambah Tugas", "Daftar Tugas", "Kalender Tugas"]
     },
     {
       group: "Absensi",
@@ -501,7 +501,7 @@ function StaffPortalDashboard() {
                   {isOpen && (
                     <div className="mt-1 space-y-1 pl-2">
                       {group.items.map((item) => (
-                        <button key={item} type="button" onClick={() => { if (item === "Tambah Aktivitas") { setActiveNav("Daftar Tugas"); setSelectedTaskForActivity(staffTasks[0]?.id ?? ""); setActivityModalOpen(true); } else { setActiveNav(item); } setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${activeNav === item ? "bg-amber-200/80 font-semibold text-slate-950" : "text-slate-600 hover:bg-amber-50 hover:text-slate-900"}`}>
+                        <button key={item} type="button" onClick={() => { setActiveNav(item); setMobileMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${activeNav === item ? "bg-amber-200/80 font-semibold text-slate-950" : "text-slate-600 hover:bg-amber-50 hover:text-slate-900"}`}>
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-600" /> {item}
                         </button>
                       ))}

@@ -234,12 +234,31 @@ export class AttendanceProcessor {
         return { personName: directoryEntry.personName, attendance: [] };
       }
       const map = this.get_employees_map();
-      const names = this.nameMatches
-        .filter((match) => match.personName === directoryEntry.personName && match.status !== "ambiguous" && match.status !== "unmatched")
-        .map((match) => match.personName as string);
+      const matchedNames = Array.from(new Set(
+        this.nameMatches
+          .filter((match) => match.personName === directoryEntry.personName && match.status !== "ambiguous" && match.status !== "unmatched")
+          .map((match) => match.personName as string),
+      ));
+      if (matchedNames.length > 0) {
+        return {
+          personName: directoryEntry.personName,
+          attendance: matchedNames.flatMap((name) => map[name] ?? []),
+        };
+      }
+
+      // The directory matcher is intentionally conservative. For a staff member's
+      // own attendance view, recover only when the profile name maps to one unique
+      // CSV employee; never merge multiple possible people.
+      const fallbackMatch = matchAttendanceName(
+        directoryEntry.personName,
+        this.employees.map((name) => ({ personId: "", personName: name })),
+      );
+      if (fallbackMatch.status === "ambiguous" || !fallbackMatch.personName) {
+        return { personName: directoryEntry.personName, attendance: [] };
+      }
       return {
         personName: directoryEntry.personName,
-        attendance: Array.from(new Set(names)).flatMap((name) => map[name] ?? []),
+        attendance: map[fallbackMatch.personName] ?? [],
       };
     }
 

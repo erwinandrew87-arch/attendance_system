@@ -55,4 +55,13 @@ describe("AttendanceProcessor staff directory matching", () => {
       ambiguous_count: 0,
     });
   });
+
+  it("falls back to a unique employee name when directory diagnostics contain no accepted match", () => {
+    const csv = `Person ID,Name,Time,Attendance Status\n99,Erwin Andrew,2026-07-15 08:00:00,Check-in\n99,Erwin Andrew,2026-07-15 17:00:00,Check-out\n`;
+    const processor = new AttendanceProcessor(csv, "2026-07-15", "2026-07-15", directory);
+    (processor as unknown as { nameMatches: unknown[] }).nameMatches = [];
+    expect(processor.get_person_attendance_by_name("Erwin Andrew").attendance).toEqual([
+      { date: "15/07/2026", check_in: "08:00", check_out: "17:00" },
+    ]);
+  });
 });

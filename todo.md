@@ -3539,3 +3539,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Display Responsivitas and Dokumentasi with their scores, evidence, and weights in Admin review.
 - [x] Include Responsivitas and Dokumentasi in Staff Ringkasan and overall KPI aggregation.
 - [x] Add unit tests and run type-check, full tests, build, preview verification, and checkpoint.
+
+## Staff Portal activity menu and attendance bug fixes — requested 2026-08-18
+- [x] Remove the standalone Tambah Aktivitas item from the main Staff Portal menu; keep activity creation inside each task in Daftar Tugas.
+- [x] Trace the /staff tRPC request returning HTML instead of JSON and fix the underlying API or client contract issue.
+- [x] Restore the Staff Kehadiran periodic table so uploaded attendance data resolves for the logged-in staff profile.
+- [x] Add regression coverage for Staff attendance matching and the removed activity navigation item.
+- [x] Run type-check, tests, build, preview verification, and save a checkpoint.
