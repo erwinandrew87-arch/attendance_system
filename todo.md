@@ -3479,3 +3479,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Perbarui router tRPC `tasks` di `server/routers.ts` untuk mendukung prosedur penyimpanan review KPI atasan.
 - [ ] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar saat meninjau tugas selesai, admin dapat memasukkan nilai Ketepatan, Komunikasi, dan Kreativitas (skala 1-5) serta catatan, dengan pengecualian otomatis untuk tugas berstatus Tertunda.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Implementasi Modul KPI Ketepatan, Komunikasi, dan Kreativitas (Selesai — 2026-08-18)
+- [x] Kolom `kpi_accuracy_score`, `kpi_communication_score`, dan `kpi_creativity_score` ditambahkan ke skema dan database.
+- [x] Prosedur tRPC `tasks.reviewAndCompleteTask` diperbarui untuk menerima penilaian 3 pilar tersebut dan mengecualikan tugas Tertunda dari perhitungan KPI.
+- [x] Form review admin di `AdminPortalMockup.tsx` disesuaikan dengan skala 1-5 untuk Ketepatan, Komunikasi, dan Kreativitas.
+- [x] Seluruh test Vitest, type-check, dan build produksi berhasil lulus.
