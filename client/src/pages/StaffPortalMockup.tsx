@@ -950,13 +950,14 @@ function StaffPortalDashboard() {
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[720px] text-left text-sm">
                         <thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
-                          <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Durasi</th><th className="px-5 py-3 font-semibold">Status</th></tr>
+                          <tr><th className="px-5 py-3 font-semibold">Tanggal</th><th className="px-5 py-3 font-semibold">Check In</th><th className="px-5 py-3 font-semibold">Check Out</th><th className="px-5 py-3 font-semibold">Status</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {rows.map((row, idx) => (
                             <tr key={`${row.date}-${idx}`} className="hover:bg-amber-50/40">
                               <td className="px-5 py-4 font-medium text-slate-900">{row.date}</td>
-                              <td className="px-5 py-4 text-slate-600">{row.total}</td>
+                              <td className="px-5 py-4 text-slate-700 font-mono text-xs">{row.in}</td>
+                              <td className="px-5 py-4 text-slate-700 font-mono text-xs">{row.out}</td>
                               <td className="px-5 py-4"><StatusBadge status={row.status} /></td>
                             </tr>
                           ))}

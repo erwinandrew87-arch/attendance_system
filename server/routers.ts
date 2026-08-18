@@ -84,7 +84,9 @@ async function readLatestAttendanceReport(database: any, personName: string, sta
         const sheetNorm = normalizeAttendanceName(sheetPersonName);
         if (!sheetNorm) return false;
         const sheetTokens = sheetNorm.split(" ").filter(Boolean);
-        return sheetTokens.every((token) => targetTokens.includes(token)) || targetTokens.every((token) => sheetTokens.includes(token)) || target.includes(sheetNorm) || sheetNorm.includes(target);
+        // Also check if any significant first name or last name token matches (e.g., Zakaria vs Zacharia)
+        const hasTokenOverlap = sheetTokens.some(token => targetTokens.includes(token)) || targetTokens.some(token => sheetTokens.includes(token));
+        return hasTokenOverlap || sheetTokens.every((token) => targetTokens.includes(token)) || targetTokens.every((token) => sheetTokens.includes(token)) || target.includes(sheetNorm) || sheetNorm.includes(target);
       });
     }
     if (!matchedWorksheet) return null;
