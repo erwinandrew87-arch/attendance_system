@@ -3567,3 +3567,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Add Admin announcement publishing flow and Staff Portal announcement card integration
 - [ ] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
 - [ ] Implement Staff Portal photo upload for task evidence and review rendering
+- [x] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
+- [x] Implement Staff Portal photo upload for task evidence and review rendering
