@@ -1154,8 +1154,16 @@ function StaffRoomManagerDashboard() {
         <CardContent>
           {bookingsQuery.isLoading ? (
             <div className="py-12 text-center text-sm text-slate-500">Memuat data pemesanan ruangan...</div>
+          ) : bookingsQuery.isError ? (
+            <div className="py-12 text-center space-y-3">
+              <p className="text-sm text-red-600 font-medium">Gagal memuat data: {bookingsQuery.error?.message || "Terjadi kesalahan server"}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void bookingsQuery.refetch()} className="border-amber-200 bg-white text-slate-700">Muat Ulang</Button>
+            </div>
           ) : filteredBookings.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500">Tidak ada data pemesanan ruangan yang sesuai.</div>
+            <div className="py-12 text-center space-y-2">
+              <p className="text-sm text-slate-500">Belum ada data pemesanan ruangan yang masuk ke sistem.</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void bookingsQuery.refetch()} className="border-amber-200 bg-white text-slate-700 text-xs">Cari / Refresh Data</Button>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
