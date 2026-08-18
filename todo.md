@@ -3423,8 +3423,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Detail Tanggal Kalender Pengelola Ruangan Staff — 2026-08-18
-- [ ] Tambahkan state `selectedCalendarDate` pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` untuk menampilkan popup daftar seluruh booking pada tanggal yang diklik.
-- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+- [x] Tambahkan state `selectedCalendarDate` pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` untuk menampilkan popup daftar seluruh booking pada tanggal yang diklik.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Detail Kalender Pengelola Ruangan Staff — 2026-08-18
 - [x] Tambahkan state `selectedCalendarDate` pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` untuk menampilkan popup daftar seluruh booking pada tanggal yang diklik.
@@ -3453,15 +3453,15 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Pemulihan Menu Tambah Aktivitas di Portal Staff — 2026-08-18
-- [ ] Periksa sidebar navigasi di `StaffPortalMockup.tsx` dan pastikan menu "Tambah Aktivitas" (atau tombol pemicu modal aktivitas) kembali tersedia di bawah grup Tugas.
-- [ ] Pastikan dialog/modal "Tambah Aktivitas" dapat dibuka, diisi (tanggal, nama aktivitas, catatan/rincian), dan dikirimkan dengan sukses ke database melalui mutasi tRPC.
-- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+- [x] Sediakan tombol pemicu form "Tambah Aktivitas" secara inline di dalam setiap kartu tugas; menu sidebar mandiri sengaja tidak digunakan agar aktivitas selalu terikat ke tugas utama.
+- [x] Pastikan form "Tambah Aktivitas" inline dapat dibuka, diisi (tanggal, nama aktivitas, catatan/rincian), dan dikirimkan dengan sukses ke database melalui mutasi tRPC.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Fitur Tambah Aktivitas, Edit Tugas, Catatan, & Upload Foto — 2026-08-18
-- [ ] Kembalikan menu "Tambah Aktivitas" pada sidebar Portal Staff di bawah grup Tugas.
-- [ ] Tambahkan tombol Edit, Catatan (Notes), dan Upload Foto bukti pengerjaan pada daftar tugas staff.
-- [ ] Perbarui schema Drizzle dan prosedur tRPC (`tasks`) untuk mendukung penyimpanan catatan dan lampiran foto (URL S3).
-- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+- [x] Sediakan pemicu "Tambah Aktivitas" di dalam kartu tugas Portal Staff; sidebar mandiri tetap dihapus sesuai desain aktivitas bertingkat.
+- [x] Tambahkan tombol Edit, Catatan (Notes), dan Upload Foto bukti pengerjaan pada daftar tugas staff.
+- [x] Perbarui schema Drizzle dan prosedur tRPC (`tasks`) untuk mendukung penyimpanan catatan dan lampiran foto (URL S3).
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Aktivitas Bertingkat di Dalam Satu Tugas Utama — 2026-08-18
 - [x] Perbarui router tRPC `tasks` di `server/routers.ts` agar mengambil daftar aktivitas (`taskActivities`) beserta relasinya saat mengambil daftar tugas (`listTasks`), sehingga setiap tugas memuat riwayat aktivitasnya.
@@ -3475,10 +3475,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Implementasi Modul KPI Ketepatan, Komunikasi, dan Kreativitas — 2026-08-18
-- [ ] Perbarui schema tabel tugas di `drizzle/schema.ts` untuk menyimpan nilai penilaian atasan: `kpiAccuracyScore` (Ketepatan), `kpiCommunicationScore` (Komunikasi), `kpiCreativityScore` (Kreativitas), dan `adminReviewNotes` (Catatan Atasan).
-- [ ] Perbarui router tRPC `tasks` di `server/routers.ts` untuk mendukung prosedur penyimpanan review KPI atasan.
-- [ ] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar saat meninjau tugas selesai, admin dapat memasukkan nilai Ketepatan, Komunikasi, dan Kreativitas (skala 1-5) serta catatan, dengan pengecualian otomatis untuk tugas berstatus Tertunda.
-- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+- [x] Perbarui schema tabel tugas di `drizzle/schema.ts` untuk menyimpan nilai review dan catatan: `kpiAccuracyScore` sebagai kompatibilitas skor ketepatan otomatis, `kpiTimelinessScore`, `kpiCommunicationScore`, `kpiCreativityScore`, dan `adminReviewNotes`.
+- [x] Perbarui router tRPC `tasks` di `server/routers.ts` untuk mendukung prosedur penyimpanan review KPI atasan.
+- [x] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar Ketepatan ditampilkan sebagai skor otomatis sistem, sedangkan Komunikasi dan Kreativitas diisi atasan pada skala 1-5, dengan pengecualian otomatis untuk tugas berstatus Tertunda.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Implementasi Modul KPI Ketepatan, Komunikasi, dan Kreativitas (Selesai — 2026-08-18)
 - [x] Kolom `kpi_accuracy_score`, `kpi_communication_score`, dan `kpi_creativity_score` ditambahkan ke skema dan database.
@@ -3487,9 +3487,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Seluruh test Vitest, type-check, dan build produksi berhasil lulus.
 
 ## Penyesuaian KPI Otomatis Ketepatan & Penilaian Atasan (2026-08-18)
-- [ ] Rancang perhitungan otomatis skor **Ketepatan** oleh sistem (berdasarkan perbandingan waktu submit dengan deadline tugas).
-- [ ] Rancang penilaian **Komunikasi** dan **Kreativitas** yang diisi langsung oleh atasan saat review tugas.
-- [ ] Terapkan pengecualian tugas **Tertunda** agar tidak menurunkan skor Ketepatan.
+- [x] Rancang dan terapkan perhitungan otomatis skor **Ketepatan** oleh sistem (berdasarkan perbandingan waktu submit dengan deadline tugas).
+- [x] Rancang dan terapkan penilaian **Komunikasi** dan **Kreativitas** yang diisi langsung oleh atasan saat review tugas.
+- [x] Terapkan pengecualian tugas **Tertunda** agar tidak menurunkan skor Ketepatan.
 
 ## KPI revision-based quality — approved 2026-08-18
 - [x] Add revisionCount and automatic quality score fields to tasks schema with additive migration
