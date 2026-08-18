@@ -3553,14 +3553,14 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Fix the actual dataset, profile ID, name-match, or period-filter cause of the empty table.
 - [ ] Add a regression test that returns attendance rows for a matched Staff profile.
 - [ ] Re-test the live Staff flow, type-check, build, preview, and save a checkpoint.
-- [ ] Move Tertunda status control to Admin panel exclusively
+- [x] Move Tertunda status control to Admin panel exclusively
 - [x] Add task deletion feature in task lists
 - [x] Correct branding typography to "Puri Intergen Church Work Force" everywhere
 - [x] Add Admin monthly staff activity calendar with staff and status filters
-- [ ] Correct all remaining "Integen" typos to "Intergen" across code and database
-- [ ] Ensure task deletion button appears and functions reliably in task lists
-- [ ] Build Admin monthly staff workload calendar with staff selection and workload density per date
-- [ ] Add announcement management table and publishing modal in Admin portal and display announcements in Staff Portal summary
+- [x] Correct all remaining "Integen" typos to "Intergen" across code and database
+- [x] Ensure task deletion button appears and functions reliably in task lists
+- [x] Build Admin monthly staff workload calendar with staff selection and workload density per date
+- [x] Add announcement management table and publishing modal in Admin portal and display announcements in Staff Portal summary
 - [x] Correct all remaining "Integen" instances to "Intergen" across codebase
 - [x] Ensure task deletion feature is fully visible and functional in task lists
 - [x] Build Admin monthly staff workload calendar with staff & status filters (showing busy vs empty days)
