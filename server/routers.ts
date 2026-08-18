@@ -1333,6 +1333,69 @@ export const appRouter = router({
       }),
   }),
   roomBooking: router({
+    staffListBookings: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+      if (ctx.user.role !== 'admin' && (!profile || !profile.canManageRoomBooking)) {
+        throw new Error("Akses kelola pemesanan ruangan belum diberikan");
+      }
+      const bookings = await db.select().from(roomBookings).orderBy(desc(roomBookings.createdAt));
+      const result = [];
+      for (const b of bookings) {
+        const rooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, b.id));
+        result.push({ ...b, rooms });
+      }
+      return result;
+    }),
+
+    staffUpdateBookingStatus: protectedProcedure
+      .input(z.object({
+        bookingId: z.number(),
+        status: z.enum(["Disetujui", "Ditolak", "Batal"]),
+        adminNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+        if (ctx.user.role !== 'admin' && (!profile || !profile.canManageRoomBooking)) {
+          throw new Error("Akses kelola pemesanan ruangan belum diberikan");
+        }
+
+        const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
+        if (!targetBooking) throw new Error("Booking tidak ditemukan");
+
+        await db.update(roomBookings)
+          .set({
+            status: input.status,
+            adminNotes: input.adminNotes !== undefined ? input.adminNotes : targetBooking.adminNotes,
+          })
+          .where(eq(roomBookings.id, targetBooking.id));
+
+        const rooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, targetBooking.id));
+        if (targetBooking.telegramId?.trim()) {
+          const roomNames = rooms.map((r) => `${r.roomName} (${r.branch})`).join(", ");
+          const statusText = input.status === "Disetujui" ? "DISETUJUI" : input.status === "Ditolak" ? "DITOLAK" : "DIBATALKAN";
+          const message = [
+            `Pemberitahuan Status Pemesanan Ruangan: ${statusText}`,
+            "",
+            `Kode Booking: ${targetBooking.bookingCode}`,
+            `Ruangan: ${roomNames}`,
+            `Tanggal: ${targetBooking.eventDate}`,
+            `Pukul: ${targetBooking.startTime} - ${targetBooking.endTime}`,
+            input.adminNotes ? `Catatan Pengelola: ${input.adminNotes}` : "",
+            "",
+            "Terima kasih telah menggunakan layanan pemesanan ruangan Puri Intergen Church.",
+          ].filter(Boolean).join("\n");
+          sendTelegramNotification(targetBooking.telegramId, message).catch((err) => {
+            console.error("[Telegram] Error sending staff room booking status notification:", err);
+          });
+        }
+
+        return { success: true };
+      }),
+
     listCatalogs: publicProcedure.query(async () => {
       const db = await getDb();
       if (!db) return [];
@@ -1523,6 +1586,8 @@ export const appRouter = router({
       }
       return result;
     }),
+
+
 
     listApprovedBookingsForCalendar: protectedProcedure
       .input(z.object({

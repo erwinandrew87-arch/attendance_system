@@ -727,16 +727,7 @@ function StaffPortalDashboard() {
           {activeNav === "Pemesanan Ruangan" && (
             <div className="space-y-6">
               {canManageRoomBooking ? (
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base text-slate-900"><Building className="h-5 w-5 text-amber-700" />Pemesanan Ruangan</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Gunakan halaman booking untuk memilih tanggal, jam, dan satu atau beberapa ruangan yang tersedia.</p>
-                  </CardHeader>
-                  <CardContent className="flex flex-wrap gap-3">
-                    <Button type="button" onClick={() => window.location.assign("/rooms/book")} className="bg-[#17233d] text-white hover:bg-[#223252]">Buka Pemesanan Ruangan</Button>
-                    <Button type="button" variant="outline" onClick={() => window.location.assign("/rooms/check")} className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50">Cek Status Booking</Button>
-                  </CardContent>
-                </Card>
+                <StaffRoomManagerDashboard />
               ) : (
                 <Card className="border-amber-100 bg-white/85 shadow-sm"><CardContent className="p-8 text-center"><ShieldCheck className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-4 text-base font-semibold text-slate-900">Akses Pemesanan Ruangan belum diberikan</h2><p className="mt-2 text-sm text-slate-500">Admin belum memberikan hak Pemesanan Ruangan untuk akun {displayName}.</p></CardContent></Card>
               )}
@@ -1115,4 +1106,139 @@ export default function StaffPortalMockup() {
   }
 
   return staffRouteActive && codeVerified && isStaffSession ? <StaffPortalDashboard /> : <LoginMockup />;
+}
+
+function StaffRoomManagerDashboard() {
+  const utils = trpc.useUtils();
+  const bookingsQuery = trpc.roomBooking.staffListBookings.useQuery(undefined, { refetchOnWindowFocus: true });
+  const bookings = (bookingsQuery.data ?? []) as any[];
+  const [statusFilter, setStatusFilter] = useState<string>("Semua");
+  const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
+  const [actionNotes, setActionNotes] = useState("");
+  const updateStatusMutation = trpc.roomBooking.staffUpdateBookingStatus.useMutation({
+    onSuccess: () => {
+      alert("Status pemesanan berhasil diperbarui");
+      setSelectedBooking(null);
+      setActionNotes("");
+      void utils.roomBooking.staffListBookings.invalidate();
+    },
+    onError: (err: any) => {
+      alert(err.message || "Gagal memperbarui status booking");
+    },
+  });
+
+  const filteredBookings = bookings.filter((b) => {
+    if (statusFilter !== "Semua" && b.status !== statusFilter) return false;
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base text-slate-900"><Building className="h-5 w-5 text-amber-700" />Pengelolaan Pemesanan Ruangan</CardTitle>
+            <p className="mt-1 text-xs text-slate-500">Tinjau, setujui, atau tolak pemesanan ruangan yang masuk dari jemaat dan staff.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none">
+              <option value="Semua">Semua Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Disetujui">Disetujui</option>
+              <option value="Ditolak">Ditolak</option>
+              <option value="Batal">Batal</option>
+            </select>
+            <Button type="button" onClick={() => window.location.assign("/rooms/book")} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-10">Buat Booking Baru</Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {bookingsQuery.isLoading ? (
+            <div className="py-12 text-center text-sm text-slate-500">Memuat data pemesanan ruangan...</div>
+          ) : filteredBookings.length === 0 ? (
+            <div className="py-12 text-center text-sm text-slate-500">Tidak ada data pemesanan ruangan yang sesuai.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-amber-200/60 bg-amber-50/50 text-xs font-bold uppercase text-slate-700">
+                  <tr>
+                    <th className="px-4 py-3">Kode / Pemohon</th>
+                    <th className="px-4 py-3">Kegiatan & Ruangan</th>
+                    <th className="px-4 py-3">Waktu & Tanggal</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredBookings.map((b) => (
+                    <tr key={b.id} className="hover:bg-amber-50/20">
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-slate-900">{b.bookingCode}</div>
+                        <div className="text-xs text-slate-600">{b.applicantName} ({b.applicantPhone})</div>
+                        {b.telegramId && <div className="text-[11px] text-amber-800">Telegram: @{b.telegramId}</div>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-800">{b.eventPurpose}</div>
+                        <div className="text-xs text-slate-500">
+                          {b.rooms?.map((r: any) => `${r.roomName} (${r.branch})`).join(", ") || "-"}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        <div className="font-medium text-slate-800">{b.eventDate}</div>
+                        <div>{b.startTime} - {b.endTime}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          b.status === "Disetujui" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                          b.status === "Ditolak" ? "bg-red-50 text-red-700 border border-red-200" :
+                          b.status === "Batal" ? "bg-slate-100 text-slate-600 border border-slate-200" :
+                          "bg-amber-50 text-amber-700 border border-amber-200"
+                        }`}>
+                          {b.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button type="button" variant="outline" size="sm" onClick={() => { setSelectedBooking(b); setActionNotes(b.adminNotes || ""); }} className="border-amber-200 bg-white text-slate-700 hover:bg-amber-50 text-xs">
+                          Kelola
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {selectedBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-base font-bold text-slate-900">Kelola Pemesanan: {selectedBooking.bookingCode}</h3>
+              <button type="button" onClick={() => setSelectedBooking(null)} className="text-slate-400 hover:text-slate-700"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="space-y-2 text-xs text-slate-600">
+              <p><strong className="text-slate-800">Pemohon:</strong> {selectedBooking.applicantName} ({selectedBooking.applicantPhone})</p>
+              <p><strong className="text-slate-800">Organisasi/Keperluan:</strong> {selectedBooking.organization || "-"} | {selectedBooking.eventPurpose}</p>
+              <p><strong className="text-slate-800">Waktu:</strong> {selectedBooking.eventDate}, pukul {selectedBooking.startTime} - {selectedBooking.endTime}</p>
+              <p><strong className="text-slate-800">Ruangan:</strong> {selectedBooking.rooms?.map((r: any) => `${r.roomName} (${r.branch})`).join(", ")}</p>
+            </div>
+            <div className="space-y-2 pt-2">
+              <Label>Catatan Pengelola / Alasan Penolakan</Label>
+              <textarea value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="Tuliskan catatan atau alasan jika ditolak..." className="min-h-24 w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-700 outline-none" />
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setSelectedBooking(null)} className="text-xs">Tutup</Button>
+              <Button type="button" variant="outline" disabled={updateStatusMutation.isPending} onClick={() => updateStatusMutation.mutate({ bookingId: selectedBooking.id, status: "Ditolak", adminNotes: actionNotes })} className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs">
+                Tolak
+              </Button>
+              <Button type="button" disabled={updateStatusMutation.isPending} onClick={() => updateStatusMutation.mutate({ bookingId: selectedBooking.id, status: "Disetujui", adminNotes: actionNotes })} className="bg-emerald-700 text-white hover:bg-emerald-800 text-xs">
+                Setujui Booking
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

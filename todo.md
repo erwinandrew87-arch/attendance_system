@@ -3399,3 +3399,8 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Gunakan `project_id` tersebut untuk membangun URL aktivasi Sheets API yang akurat (`https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=...`).
 - [x] Perbarui pesan error pada `server/googleBackup.ts` agar menyertakan project ID yang benar.
 - [x] Jalankan regresi test, type-check, build, dan simpan checkpoint.
+
+## Penambahan Modul Pengelolaan Ruangan Staff (Room Manager Role) — 2026-08-16
+- [ ] Buat prosedur tRPC khusus staff yang memiliki `canManageRoomBooking === true` untuk melihat daftar semua pemesanan ruangan dan menyetujui/menolak booking.
+- [ ] Ubah tampilan menu "Pemesanan Ruangan" di Portal Staff (`StaffPortalMockup.tsx`) menjadi Dashboard Pengelola Ruangan lengkap dengan tabel daftar booking masuk, filter status, tombol Setujui/Tolak, edit jadwal, dan kalender pemesanan ruangan bulanan.
+- [ ] Jalankan regresi test, type-check, build produksi, dan simpan checkpoint.
