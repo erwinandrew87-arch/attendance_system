@@ -156,7 +156,7 @@ export const tasks = mysqlTable("tasks", {
   categoryId: int("categoryId").notNull(), // references taskCategories.id
   dueDate: varchar("dueDate", { length: 64 }).notNull(), // Estimated completion date
   priority: mysqlEnum("priority", ["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang").notNull(),
-  status: mysqlEnum("status", ["Draft", "Dalam Proses", "Submit Done", "Selesai", "Tertunda"]).default("Dalam Proses").notNull(),
+  status: mysqlEnum("status", ["Belum Mulai", "Sedang Dikerjakan", "Tertunda", "Selesai", "Draft", "Dalam Proses", "Submit Done"]).default("Belum Mulai").notNull(),
   staffId: varchar("staffId", { length: 128 }).notNull(), // Creator / Assignee staff
   staffName: varchar("staffName", { length: 255 }).notNull(),
   // KPI & Review fields

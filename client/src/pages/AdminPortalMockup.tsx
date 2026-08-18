@@ -507,7 +507,8 @@ export default function AdminPortalMockup() {
   const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasks.map((task) => task.staffName))), [liveTasks]);
   const filteredTasks = useMemo(() => liveTasks.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasks, taskStatusFilter, taskStaffFilter]);
   const averageKpi = useMemo(() => {
-    const scores = liveTasks.map((task) => Number.parseFloat(String(task.kpiScore ?? "").split("/")[0])).filter((score) => Number.isFinite(score));
+    const validTasks = liveTasks.filter((task: any) => !task.isDelayedForOther && task.status !== "Tertunda");
+    const scores = validTasks.map((task) => Number.parseFloat(String(task.kpiScore ?? "").split("/")[0])).filter((score) => Number.isFinite(score));
     return scores.length ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) : "—";
   }, [liveTasks]);
   const liveRequests = useMemo(() => (leaveQuery.data ?? []).map((request) => ({

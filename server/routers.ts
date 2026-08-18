@@ -1140,18 +1140,25 @@ export const appRouter = router({
           categoryId: input.categoryId,
           dueDate: input.dueDate,
           priority: input.priority,
-          status: "Dalam Proses",
+          status: "Belum Mulai",
         });
         return { success: true };
       }),
 
     updateTaskStatus: protectedProcedure
-      .input(z.object({ id: z.number().int(), status: z.any() }))
+      .input(z.object({ id: z.number().int(), status: z.enum(["Belum Mulai", "Sedang Dikerjakan", "Tertunda", "Selesai"]) }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        await db.update(tasks).set({ status: input.status }).where(eq(tasks.id, input.id));
+        const updateData: any = { status: input.status };
+        if (input.status === "Tertunda") {
+          updateData.isDelayedForOther = 1;
+        } else if (input.status === "Sedang Dikerjakan" || input.status === "Belum Mulai") {
+          updateData.isDelayedForOther = 0;
+        }
+
+        await db.update(tasks).set(updateData).where(eq(tasks.id, input.id));
         return { success: true };
       }),
 
@@ -1189,7 +1196,7 @@ export const appRouter = router({
           categoryId: input.categoryId,
           dueDate: input.dueDate,
           priority: input.priority,
-          status: "Dalam Proses",
+          status: "Belum Mulai",
           isRecurring: input.isRecurring || 0,
         });
         return { success: true };
@@ -1201,7 +1208,7 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        await db.update(tasks).set({ status: "Submit Done" }).where(eq(tasks.id, input.id));
+        await db.update(tasks).set({ status: "Selesai" }).where(eq(tasks.id, input.id));
         return { success: true };
       }),
 

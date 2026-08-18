@@ -1,0 +1,1 @@
+ALTER TABLE `tasks` MODIFY COLUMN `status` enum('Belum Mulai','Sedang Dikerjakan','Tertunda','Selesai','Draft','Dalam Proses','Submit Done') NOT NULL DEFAULT 'Belum Mulai';

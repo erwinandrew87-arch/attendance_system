@@ -3425,3 +3425,14 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 ## Detail Tanggal Kalender Pengelola Ruangan Staff — 2026-08-18
 - [ ] Tambahkan state `selectedCalendarDate` pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` untuk menampilkan popup daftar seluruh booking pada tanggal yang diklik.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Detail Kalender Pengelola Ruangan Staff — 2026-08-18
+- [x] Tambahkan state `selectedCalendarDate` pada `StaffRoomManagerDashboard` di `StaffPortalMockup.tsx` untuk menampilkan popup daftar seluruh booking pada tanggal yang diklik.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Alur Status Tugas & Pengecualian KPI Tertunda — 2026-08-18
+- [ ] Perbarui schema tabel tugas/aktivitas di `drizzle/schema.ts` dan prosedur tRPC di `server/routers.ts` untuk mendukung status: "Belum Mulai", "Sedang Dikerjakan", "Tertunda", dan "Selesai".
+- [ ] Pastikan tugas dengan status "Tertunda" dikecualikan dari perhitungan KPI staff di backend maupun frontend.
+- [ ] Perbarui Portal Staff (`StaffPortalMockup.tsx`) agar staff dapat mengubah status tugas ("Belum Mulai" → "Sedang Dikerjakan" → "Tertunda" atau "Selesai" dan submit).
+- [ ] Perbarui Portal Admin (`AdminPortalMockup.tsx`) agar menampilkan status tugas dengan jelas serta merefleksikan pengecualian KPI untuk tugas tertunda.
+- [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
