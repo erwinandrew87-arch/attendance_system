@@ -3464,7 +3464,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Aktivitas Bertingkat di Dalam Satu Tugas Utama — 2026-08-18
-- [ ] Perbarui router tRPC `tasks` di `server/routers.ts` agar mengambil daftar aktivitas (`taskActivities`) beserta relasinya saat mengambil daftar tugas (`listTasks`), sehingga setiap tugas memuat riwayat aktivitasnya.
-- [ ] Perbarui komponen Daftar Tugas di `StaffPortalMockup.tsx` agar setiap kartu tugas menampilkan accordion atau daftar riwayat aktivitas yang telah ditambahkan (misal meeting, revisi, pengerjaan tahap 1).
-- [ ] Sediakan tombol "Tambah Aktivitas" langsung di dalam kartu atau modal detail tugas tersebut agar staff dapat mencatat progress bertahap tanpa membuat tugas baru.
+- [x] Perbarui router tRPC `tasks` di `server/routers.ts` agar mengambil daftar aktivitas (`taskActivities`) beserta relasinya saat mengambil daftar tugas (`listTasks`), sehingga setiap tugas memuat riwayat aktivitasnya.
+- [x] Perbarui komponen Daftar Tugas di `StaffPortalMockup.tsx` agar setiap kartu tugas menampilkan accordion atau daftar riwayat aktivitas yang telah ditambahkan (misal meeting, revisi, pengerjaan tahap 1).
+- [x] Sediakan tombol "Tambah Aktivitas" langsung di dalam kartu atau modal detail tugas tersebut agar staff dapat mencatat progress bertahap tanpa membuat tugas baru.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Penghapusan Menu Mandiri Tambah Aktivitas — 2026-08-18
+- [ ] Hapus menu "Tambah Aktivitas" dari sidebar navigasi Portal Staff di `StaffPortalMockup.tsx`.
+- [ ] Sediakan modal atau form input "Tambah Aktivitas" langsung di dalam kartu/detail tugas yang bersangkutan.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

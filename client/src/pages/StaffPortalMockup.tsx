@@ -411,7 +411,7 @@ function StaffPortalDashboard() {
   const navGroups = [
     {
       group: "Tugas",
-      items: ["Tambah Tugas", "Tambah Aktivitas", "Daftar Tugas", "Kalender Tugas"]
+      items: ["Tambah Tugas", "Daftar Tugas", "Kalender Tugas"]
     },
     {
       group: "Absensi",
@@ -577,59 +577,7 @@ function StaffPortalDashboard() {
             </div>
           )}
 
-          {activeNav === "Tambah Aktivitas" && (
-            <div className="space-y-6">
-              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle className="text-base text-slate-900">Tambah Aktivitas / Catatan Harian</CardTitle>
-                  <p className="mt-1 text-xs text-slate-500">Catat progress atau aktivitas harian terkait tugas yang sedang Anda kerjakan.</p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label>Pilih Tugas</Label>
-                      <select value={selectedTaskForActivity} onChange={(e) => setSelectedTaskForActivity(e.target.value ? Number(e.target.value) : "")} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none">
-                        <option value="">-- Pilih Tugas Terkait --</option>
-                        {staffTasks.map((t: any) => (
-                          <option key={t.id} value={t.id}>{t.title} ({t.status})</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Tanggal Aktivitas</Label>
-                      <Input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} />
-                    </div>
-                    <div className="sm:col-span-2 space-y-2">
-                      <Label>Judul Aktivitas</Label>
-                      <Input value={activityTitle} onChange={(e) => setActivityTitle(e.target.value)} placeholder="Contoh: Rapat koordinasi sound system dan lighting" />
-                    </div>
-                    <div className="sm:col-span-2 space-y-2">
-                      <Label>Catatan / Keterangan</Label>
-                      <textarea value={activityNotes} onChange={(e) => setActivityNotes(e.target.value)} placeholder="Tuliskan detail progress aktivitas..." className="min-h-24 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" />
-                    </div>
-                  </div>
-                  <Button type="button" onClick={() => {
-                    if (!selectedTaskForActivity) {
-                      alert("Pilih tugas terlebih dahulu.");
-                      return;
-                    }
-                    if (!activityTitle.trim()) {
-                      alert("Judul aktivitas wajib diisi.");
-                      return;
-                    }
-                    addActivityMutation.mutate({
-                      taskId: Number(selectedTaskForActivity),
-                      activityDate,
-                      activityTitle: activityTitle.trim(),
-                      notes: activityNotes.trim(),
-                    });
-                  }} disabled={addActivityMutation.isPending} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">
-                    {addActivityMutation.isPending ? "Menyimpan..." : "Simpan Aktivitas"}
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          )}
+
 
           {activeNav === "Daftar Tugas" && (
             <div className="space-y-6">
@@ -702,14 +650,56 @@ function StaffPortalDashboard() {
                                   )}
 
                                   {/* Sub-aktivitas bertingkat */}
-                                  <div className="mt-3 rounded-xl border border-amber-200/60 bg-amber-50/30 p-3 space-y-2">
+                                  <div className="mt-3 rounded-xl border border-amber-200/60 bg-amber-50/30 p-3 space-y-3">
                                     <div className="flex items-center justify-between">
-                                      <span className="text-xs font-semibold text-slate-800">Aktivitas / Progress ({task.activities?.length || 0})</span>
+                                      <span className="text-xs font-semibold text-slate-800">Riwayat Aktivitas / Progress ({task.activities?.length || 0})</span>
                                       <Button size="sm" variant="outline" className="h-7 text-xs border-amber-300 text-amber-900 bg-amber-50" onClick={() => {
-                                        setSelectedTaskForActivity(task.id);
-                                        setActiveNav("Tambah Aktivitas");
-                                      }}>+ Tambah Aktivitas</Button>
+                                        setSelectedTaskForActivity(selectedTaskForActivity === task.id ? "" : task.id);
+                                      }}>
+                                        {selectedTaskForActivity === task.id ? "Tutup Form" : "+ Tambah Aktivitas"}
+                                      </Button>
                                     </div>
+
+                                    {selectedTaskForActivity === task.id && (
+                                      <div className="space-y-2 rounded-lg border border-amber-200 bg-white p-3 shadow-2xs">
+                                        <p className="text-xs font-bold text-slate-900">Tambah Progress / Aktivitas Baru</p>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                          <div>
+                                            <Label className="text-[11px]">Tanggal</Label>
+                                            <Input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} className="h-8 text-xs" />
+                                          </div>
+                                          <div>
+                                            <Label className="text-[11px]">Judul Aktivitas</Label>
+                                            <Input value={activityTitle} onChange={(e) => setActivityTitle(e.target.value)} placeholder="Misal: Meeting koordinasi tahap 1" className="h-8 text-xs" />
+                                          </div>
+                                          <div className="sm:col-span-2">
+                                            <Label className="text-[11px]">Keterangan / Notes</Label>
+                                            <textarea value={activityNotes} onChange={(e) => setActivityNotes(e.target.value)} placeholder="Tuliskan detail progress..." className="min-h-16 w-full rounded-md border border-slate-200 p-2 text-xs" />
+                                          </div>
+                                        </div>
+                                        <div className="flex justify-end gap-2 pt-1">
+                                          <Button size="sm" className="h-7 bg-[#17233d] text-white text-xs" onClick={() => {
+                                            if (!activityTitle.trim()) {
+                                              alert("Judul aktivitas wajib diisi.");
+                                              return;
+                                            }
+                                            addActivityMutation.mutate({
+                                              taskId: task.id,
+                                              activityDate,
+                                              activityTitle: activityTitle.trim(),
+                                              notes: activityNotes.trim(),
+                                            }, {
+                                              onSuccess: () => {
+                                                setActivityTitle("");
+                                                setActivityNotes("");
+                                                setSelectedTaskForActivity("");
+                                              }
+                                            });
+                                          }}>Simpan Aktivitas</Button>
+                                        </div>
+                                      </div>
+                                    )}
+
                                     {task.activities && task.activities.length > 0 ? (
                                       <div className="space-y-1.5 pt-1">
                                         {task.activities.map((act: any) => (
