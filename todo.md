@@ -3438,6 +3438,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
 
 ## Perbaikan Login Admin Tambahan — 2026-08-18
-- [ ] Periksa bagaimana Portal Admin memeriksa otorisasi login email tambahan (apakah dibatasi hanya pada owner openId / owner email).
-- [ ] Perbarui router otentikasi / otorisasi admin agar email yang terdaftar sebagai admin atau memiliki role `admin` dapat masuk tanpa tertolak.
+- [x] Periksa bagaimana Portal Admin memeriksa otorisasi login email tambahan (apakah dibatasi hanya pada owner openId / owner email).
+- [x] Perbarui router otentikasi / otorisasi admin agar email yang terdaftar sebagai admin atau memiliki role `admin` dapat masuk tanpa tertolak.
+- [x] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.
+
+## Perbaikan Rules of Hooks StaffPortalDashboard — 2026-08-18
+- [ ] Periksa bagian render `StaffPortalDashboard` di `StaffPortalMockup.tsx` yang memanggil `trpc.*.useMutation` atau `useQuery` di dalam blok `(() => { ... })()` kondisional (misalnya pada tab `Daftar Tugas`).
+- [ ] Pindahkan semua hook tersebut ke tingkat atas komponen `StaffPortalDashboard` agar urutan pemanggilan hook selalu konsisten di setiap render.
 - [ ] Jalankan regresi test Vitest, type-check, build produksi, dan simpan checkpoint.

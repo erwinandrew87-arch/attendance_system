@@ -309,6 +309,12 @@ function StaffPortalDashboard() {
     },
     onError: (error) => setItemError(error.message),
   });
+
+  const updateTaskStatusMutation = trpc.tasks.updateTaskStatus.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+    },
+  });
   const liveRows = useMemo(() => (attendanceQuery.data?.attendance ?? []).map((row) => ({
     date: formatAttendanceDate(row.date),
     in: row.check_in,
@@ -488,73 +494,65 @@ function StaffPortalDashboard() {
             </div>
           )}
 
-          {activeNav === "Daftar Tugas" && (() => {
-            const updateStatusMutation = trpc.tasks.updateTaskStatus.useMutation({
-              onSuccess: async () => {
-                await utils.tasks.listTasks.invalidate();
-              },
-            });
-
-            return (
-              <div className="space-y-6">
-                <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle>
-                      <p className="mt-1 text-xs text-slate-500">Ubah status tugas: Belum Mulai → Sedang Dikerjakan → Selesai (atau Tertunda jika di luar wewenang).</p>
-                    </div>
-                    <Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {taskListQuery.isLoading ? (
-                      <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Memuat daftar tugas...</div>
-                    ) : staffTasks.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada tugas yang ditugaskan kepada Anda.</div>
-                    ) : (
-                      <div className="grid gap-4">
-                        {staffTasks.map((task) => {
-                          const statusColor = task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : task.status === "Sedang Dikerjakan" ? "border-blue-200 bg-blue-50 text-blue-800" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-800";
-                          return (
-                            <div key={task.id} className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-slate-900">{task.title}</span>
-                                  <Badge className={statusColor}>{task.status}</Badge>
-                                  {task.isRecurring === 1 && <Badge variant="outline" className="text-amber-700 border-amber-300">Rutin</Badge>}
-                                </div>
-                                {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
-                                <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
+          {activeNav === "Daftar Tugas" && (
+            <div className="space-y-6">
+              <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Ubah status tugas: Belum Mulai → Sedang Dikerjakan → Selesai (atau Tertunda jika di luar wewenang).</p>
+                  </div>
+                  <Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {taskListQuery.isLoading ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Memuat daftar tugas...</div>
+                  ) : staffTasks.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada tugas yang ditugaskan kepada Anda.</div>
+                  ) : (
+                    <div className="grid gap-4">
+                      {staffTasks.map((task) => {
+                        const statusColor = task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : task.status === "Sedang Dikerjakan" ? "border-blue-200 bg-blue-50 text-blue-800" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-800";
+                        return (
+                          <div key={task.id} className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-slate-900">{task.title}</span>
+                                <Badge className={statusColor}>{task.status}</Badge>
+                                {task.isRecurring === 1 && <Badge variant="outline" className="text-amber-700 border-amber-300">Rutin</Badge>}
                               </div>
-                              <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
-                                {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && (
-                                  <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
-                                    Mulai Kerjakan
-                                  </Button>
-                                )}
-                                {task.status !== "Tertunda" && task.status !== "Selesai" && (
-                                  <Button type="button" size="sm" variant="outline" className="border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100" onClick={() => updateStatusMutation.mutate({ id: task.id, status: "Tertunda" })}>
-                                    Tertunda
-                                  </Button>
-                                )}
-                                {task.status !== "Selesai" && (
-                                  <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
-                                    Submit Selesai
-                                  </Button>
-                                )}
-                                {task.status === "Selesai" && (
-                                  <span className="text-xs font-semibold text-emerald-700">✓ Selesai & Dinilai</span>
-                                )}
-                              </div>
+                              {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
+                              <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            );
-          })()}
+                            <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
+                              {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && (
+                                <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
+                                  Mulai Kerjakan
+                                </Button>
+                              )}
+                              {task.status !== "Tertunda" && task.status !== "Selesai" && (
+                                <Button type="button" size="sm" variant="outline" className="border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Tertunda" })}>
+                                  Tertunda
+                                </Button>
+                              )}
+                              {task.status !== "Selesai" && (
+                                <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
+                                  Submit Selesai
+                                </Button>
+                              )}
+                              {task.status === "Selesai" && (
+                                <span className="text-xs font-semibold text-emerald-700">✓ Selesai & Dinilai</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
           {activeNav === "Kalender Tugas" && (
             <div className="space-y-6">
