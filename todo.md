@@ -3485,3 +3485,32 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Prosedur tRPC `tasks.reviewAndCompleteTask` diperbarui untuk menerima penilaian 3 pilar tersebut dan mengecualikan tugas Tertunda dari perhitungan KPI.
 - [x] Form review admin di `AdminPortalMockup.tsx` disesuaikan dengan skala 1-5 untuk Ketepatan, Komunikasi, dan Kreativitas.
 - [x] Seluruh test Vitest, type-check, dan build produksi berhasil lulus.
+
+## Penyesuaian KPI Otomatis Ketepatan & Penilaian Atasan (2026-08-18)
+- [ ] Rancang perhitungan otomatis skor **Ketepatan** oleh sistem (berdasarkan perbandingan waktu submit dengan deadline tugas).
+- [ ] Rancang penilaian **Komunikasi** dan **Kreativitas** yang diisi langsung oleh atasan saat review tugas.
+- [ ] Terapkan pengecualian tugas **Tertunda** agar tidak menurunkan skor Ketepatan.
+
+## KPI revision-based quality — approved 2026-08-18
+- [ ] Add revisionCount and automatic quality score fields to tasks schema with additive migration
+- [ ] Update task review flow: return for revision increments revisionCount; approve completes task without incrementing it
+- [ ] Display automatic quality score and revision count in admin review and KPI report UI
+- [ ] Add tests for quality score boundaries, return/approve flow, and legacy task defaults
+- [ ] Run type-check, tests, build, preview verification, then save checkpoint
+
+## KPI scoring contract
+- [ ] 0 revisions = score 5
+- [ ] 1 revision = score 4
+- [ ] 2 revisions = score 3
+- [ ] 3 revisions = score 2
+- [ ] 4 or more revisions = score 1
+- [ ] quality score is computed by the system from supervisor returns, not entered manually by the supervisor
+
+## KPI implementation status
+- [ ] Audit existing task review procedures and UI
+- [ ] Schema/migration complete
+- [ ] Backend logic complete
+- [ ] UI/report complete
+- [ ] Tests complete
+- [ ] Type-check/build/preview complete
+- [ ] Checkpoint saved

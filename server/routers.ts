@@ -1219,6 +1219,33 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    returnTaskForRevision: protectedProcedure
+      .input(z.object({
+        id: z.number().int(),
+        adminReviewNotes: z.string().min(1, "Catatan revisi wajib diisi agar staff mengetahui perbaikan yang diperlukan"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!existingTask) throw new Error("Tugas tidak ditemukan");
+
+        const newRevisionCount = (existingTask.revisionCount ?? 0) + 1;
+        // 0 revisions = 5, 1 = 4, 2 = 3, 3 = 2, >=4 = 1
+        const computedQuality = Math.max(1, 6 - newRevisionCount);
+
+        await db.update(tasks).set({
+          status: "Sedang Dikerjakan", // dikembalikan ke staff untuk dikerjakan ulang
+          revisionCount: newRevisionCount,
+          kpiQualityScore: computedQuality,
+          adminReviewNotes: input.adminReviewNotes,
+        }).where(eq(tasks.id, input.id));
+
+        return { success: true, message: `Tugas dikembalikan untuk revisi ke-${newRevisionCount}` };
+      }),
+
     reviewAndCompleteTask: protectedProcedure
       .input(z.object({
         id: z.number().int(),
@@ -1232,11 +1259,16 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        const revCount = existingTask?.revisionCount ?? 0;
+        const computedQuality = Math.max(1, 5 - revCount);
+
         const avgScore = Number(((input.kpiAccuracyScore + input.kpiCommunicationScore + input.kpiCreativityScore) / 3).toFixed(1));
         const kpiScoreStr = `${avgScore}/5`;
 
         await db.update(tasks).set({
           status: "Selesai",
+          kpiQualityScore: computedQuality,
           kpiAccuracyScore: input.kpiAccuracyScore,
           kpiCommunicationScore: input.kpiCommunicationScore,
           kpiCreativityScore: input.kpiCreativityScore,

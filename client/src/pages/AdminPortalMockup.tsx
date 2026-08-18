@@ -484,6 +484,10 @@ export default function AdminPortalMockup() {
     onSuccess: async () => { await tasksQuery.refetch(); setToastMsg("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
+  const returnForRevisionMutation = trpc.tasks.returnTaskForRevision.useMutation({
+    onSuccess: async (res) => { await tasksQuery.refetch(); setToastMsg(res.message); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (err) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+  });
   const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
     name: staff.name,
     role: "Staff",
@@ -1710,10 +1714,13 @@ export default function AdminPortalMockup() {
                               </div>
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{score}/5</strong></span>
-                                <div className="flex flex-wrap gap-2">
-                                  <Button type="button" size="sm" variant="outline" onClick={() => delayTaskMutation.mutate({ id: task.id, notes: draft.notes || "Mohon lengkapi pekerjaan.", estimatedDueDate: task.dueDate || undefined })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan ke Staff</Button>
+                                <div className="mt-2 text-xs text-slate-500">
+                                  Jumlah Revisi: <strong className="text-amber-700">{task.revisionCount ?? 0}x</strong> (Kualitas Hasil Kerja Otomatis: <strong className="text-amber-700">{task.kpiQualityScore ?? 5}/5</strong>)
+                                </div>
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>
                                   {isSubmitted && (
-                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: draft.accuracy, kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Simpan Penilaian & Selesaikan</Button>
+                                    <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: draft.accuracy, kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
                                   )}
                                 </div>
                               </div>

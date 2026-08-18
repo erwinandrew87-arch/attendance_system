@@ -172,6 +172,8 @@ export const tasks = mysqlTable("tasks", {
   adminReviewNotes: text("adminReviewNotes"),
   proofPhotoUrl: text("proofPhotoUrl"),
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
+  revisionCount: int("revisionCount").default(0).notNull(),
+  kpiQualityScore: int("kpiQualityScore").default(5).notNull(),
   deadlineReminderSentAt: timestamp("deadlineReminderSentAt"),
   isRecurring: int("isRecurring").default(0), // 1 if weekly recurring
   scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
