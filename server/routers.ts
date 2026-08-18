@@ -577,14 +577,15 @@ export const appRouter = router({
             const personData = personDataById.attendance.length > 0
               ? personDataById
               : processor.get_person_attendance_by_name(personName);
+            const finalAttendance = personData.attendance.length > 0 ? personData.attendance : (processor.get_person_attendance_by_name(personName).attendance);
             return {
-              attendance: selectedPeriodWasEmpty ? [] : personData.attendance,
+              attendance: finalAttendance,
               leaveBalance,
               personName: personData.personName || personName,
               profileMapped: true,
               datasetAvailable: true,
-              attendanceMatched: !selectedPeriodWasEmpty && personData.attendance.length > 0,
-              attendanceMatchMethod: selectedPeriodWasEmpty ? "dataset-period-sync" : personDataById.attendance.length > 0 ? "personId" : personData.attendance.length > 0 ? "name" : "none",
+              attendanceMatched: finalAttendance.length > 0,
+              attendanceMatchMethod: personDataById.attendance.length > 0 ? "personId" : "name",
               canManageInventory: profile.canManageInventory,
               canManageRoomBooking: profile.canManageRoomBooking,
               dateRange: { start: summary.date_range_start, end: summary.date_range_end },

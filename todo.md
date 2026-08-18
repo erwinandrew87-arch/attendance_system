@@ -3553,3 +3553,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Fix the actual dataset, profile ID, name-match, or period-filter cause of the empty table.
 - [ ] Add a regression test that returns attendance rows for a matched Staff profile.
 - [ ] Re-test the live Staff flow, type-check, build, preview, and save a checkpoint.
+- [ ] Move Tertunda status control to Admin panel exclusively

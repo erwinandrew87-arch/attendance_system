@@ -775,11 +775,7 @@ function StaffPortalDashboard() {
                                       Mulai
                                     </Button>
                                   )}
-                                  {task.status !== "Tertunda" && task.status !== "Selesai" && (
-                                    <Button type="button" size="sm" variant="outline" className="border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Tertunda" })}>
-                                      Tertunda
-                                    </Button>
-                                  )}
+
                                   {task.status !== "Selesai" && (
                                     <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
                                       Selesai
