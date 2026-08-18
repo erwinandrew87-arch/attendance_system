@@ -178,6 +178,8 @@ export default function AdminPortalMockup() {
     destinations: Array<{ kind: "sheet"; name: string; url: string; serviceAccountEmail: string }>;
     warnings?: string[];
   } | null>(null);
+  const [calendarStaffFilter, setCalendarStaffFilter] = useState("Semua");
+  const [calendarStatusFilter, setCalendarStatusFilter] = useState("Semua");
   const utils = trpc.useUtils();
   const backupToGoogleMutation = trpc.backup.backupToGoogle.useMutation({
     onMutate: () => {
@@ -1186,8 +1188,6 @@ export default function AdminPortalMockup() {
           {activeNav === "Kalender Bulanan" && (() => {
             const rawTasks: any = tasksQuery.data ?? [];
             const staffList = taskStaffOptions;
-            const [calendarStaffFilter, setCalendarStaffFilter] = useState("Semua");
-            const [calendarStatusFilter, setCalendarStatusFilter] = useState("Semua");
 
             const filteredWorkloadTasks = rawTasks.filter((t: any) => {
               if (calendarStaffFilter !== "Semua" && t.staffName !== calendarStaffFilter) return false;

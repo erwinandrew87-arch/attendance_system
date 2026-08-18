@@ -3561,3 +3561,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Ensure task deletion button appears and functions reliably in task lists
 - [ ] Build Admin monthly staff workload calendar with staff selection and workload density per date
 - [ ] Add announcement management table and publishing modal in Admin portal and display announcements in Staff Portal summary
+- [x] Correct all remaining "Integen" instances to "Intergen" across codebase
+- [x] Ensure task deletion feature is fully visible and functional in task lists
+- [x] Build Admin monthly staff workload calendar with staff & status filters (showing busy vs empty days)
+- [x] Add Admin announcement publishing flow and Staff Portal announcement card integration
