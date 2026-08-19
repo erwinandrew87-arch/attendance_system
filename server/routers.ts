@@ -974,7 +974,6 @@ export const appRouter = router({
             }
 
             if (staffList.length > 0) {
-              // Ensure all profiles are also included
               const existingNames = new Set(staffList.map(s => s.name));
               for (const p of allProfiles) {
                 if (!existingNames.has(p.personName)) {
@@ -986,9 +985,30 @@ export const appRouter = router({
                   });
                 }
               }
+              const attendanceRecords: Array<{ date: string; staff: string; checkIn: string; checkOut: string; status: string }> = [];
+              for (const worksheet of workbook.worksheets) {
+                const sheetName = reportCellText(worksheet.getCell(1, 2).value) || worksheet.name;
+                if (!sheetName || sheetName.toLowerCase().includes("summary") || sheetName.toLowerCase().includes("rekap")) continue;
+                for (let r = 3; r <= worksheet.rowCount; r++) {
+                  const row = worksheet.getRow(r);
+                  const d = reportDateToIso(row.getCell(1).value);
+                  if (!d) continue;
+                  const checkIn = reportCellText(row.getCell(2).value) || "-";
+                  const checkOut = reportCellText(row.getCell(3).value) || "-";
+                  const status = reportCellText(row.getCell(4).value) || (checkIn !== "-" ? "Hadir" : "Tidak hadir");
+                  attendanceRecords.push({
+                    date: isoDateToDisplay(d),
+                    staff: sheetName,
+                    checkIn,
+                    checkOut,
+                    status,
+                  });
+                }
+              }
               const performanceAlerts = staffList.filter(s => s.attendanceRate < 80);
               return {
                 staffList,
+                attendanceRecords,
                 attendanceOverview: {
                   totalEmployees: staffList.length,
                   dateRangeStart: minDate ? isoDateToDisplay(minDate) : "15/07/2026",
@@ -1062,10 +1082,25 @@ export const appRouter = router({
         };
       });
 
+      const attendanceRecords: Array<{ date: string; staff: string; checkIn: string; checkOut: string; status: string }> = [];
+      for (const name of combinedNames) {
+        const records = employeesMap[name] || [];
+        for (const rec of records) {
+          attendanceRecords.push({
+            date: isoDateToDisplay(rec.date),
+            staff: name,
+            checkIn: rec.check_in !== "-" ? rec.check_in : "-",
+            checkOut: rec.check_out !== "-" ? rec.check_out : "-",
+            status: rec.check_in !== "-" ? (rec.check_in > "08:15:00" ? "Terlambat" : "Hadir") : "Tidak hadir",
+          });
+        }
+      }
+
       const performanceAlerts = staffList.filter(s => s.attendanceRate < 80);
 
       return {
         staffList,
+        attendanceRecords,
         attendanceOverview: {
           totalEmployees: summary.total_employees,
           dateRangeStart: summary.date_range_start,
