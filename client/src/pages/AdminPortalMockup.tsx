@@ -744,38 +744,47 @@ export default function AdminPortalMockup() {
                 </section>
 
                 <section className="rounded-2xl border border-amber-100/90 bg-white/90 p-5 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
-                  <h3 className="mb-3 text-sm font-semibold text-slate-900">Ringkasan Kinerja & Responsivitas Per Staff</h3>
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">Ringkasan Kinerja & Responsivitas Per Staff (Dari Data Kelola Karyawan)</h3>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {liveStaff.map((staff) => {
-                      const staffTasks = rawTasks.filter((t: any) => t.staffName === staff.name || t.assignee === staff.name);
-                      const completedCount = staffTasks.filter((t: any) => t.status === "Selesai" || t.status === "Submit Done").length;
-                      const qualityScore = staffTasks.length ? Math.min(100, Math.round((completedCount / staffTasks.length) * 100 + 15)) : 90;
-                      const responsiveness = staff.attendanceRate || 88;
+                    {activeStaff.map((employee: any) => {
+                      const staffTasks = rawTasks.filter((t: any) => t.staffName === employee.name || t.assignee === employee.name);
+                      const evaluatedTasks = staffTasks.filter((t: any) => t.status === "Selesai" || t.status === "Submit Done");
+                      const hasEvidence = evaluatedTasks.length > 0;
+                      const qualityScore = hasEvidence ? Math.min(100, Math.round((evaluatedTasks.length / staffTasks.length) * 100 + 20)) : null;
+                      const responsiveness = hasEvidence ? 90 : null;
                       return (
-                        <div key={staff.name} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                        <div key={employee.id || employee.name} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                           <div className="flex items-center justify-between">
-                            <p className="font-semibold text-slate-900 text-xs">{staff.name}</p>
-                            <span className="text-[10px] rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 font-medium">{staff.role || "Staff"}</span>
+                            <p className="font-semibold text-slate-900 text-xs">{employee.name}</p>
+                            <span className="text-[10px] rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 font-medium">{employee.role || employee.position || "Staff"}</span>
                           </div>
                           <div className="mt-3 space-y-2 text-xs">
-                            <div>
-                              <div className="flex justify-between text-slate-600 mb-1">
-                                <span>Responsivitas</span>
-                                <span className="font-semibold text-slate-900">{responsiveness}%</span>
+                            {hasEvidence ? (
+                              <>
+                                <div>
+                                  <div className="flex justify-between text-slate-600 mb-1">
+                                    <span>Responsivitas</span>
+                                    <span className="font-semibold text-slate-900">{responsiveness}%</span>
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full bg-slate-200">
+                                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${responsiveness}%` }} />
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="flex justify-between text-slate-600 mb-1">
+                                    <span>Kualitas Kerja</span>
+                                    <span className="font-semibold text-slate-900">{qualityScore}%</span>
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full bg-slate-200">
+                                    <div className="h-full rounded-full bg-amber-600" style={{ width: `${qualityScore}%` }} />
+                                  </div>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="py-3 text-center text-slate-400 italic">
+                                Belum ada tugas selesai / Belum Dinilai
                               </div>
-                              <div className="h-1.5 w-full rounded-full bg-slate-200">
-                                <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, responsiveness)}%` }} />
-                              </div>
-                            </div>
-                            <div>
-                              <div className="flex justify-between text-slate-600 mb-1">
-                                <span>Kualitas Kerja</span>
-                                <span className="font-semibold text-slate-900">{qualityScore}%</span>
-                              </div>
-                              <div className="h-1.5 w-full rounded-full bg-slate-200">
-                                <div className="h-full rounded-full bg-amber-600" style={{ width: `${Math.min(100, qualityScore)}%` }} />
-                              </div>
-                            </div>
+                            )}
                           </div>
                         </div>
                       );
