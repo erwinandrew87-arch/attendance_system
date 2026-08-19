@@ -3577,3 +3577,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perluas ekspor backup 5 tab (sheet Tugas & Riwayat & Foto) agar menyertakan catatan tugas (notes/description), catatan review atasan, serta seluruh aktivitas tambahan (progress/meeting notes) secara lengkap.
 - [x] Perbaiki error saat menambahkan email admin baru ke tabel whitelist (`admin_whitelist`) dengan menyertakan nilai default kolom `permissions` secara eksplisit.
 - [x] Tambahkan tombol Hapus pada menu Pengajuan Cuti dan Pengajuan Barang di Portal Admin.
+- [x] Jelaskan dan perjelas alur penilaian KPI (6 indikator, bobot persentase, nilai penuh per tugas, dan aturan gating agar tugas yang belum diselesaikan tidak otomatis mendapat nilai sempurna 5/5).
