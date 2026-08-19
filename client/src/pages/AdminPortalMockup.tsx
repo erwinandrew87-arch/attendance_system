@@ -586,7 +586,7 @@ export default function AdminPortalMockup() {
       if (st.includes("hadir") || st.includes("present") || (rec.checkIn && rec.checkIn !== "-")) {
         entry.present += 1;
       }
-      if (st.includes("terlambat") || st.includes("late") || (rec.checkIn && rec.checkIn > "08:30")) {
+      if (st.includes("terlambat") || st.includes("late") || (rec.checkIn && rec.checkIn !== "-" && rec.checkIn > "09:00")) {
         entry.late += 1;
       }
     });

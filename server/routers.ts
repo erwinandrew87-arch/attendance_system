@@ -995,7 +995,7 @@ export const appRouter = router({
                   if (!d) continue;
                   const checkIn = reportCellText(row.getCell(2).value) || "-";
                   const checkOut = reportCellText(row.getCell(3).value) || "-";
-                  const status = reportCellText(row.getCell(4).value) || (checkIn !== "-" ? "Hadir" : "Tidak hadir");
+                  const status = checkIn !== "-" ? (checkIn > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir";
                   attendanceRecords.push({
                     date: isoDateToDisplay(d),
                     staff: sheetName,
@@ -1056,10 +1056,12 @@ export const appRouter = router({
       }
 
       const csvText = await csvResp.text();
+      const staffDirectory = allProfiles.map(p => ({ personId: p.personId, personName: p.personName }));
       const processor = new AttendanceProcessor(
         Buffer.from(csvText),
         input?.startDate || undefined,
         input?.endDate || undefined,
+        staffDirectory,
       );
       const summary = processor.get_summary();
       const employeesMap = processor.get_employees_map();
@@ -1091,7 +1093,7 @@ export const appRouter = router({
             staff: name,
             checkIn: rec.check_in !== "-" ? rec.check_in : "-",
             checkOut: rec.check_out !== "-" ? rec.check_out : "-",
-            status: rec.check_in !== "-" ? (rec.check_in > "08:15:00" ? "Terlambat" : "Hadir") : "Tidak hadir",
+            status: rec.check_in !== "-" ? (rec.check_in > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir",
           });
         }
       }

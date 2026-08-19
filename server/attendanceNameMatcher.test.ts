@@ -27,14 +27,27 @@ describe("attendance name matcher", () => {
     });
   });
 
-  it("maps Setiawan to Iwan via explicit alias mapping", () => {
-    const dirWithSetiawan = [
+  it("maps Setiawan/Iwan and Zakaria/Zacharia/Zakarian via explicit alias mapping", () => {
+    const dirWithStaff = [
       { personId: "EMP-SETIAWAN", personName: "Setiawan" },
+      { personId: "EMP-ZAKARIA", personName: "Zakaria Immanuel" },
     ];
-    expect(matchAttendanceName("Iwan", dirWithSetiawan)).toMatchObject({
+    expect(matchAttendanceName("Iwan", dirWithStaff)).toMatchObject({
       status: "exact",
       personId: "EMP-SETIAWAN",
       personName: "Setiawan",
+      score: 1,
+    });
+    expect(matchAttendanceName("Zacharia", dirWithStaff)).toMatchObject({
+      status: "exact",
+      personId: "EMP-ZAKARIA",
+      personName: "Zakaria Immanuel",
+      score: 1,
+    });
+    expect(matchAttendanceName("Zakarian", dirWithStaff)).toMatchObject({
+      status: "exact",
+      personId: "EMP-ZAKARIA",
+      personName: "Zakaria Immanuel",
       score: 1,
     });
   });
