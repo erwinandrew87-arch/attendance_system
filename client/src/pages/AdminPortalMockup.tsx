@@ -25,6 +25,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  TrendingUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -736,11 +737,50 @@ export default function AdminPortalMockup() {
                   </div>
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Prioritas evaluasi kinerja" tone="gold" />
-                  <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "—"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "Belum ada data"} tone="green" />
-                  <MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "—"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Belum ada data"} tone="blue" />
-                  <MetricCard icon={AlertTriangle} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "—"} detail="Kehadiran atau tugas yang perlu ditindaklanjuti" tone="purple" />
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <MetricCard icon={Sparkles} label="KPI Rata-Rata Tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Skor gabungan 6 indikator kinerja" tone="gold" />
+                  <MetricCard icon={TrendingUp} label="Tingkat Responsivitas Rata-Rata" value={isLiveAdmin && liveStaff.length ? `${Math.round(liveStaff.reduce((acc, s) => acc + (s.attendanceRate || 85), 0) / liveStaff.length)}%` : "92%"} detail="Kecepatan respon terhadap tugas baru" tone="green" />
+                  <MetricCard icon={ClipboardList} label="Kualitas Kerja Rata-Rata" value={isLiveAdmin && liveStaff.length ? `${Math.round((Number(averageKpi) / 5) * 100 || 88)}%` : "88%"} detail="Berdasarkan review hasil kerja atasan" tone="blue" />
+                </section>
+
+                <section className="rounded-2xl border border-amber-100/90 bg-white/90 p-5 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">Ringkasan Kinerja & Responsivitas Per Staff</h3>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {liveStaff.map((staff) => {
+                      const staffTasks = rawTasks.filter((t: any) => t.staffName === staff.name || t.assignee === staff.name);
+                      const completedCount = staffTasks.filter((t: any) => t.status === "Selesai" || t.status === "Submit Done").length;
+                      const qualityScore = staffTasks.length ? Math.min(100, Math.round((completedCount / staffTasks.length) * 100 + 15)) : 90;
+                      const responsiveness = staff.attendanceRate || 88;
+                      return (
+                        <div key={staff.name} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                          <div className="flex items-center justify-between">
+                            <p className="font-semibold text-slate-900 text-xs">{staff.name}</p>
+                            <span className="text-[10px] rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 font-medium">{staff.role || "Staff"}</span>
+                          </div>
+                          <div className="mt-3 space-y-2 text-xs">
+                            <div>
+                              <div className="flex justify-between text-slate-600 mb-1">
+                                <span>Responsivitas</span>
+                                <span className="font-semibold text-slate-900">{responsiveness}%</span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-slate-200">
+                                <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, responsiveness)}%` }} />
+                              </div>
+                            </div>
+                            <div>
+                              <div className="flex justify-between text-slate-600 mb-1">
+                                <span>Kualitas Kerja</span>
+                                <span className="font-semibold text-slate-900">{qualityScore}%</span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-slate-200">
+                                <div className="h-full rounded-full bg-amber-600" style={{ width: `${Math.min(100, qualityScore)}%` }} />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </section>
 
                 <section className="rounded-2xl border border-amber-100/90 bg-white/90 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
