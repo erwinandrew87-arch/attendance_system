@@ -1,9 +1,16 @@
-import { createSign } from "node:crypto";
+import { createSign } from "crypto";
 
 export type BackupSnapshot = {
   generatedAt: string;
   generatedBy: string;
-  tables: Record<string, Array<Record<string, unknown>>>;
+  tables: {
+    staff_profiles?: Array<Record<string, unknown>>;
+    tasks?: Array<Record<string, unknown>>;
+    kpi_summary?: Array<Record<string, unknown>>;
+    task_activities?: Array<Record<string, unknown>>;
+    room_bookings?: Array<Record<string, unknown>>;
+    [key: string]: Array<Record<string, unknown>> | undefined;
+  };
 };
 
 type ServiceAccountCredentials = {
@@ -138,15 +145,16 @@ export function snapshotToRows(snapshot: BackupSnapshot) {
     [],
   ];
   for (const [tableName, records] of Object.entries(snapshot.tables)) {
+    if (!records) continue;
     rows.push([`TABLE: ${tableName}`]);
-    const columns = Array.from(new Set(records.flatMap(record => Object.keys(record))));
+    const columns = Array.from(new Set(records.flatMap((record: any) => Object.keys(record))));
     if (columns.length === 0) {
       rows.push(["(kosong)"]);
       rows.push([]);
       continue;
     }
     rows.push(columns);
-    for (const record of records) rows.push(columns.map(column => toCellValue(record[column])));
+    for (const record of records) rows.push(columns.map((column: string) => toCellValue(record[column])));
     rows.push([]);
   }
   return rows;
@@ -171,32 +179,175 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   const credentials = parseServiceAccountCredentials(rawCredentials);
   const accessToken = await getGoogleAccessToken(credentials);
   const cleanId = extractGoogleId(spreadsheetId);
-  const title = `Backup_${snapshot.generatedAt.slice(0, 10).replace(/-/g, "")}_${snapshot.generatedAt.slice(11, 16).replace(":", "")}`;
-  
-  const created = await googleRequest<{ replies?: Array<{ addSheet?: { properties?: { title?: string } } }> }>(
-    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ requests: [{ addSheet: { properties: { title } } }] }),
-    },
+
+  // 5 Tab Sesuai Template User:
+  // 1. Karyawan
+  // 2. Tugas
+  // 3. KPI
+  // 4. Riwayat & Foto
+  // 5. Pemesanan Ruangan
+
+  const staffList = snapshot.tables.staff_profiles ?? [];
+  const taskList = snapshot.tables.tasks ?? [];
+  const kpiList = snapshot.tables.kpi_summary ?? [];
+  const activityList = snapshot.tables.task_activities ?? [];
+  const bookingList = snapshot.tables.room_bookings ?? [];
+
+  // 1. Karyawan Tab Data
+  const karyawanRows: Array<Array<string | number | boolean>> = [
+    ["Nama", "Divisi", "Jabatan", "Kode Akses", "Status", "Dibuat"]
+  ];
+  for (const s of staffList) {
+    karyawanRows.push([
+      String(s.name ?? ""),
+      String(s.division ?? ""),
+      String(s.roleTitle ?? "Staff"),
+      String(s.accessCode ?? "-"),
+      String(s.status ?? "active"),
+      String(s.createdAt ?? ""),
+    ]);
+  }
+
+  // 2. Tugas Tab Data
+  const tugasRows: Array<Array<string | number | boolean>> = [
+    ["Judul", "Assignee", "Divisi", "Kategori", "Sub-Kategori", "Prioritas", "Status", "Estimasi", "Deadline", "Selesai", "Poin"]
+  ];
+  for (const t of taskList) {
+    tugasRows.push([
+      String(t.title ?? ""),
+      String(t.assigneeName ?? t.assignee ?? ""),
+      String(t.division ?? ""),
+      String(t.category ?? ""),
+      String(t.subCategory ?? ""),
+      String(t.priority ?? "medium"),
+      String(t.status ?? ""),
+      String(t.estimatedDate ?? ""),
+      String(t.deadline ?? ""),
+      String(t.completedDate ?? ""),
+      Number(t.points ?? t.earnedPoints ?? 0),
+    ]);
+  }
+
+  // 3. KPI Tab Data
+  const kpiRows: Array<Array<string | number | boolean>> = [
+    ["Nama", "Divisi", "Total", "Selesai", "Total Poin", "Rata²", "Tepat Waktu", "Skor KPI", "Grade"]
+  ];
+  for (const k of kpiList) {
+    kpiRows.push([
+      String(k.name ?? ""),
+      String(k.division ?? ""),
+      Number(k.totalTasks ?? 0),
+      Number(k.completedTasks ?? 0),
+      Number(k.totalPoints ?? 0),
+      Number(k.averagePoints ?? 0),
+      Number(k.onTimeCount ?? 0),
+      Number(k.kpiScore ?? 0),
+      String(k.grade ?? "B"),
+    ]);
+  }
+
+  // 4. Riwayat & Foto Tab Data
+  const riwayatRows: Array<Array<string | number | boolean>> = [
+    ["Tugas", "Aksi", "Oleh", "Peran", "Catatan", "Foto", "Waktu"]
+  ];
+  for (const a of activityList) {
+    riwayatRows.push([
+      String(a.taskTitle ?? a.taskId ?? ""),
+      String(a.action ?? ""),
+      String(a.actorName ?? ""),
+      String(a.actorRole ?? ""),
+      String(a.notes ?? ""),
+      String(a.photoUrl ?? ""),
+      String(a.createdAt ?? ""),
+    ]);
+  }
+
+  // 5. Pemesanan Ruangan Tab Data
+  const bookingRows: Array<Array<string | number | boolean>> = [
+    ["Booking ID", "Nama", "No HP", "Telegram", "Notif Aktif", "Ruangan", "Tanggal", "Mulai", "Selesai", "Keperluan", "Status", "Alasan Tolak", "Dibuat"]
+  ];
+  for (const b of bookingList) {
+    bookingRows.push([
+      String(b.bookingCode ?? ""),
+      String(b.applicantName ?? ""),
+      String(b.phone ?? ""),
+      String(b.telegramId ?? "-"),
+      String(b.telegramNotification === false ? "Tidak" : "Aktif"),
+      String(b.roomNames ?? b.roomName ?? ""),
+      String(b.eventDate ?? ""),
+      String(b.startTime ?? ""),
+      String(b.endTime ?? ""),
+      String(b.eventPurpose ?? ""),
+      String(b.status ?? "Pending"),
+      String(b.rejectionReason ?? ""),
+      String(b.createdAt ?? ""),
+    ]);
+  }
+
+  const tabsToSync = [
+    { title: "Karyawan", values: karyawanRows },
+    { title: "Tugas", values: tugasRows },
+    { title: "KPI", values: kpiRows },
+    { title: "Riwayat & Foto", values: riwayatRows },
+    { title: "Pemesanan Ruangan", values: bookingRows },
+  ];
+
+  // Fetch existing sheets in the spreadsheet first to update or add them
+  const meta = await googleRequest<{ sheets?: Array<{ properties?: { title?: string; sheetId?: number } }> }>(
+    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}`,
+    { method: "GET" },
     accessToken,
   );
-  const sheetTitle = created.replies?.[0]?.addSheet?.properties?.title ?? title;
-  const range = `'${sheetTitle.replace(/'/g, "''")}'!A1`;
-  await googleRequest(
-    `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
-    {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ values: snapshotToRows(snapshot) }),
-    },
-    accessToken,
-  );
+
+  const existingSheets = meta.sheets ?? [];
+  const existingTitles = new Set(existingSheets.map(s => s.properties?.title).filter(Boolean));
+
+  for (const tab of tabsToSync) {
+    let targetSheetTitle = tab.title;
+    if (!existingTitles.has(targetSheetTitle)) {
+      // Add sheet
+      try {
+        await googleRequest(
+          `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ requests: [{ addSheet: { properties: { title: targetSheetTitle } } }] }),
+          },
+          accessToken,
+        );
+      } catch {
+        // If sheet name already exists or batchUpdate fails, fallback to title with timestamp suffix
+        targetSheetTitle = `${tab.title}_${Date.now().toString().slice(-4)}`;
+        await googleRequest(
+          `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ requests: [{ addSheet: { properties: { title: targetSheetTitle } } }] }),
+          },
+          accessToken,
+        ).catch(() => {});
+      }
+    }
+
+    // Write values
+    const range = `'${targetSheetTitle.replace(/'/g, "''")}'!A1`;
+    await googleRequest(
+      `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ values: tab.values }),
+      },
+      accessToken,
+    );
+  }
+
   return {
     kind: "sheet" as const,
     id: cleanId,
-    name: sheetTitle,
+    name: "5 Tab (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan)",
     url: `https://docs.google.com/spreadsheets/d/${cleanId}/edit`,
     serviceAccountEmail: credentials.client_email,
   };

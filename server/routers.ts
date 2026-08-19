@@ -1154,6 +1154,7 @@ export const appRouter = router({
           taskRows,
           activityRows,
           chatRows,
+          bookingRows,
         ] = await Promise.all([
           db.select().from(users),
           db.select().from(attendanceFiles),
@@ -1167,22 +1168,53 @@ export const appRouter = router({
           db.select().from(tasks),
           db.select().from(taskActivities),
           db.select().from(chatMessages),
+          db.select().from(roomBookings),
         ]);
+
+        // Compute KPI Summary similar to KPI tab
+        const kpiSummaryRows: Array<Record<string, unknown>> = [];
+        for (const staff of staffRows as any[]) {
+          const staffTasks = taskRows.filter((t: any) => t.assigneeId === staff.userId || t.assigneeName === staff.personName || t.assigneeName === staff.name);
+          const totalTasks = staffTasks.length;
+          const completedTasks = staffTasks.filter((t: any) => t.status === "completed" || t.status === "approved" || t.status === "selesai");
+          const totalPoints = completedTasks.reduce((acc: number, t: any) => acc + Number(t.points || t.earnedPoints || 6), 0);
+          const avgPoints = completedTasks.length > 0 ? Number((totalPoints / completedTasks.length).toFixed(2)) : 0;
+          const onTimeCount = completedTasks.filter((t: any) => {
+            if (!t.deadline || !t.completedDate) return true;
+            return new Date(t.completedDate).getTime() <= new Date(t.deadline).getTime();
+          }).length;
+          const kpiScore = completedTasks.length > 0 ? Math.round((totalPoints / (completedTasks.length * 10)) * 100) : (totalTasks > 0 ? 80 : 0);
+          const grade = kpiScore >= 85 ? "A" : kpiScore >= 70 ? "B" : kpiScore >= 50 ? "C" : "D";
+
+          kpiSummaryRows.push({
+            name: staff.personName || staff.name || "Staff",
+            division: staff.divisi || staff.division || "-",
+            totalTasks,
+            completedTasks: completedTasks.length,
+            totalPoints,
+            avgPoints,
+            onTimeCount,
+            kpiScore: Math.min(100, Math.max(0, kpiScore)),
+            grade,
+          });
+        }
         const snapshot: BackupSnapshot = {
           generatedAt: new Date().toISOString(),
           generatedBy: ctx.user.email || ctx.user.name || String(ctx.user.id),
           tables: {
+            staff_profiles: staffRows as unknown as Array<Record<string, unknown>>,
+            tasks: taskRows as unknown as Array<Record<string, unknown>>,
+            kpi_summary: kpiSummaryRows,
+            task_activities: activityRows as unknown as Array<Record<string, unknown>>,
+            room_bookings: bookingRows as unknown as Array<Record<string, unknown>>,
             users: userRows as unknown as Array<Record<string, unknown>>,
             attendance_files: attendanceFileRows as unknown as Array<Record<string, unknown>>,
             attendance_reports: attendanceReportRows as unknown as Array<Record<string, unknown>>,
-            staff_profiles: staffRows as unknown as Array<Record<string, unknown>>,
             leave_requests: leaveRows as unknown as Array<Record<string, unknown>>,
             item_requests: itemRequestRows as unknown as Array<Record<string, unknown>>,
             admin_whitelist: adminRows as unknown as Array<Record<string, unknown>>,
             inventory: inventoryRows as unknown as Array<Record<string, unknown>>,
             task_categories: categoryRows as unknown as Array<Record<string, unknown>>,
-            tasks: taskRows as unknown as Array<Record<string, unknown>>,
-            task_activities: activityRows as unknown as Array<Record<string, unknown>>,
             chat_messages: chatRows as unknown as Array<Record<string, unknown>>,
           },
         };
@@ -1190,7 +1222,7 @@ export const appRouter = router({
         return {
           success: true,
           generatedAt: snapshot.generatedAt,
-          rowCount: Object.values(snapshot.tables).reduce((count, table) => count + table.length, 0),
+          rowCount: Object.values(snapshot.tables).reduce((count, table) => count + (table ? table.length : 0), 0),
           destinations: [destination],
           warnings: [],
         };
