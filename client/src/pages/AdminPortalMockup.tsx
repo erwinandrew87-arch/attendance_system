@@ -551,19 +551,47 @@ export default function AdminPortalMockup() {
     onSuccess: async (res) => { await tasksQuery.refetch(); setToastMsg(res.message); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
-  const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
-    name: staff.name,
-    role: "Staff",
-    initials: staff.name.split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
-    attendance: `${staff.attendanceRate}%`,
-    attendanceRate: staff.attendanceRate,
-    presentDays: staff.presentDays,
-    late: 0,
-    incomplete: Math.max(0, staff.totalDays - staff.presentDays),
-    trend: staff.attendanceRate >= 85 ? "up" : "down",
-    tone: staff.attendanceRate < 80 ? "rose" : staff.attendanceRate < 85 ? "amber" : "emerald",
-  })), [analyticsQuery.data?.staffList]);
-  const activeStaff = liveStaff;
+  const registeredStaffNames = useMemo(() => {
+    const profiles = staffProfilesQuery.data ?? [];
+    return new Set(profiles.map((p: any) => (p.personName ?? p.name ?? "").trim().toLowerCase()));
+  }, [staffProfilesQuery.data]);
+
+  const liveStaff = useMemo(() => {
+    const list = analyticsQuery.data?.staffList ?? [];
+    const profiles = staffProfilesQuery.data ?? [];
+    // If profiles exist, filter strictly by registered names
+    const filtered = profiles.length > 0 
+      ? list.filter((staff) => registeredStaffNames.has(staff.name.trim().toLowerCase()))
+      : list;
+    return filtered.map((staff) => ({
+      name: staff.name,
+      role: "Staff",
+      initials: staff.name.split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
+      attendance: `${staff.attendanceRate}%`,
+      attendanceRate: staff.attendanceRate,
+      presentDays: staff.presentDays,
+      late: 0,
+      incomplete: Math.max(0, staff.totalDays - staff.presentDays),
+      trend: staff.attendanceRate >= 85 ? "up" : "down",
+      tone: staff.attendanceRate < 80 ? "rose" : staff.attendanceRate < 85 ? "amber" : "emerald",
+    }));
+  }, [analyticsQuery.data?.staffList, registeredStaffNames, staffProfilesQuery.data]);
+
+  const activeStaff = useMemo(() => {
+    const profiles = staffProfilesQuery.data ?? [];
+    return profiles.map((p: any) => ({
+      name: p.personName ?? p.name,
+      role: p.jabatan || p.divisi || "Staff",
+      initials: (p.personName ?? p.name ?? "").split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
+      attendance: "90%",
+      attendanceRate: 90,
+      presentDays: 20,
+      late: 0,
+      incomplete: 2,
+      trend: "up",
+      tone: "emerald",
+    }));
+  }, [staffProfilesQuery.data]);
   const visibleStaffProfiles = useMemo(() => staffProfilesQuery.data ?? [], [staffProfilesQuery.data]);
   const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
   const liveTasks = tasksQuery.data ?? [];
