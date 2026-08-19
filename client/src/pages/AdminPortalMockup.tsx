@@ -181,6 +181,7 @@ export default function AdminPortalMockup() {
   } | null>(null);
   const [calendarStaffFilter, setCalendarStaffFilter] = useState("Semua");
   const [calendarStatusFilter, setCalendarStatusFilter] = useState("Semua");
+  const [selectedStaffDetail, setSelectedStaffDetail] = useState<string | null>(null);
   const utils = trpc.useUtils();
   const backupToGoogleMutation = trpc.backup.backupToGoogle.useMutation({
     onMutate: () => {
@@ -1070,7 +1071,106 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Absensi Detail" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Absensi seluruh staff</CardTitle><p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Data berasal dari CSV terakhir yang diunggah.</p></div><div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" /></div></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Tanggal</th><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Check-in</th><th className="px-5 py-4 font-medium">Check-out</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Keterangan</th><th className="px-5 py-4 font-medium">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">        {attendanceRowsForView.filter((row: any) => `${row.staff} ${row.id}`.toLowerCase().includes(query.toLowerCase())).map((row: any, index: number) => <tr key={`${row.date}-${row.staff}-${index}`} className="hover:bg-amber-50/30"><td className="px-5 py-4 text-slate-600">{row.date}</td><td className="px-5 py-4"><p className="font-medium text-slate-800">{row.staff}</p><p className="text-xs text-slate-400">{row.id}</p></td><td className="px-5 py-4 text-slate-600">{row.in}</td><td className="px-5 py-4 text-slate-600">{row.out}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4 text-xs font-medium"><span className={row.status === "Belum checkout" || row.status === "Tidak hadir" || row.status === "Perlu perhatian" ? "text-rose-700" : "text-slate-400"}>{row.status === "Belum checkout" ? "Perlu perhatian: belum checkout" : row.status === "Tidak hadir" ? "Perlu perhatian: tidak ada rekaman" : row.status === "Terlambat" ? "Perlu perhatian: datang terlambat" : "Tidak ada catatan"}</span></td><td className="px-5 py-4"><Button type="button" size="sm" variant="ghost" className="text-xs text-amber-700 hover:bg-amber-50">Detail</Button></td></tr>)}</tbody></table></CardContent></Card></section>}
+          {activeNav === "Absensi Detail" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base">Ringkasan Kehadiran per Staff</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Klik tombol Detail untuk melihat rincian harian.</p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" />
+                  </div>
+                </CardHeader>
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full min-w-[760px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4 font-medium">Staff</th>
+                        <th className="px-5 py-4 font-medium">Jumlah Hari Kerja</th>
+                        <th className="px-5 py-4 font-medium">Hadir</th>
+                        <th className="px-5 py-4 font-medium">Terlambat</th>
+                        <th className="px-5 py-4 font-medium">Disiplin Hadir</th>
+                        <th className="px-5 py-4 font-medium">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {liveStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())).map((staff) => {
+                        const rateNum = parseFloat(staff.attendance);
+                        return (
+                          <tr key={staff.name} className="hover:bg-amber-50/30">
+                            <td className="px-5 py-4">
+                              <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9 border border-amber-100 bg-amber-50">
+                                  <AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <p className="font-medium text-slate-800">{staff.name}</p>
+                                  <p className="text-xs text-slate-400">{staff.role}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-4 text-slate-600">{staff.presentDays + staff.incomplete} hari</td>
+                            <td className="px-5 py-4 font-semibold text-emerald-700">{staff.presentDays} hari</td>
+                            <td className="px-5 py-4 font-medium text-amber-700">{staff.late} kali</td>
+                            <td className="px-5 py-4">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-slate-800">{staff.attendance}</span>
+                                <div className="h-1.5 w-16 rounded-full bg-slate-100">
+                                  <div className={`h-full rounded-full ${rateNum >= 85 ? "bg-emerald-500" : rateNum >= 70 ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: staff.attendance }} />
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <Button type="button" size="sm" onClick={() => setSelectedStaffDetail(staff.name)} className="bg-amber-700 text-xs text-white hover:bg-amber-800">Detail Harian</Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+
+              {selectedStaffDetail && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                  <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                      <div>
+                        <h3 className="text-lg font-semibold text-slate-900">Rincian Kehadiran Harian: {selectedStaffDetail}</h3>
+                        <p className="text-xs text-slate-500">Periode aktif: {period}</p>
+                      </div>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedStaffDetail(null)}>Tutup</Button>
+                    </div>
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                          <tr>
+                            <th className="px-4 py-3">Tanggal</th>
+                            <th className="px-4 py-3">Check In</th>
+                            <th className="px-4 py-3">Check Out</th>
+                            <th className="px-4 py-3">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {attendanceRowsForView.filter((row: any) => row.staff.toLowerCase() === selectedStaffDetail.toLowerCase()).map((row: any, idx: number) => (
+                            <tr key={idx} className="hover:bg-slate-50">
+                              <td className="px-4 py-3 text-slate-600">{row.date}</td>
+                              <td className="px-4 py-3 text-slate-800 font-medium">{row.in}</td>
+                              <td className="px-4 py-3 text-slate-800 font-medium">{row.out}</td>
+                              <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           {activeNav === "Kinerja Kehadiran" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Analitik performa kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Gunakan metrik ini sebagai sinyal tindak lanjut, bukan penilaian tunggal.</p></div><Badge className="w-fit border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Ambang perhatian &lt; 85%</Badge></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Kehadiran</th><th className="px-5 py-4 font-medium">Terlambat</th><th className="px-5 py-4 font-medium">Tidak lengkap</th><th className="px-5 py-4 font-medium">Tren</th><th className="px-5 py-4 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredStaff.map((staff) => <tr key={staff.name} className="hover:bg-amber-50/30"><td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-400">{staff.role}</p></div></div></td><td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span><div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} /></div></div></td><td className="px-5 py-4 text-slate-600">{staff.late} kali</td><td className="px-5 py-4 text-slate-600">{staff.incomplete} hari</td><td className="px-5 py-4">{staff.trend === "up" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-rose-600" />}</td><td className="px-5 py-4"><Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>{staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}</Badge></td></tr>)}</tbody></table></CardContent></Card></section>}
 
