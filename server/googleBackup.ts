@@ -180,13 +180,6 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   const accessToken = await getGoogleAccessToken(credentials);
   const cleanId = extractGoogleId(spreadsheetId);
 
-  // 5 Tab Sesuai Template User:
-  // 1. Karyawan
-  // 2. Tugas
-  // 3. KPI
-  // 4. Riwayat & Foto
-  // 5. Pemesanan Ruangan
-
   const staffList = snapshot.tables.staff_profiles ?? [];
   const taskList = snapshot.tables.tasks ?? [];
   const kpiList = snapshot.tables.kpi_summary ?? [];
@@ -208,9 +201,9 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
     ]);
   }
 
-  // 2. Tugas Tab Data
+  // 2. Tugas Tab Data (Diperluas dengan Deskripsi, Catatan Admin/Review, dan Catatan Tugas)
   const tugasRows: Array<Array<string | number | boolean>> = [
-    ["Judul", "Assignee", "Divisi", "Kategori", "Sub-Kategori", "Prioritas", "Status", "Estimasi", "Deadline", "Selesai", "Poin"]
+    ["Judul", "Assignee", "Divisi", "Kategori", "Sub-Kategori", "Prioritas", "Status", "Estimasi", "Deadline", "Selesai", "Poin", "Catatan/Deskripsi", "Catatan Review Admin", "Bukti Foto"]
   ];
   for (const t of taskList) {
     tugasRows.push([
@@ -225,6 +218,9 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
       String(t.deadline ?? ""),
       String(t.completedDate ?? ""),
       Number(t.points ?? t.earnedPoints ?? 0),
+      String(t.description ?? t.notes ?? "-"),
+      String(t.adminReviewNotes ?? "-"),
+      String(t.proofPhotoUrl ?? "-"),
     ]);
   }
 
@@ -246,20 +242,35 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
     ]);
   }
 
-  // 4. Riwayat & Foto Tab Data
+  // 4. Riwayat & Foto Tab Data (Memuat Riwayat Aktivitas Utama + Aktivitas Tambahan / Progress Notes / Catatan)
   const riwayatRows: Array<Array<string | number | boolean>> = [
-    ["Tugas", "Aksi", "Oleh", "Peran", "Catatan", "Foto", "Waktu"]
+    ["Tugas / Aktivitas", "Aksi", "Oleh", "Peran", "Catatan / Note", "Foto Bukti", "Waktu"]
   ];
+  // Masukkan task activities terlebih dahulu
   for (const a of activityList) {
     riwayatRows.push([
-      String(a.taskTitle ?? a.taskId ?? ""),
-      String(a.action ?? ""),
-      String(a.actorName ?? ""),
-      String(a.actorRole ?? ""),
-      String(a.notes ?? ""),
-      String(a.photoUrl ?? ""),
+      String(a.taskTitle ? `${a.taskTitle} -> ${a.activityTitle ?? ""}` : (a.activityTitle ?? a.taskId ?? "")),
+      String(a.action ?? "Aktivitas Tambahan"),
+      String(a.actorName ?? "-"),
+      String(a.actorRole ?? "-"),
+      String(a.notes ?? a.description ?? "-"),
+      String(a.photoUrl ?? "-"),
       String(a.createdAt ?? ""),
     ]);
+  }
+  // Tambahkan juga riwayat dari tugas yang sudah selesai atau memiliki catatan review
+  for (const t of taskList) {
+    if (t.adminReviewNotes) {
+      riwayatRows.push([
+        String(t.title ?? ""),
+        "Review Atasan",
+        "Admin / Supervisor",
+        "Admin",
+        String(t.adminReviewNotes),
+        String(t.proofPhotoUrl ?? "-"),
+        String(t.completedDate ?? t.updatedAt ?? ""),
+      ]);
+    }
   }
 
   // 5. Pemesanan Ruangan Tab Data
@@ -292,7 +303,6 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
     { title: "Pemesanan Ruangan", values: bookingRows },
   ];
 
-  // Fetch existing sheets in the spreadsheet first to update or add them
   const meta = await googleRequest<{ sheets?: Array<{ properties?: { title?: string; sheetId?: number } }> }>(
     `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}`,
     { method: "GET" },
@@ -305,7 +315,6 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   for (const tab of tabsToSync) {
     let targetSheetTitle = tab.title;
     if (!existingTitles.has(targetSheetTitle)) {
-      // Add sheet
       try {
         await googleRequest(
           `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
@@ -317,7 +326,6 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
           accessToken,
         );
       } catch {
-        // If sheet name already exists or batchUpdate fails, fallback to title with timestamp suffix
         targetSheetTitle = `${tab.title}_${Date.now().toString().slice(-4)}`;
         await googleRequest(
           `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
@@ -331,7 +339,6 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
       }
     }
 
-    // Write values
     const range = `'${targetSheetTitle.replace(/'/g, "''")}'!A1`;
     await googleRequest(
       `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
@@ -347,7 +354,7 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   return {
     kind: "sheet" as const,
     id: cleanId,
-    name: "5 Tab (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan)",
+    name: "5 Tab (Karyawan, Tugas dengan Catatan, KPI, Riwayat & Foto + Aktivitas, Pemesanan Ruangan)",
     url: `https://docs.google.com/spreadsheets/d/${cleanId}/edit`,
     serviceAccountEmail: credentials.client_email,
   };

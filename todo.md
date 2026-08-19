@@ -3574,3 +3574,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Inspect Google Sheet template structure and adapt backup schema and photo references to match it
 - [ ] Implement exact 5-tab Google Sheet structure (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan) matching user template
 - [x] Implement exact 5-tab Google Sheet structure (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan) matching user template
+- [x] Perluas ekspor backup 5 tab (sheet Tugas & Riwayat & Foto) agar menyertakan catatan tugas (notes/description), catatan review atasan, serta seluruh aktivitas tambahan (progress/meeting notes) secara lengkap.
