@@ -128,7 +128,11 @@ export async function handleTelegramWebhook(update: any) {
     const valid = await isValidAccessCode(text);
     if (valid) {
       session.authenticated = true;
-      session.authExpiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+      // Sesi berlaku hingga pukul 00:00 (tengah malam) hari berikutnya (berbasis kalender harian)
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      session.authExpiresAt = tomorrow.getTime();
       session.step = "IDLE";
       await sendTelegramMessage(
         chatId,
