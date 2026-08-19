@@ -988,6 +988,7 @@ export const appRouter = router({
 
         await db.insert(adminWhitelist).values({
           email: input.email,
+          permissions: '["*"]',
           addedBy: ctx.user.email || ctx.user.name || "Owner",
         });
 
