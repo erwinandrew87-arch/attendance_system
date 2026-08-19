@@ -101,8 +101,9 @@ export function matchAttendanceName(
     return { csvName, status: "unmatched", score: 0, candidates: [] };
   }
 
-  // Handle explicit alias mapping: Setiawan = Iwan
-  if (normalizeAttendanceName(cleanedName) === "iwan") {
+  // Handle explicit alias mapping: Setiawan = Iwan, Zakaria = Zacharia / Zakarian
+  const normClean = normalizeAttendanceName(cleanedName);
+  if (normClean === "iwan" || normClean.includes("setiawan")) {
     const setiawanEntry = directory.find(e => normalizeAttendanceName(e.personName).includes("setiawan"));
     if (setiawanEntry) {
       return {
@@ -112,6 +113,19 @@ export function matchAttendanceName(
         personName: setiawanEntry.personName,
         score: 1,
         candidates: [{ personId: setiawanEntry.personId ?? undefined, personName: setiawanEntry.personName, score: 1 }]
+      };
+    }
+  }
+  if (normClean.includes("zakari") || normClean.includes("zachari")) {
+    const zakariaEntry = directory.find(e => normalizeAttendanceName(e.personName).includes("zakaria"));
+    if (zakariaEntry) {
+      return {
+        csvName,
+        status: "exact",
+        personId: zakariaEntry.personId ?? undefined,
+        personName: zakariaEntry.personName,
+        score: 1,
+        candidates: [{ personId: zakariaEntry.personId ?? undefined, personName: zakariaEntry.personName, score: 1 }]
       };
     }
   }

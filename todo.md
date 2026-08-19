@@ -3578,7 +3578,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki error saat menambahkan email admin baru ke tabel whitelist (`admin_whitelist`) dengan menyertakan nilai default kolom `permissions` secara eksplisit.
 - [x] Tambahkan tombol Hapus pada menu Pengajuan Cuti dan Pengajuan Barang di Portal Admin.
 - [x] Jelaskan dan perjelas alur penilaian KPI (6 indikator, bobot persentase, nilai penuh per tugas, dan aturan gating agar tugas yang belum diselesaikan tidak otomatis mendapat nilai sempurna 5/5).
-- [ ] Sederhanakan halaman Absensi Detail di Portal Admin menjadi ringkasan per nama staff (total hari kerja, jumlah hadir, jumlah terlambat, tingkat disiplin) dengan tombol detail untuk melihat rincian harian.
 - [x] Sederhanakan halaman Absensi Detail di Portal Admin menjadi ringkasan per nama (jumlah hari kerja, jumlah hadir, jumlah terlambat, disiplin hadir) dengan tombol Detail untuk melihat rincian harian per karyawan.
 - [x] Perbaiki perhitungan ringkasan absensi staff di Portal Admin agar menampilkan data hadir, hari kerja, dan terlambat secara akurat dari data laporan yang diproses (bukan bernilai 0).
 - [x] Tambahkan pemetaan alias nama CSV `Setiawan = Iwan` ke dalam modul pencocokan nama absensi agar data kehadiran staff Setiawan terpetakan dengan benar.
+- [x] Perbaiki agregasi ringkasan kehadiran admin agar nama CSV seperti 'Iwan' (untuk Setiawan) dan 'Zacharia'/'Zakarian' (untuk Zakaria Immanuel) terpetakan dengan benar dan tidak menampilkan nilai 0.
