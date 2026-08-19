@@ -27,6 +27,18 @@ describe("attendance name matcher", () => {
     });
   });
 
+  it("maps Setiawan to Iwan via explicit alias mapping", () => {
+    const dirWithSetiawan = [
+      { personId: "EMP-SETIAWAN", personName: "Setiawan" },
+    ];
+    expect(matchAttendanceName("Iwan", dirWithSetiawan)).toMatchObject({
+      status: "exact",
+      personId: "EMP-SETIAWAN",
+      personName: "Setiawan",
+      score: 1,
+    });
+  });
+
   it("accepts a strong typo match but rejects weak or ambiguous matches", () => {
     expect(matchAttendanceName("Erwin Andew", directory)).toMatchObject({
       status: "similar",

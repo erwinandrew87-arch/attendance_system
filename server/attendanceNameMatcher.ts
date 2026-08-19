@@ -101,6 +101,21 @@ export function matchAttendanceName(
     return { csvName, status: "unmatched", score: 0, candidates: [] };
   }
 
+  // Handle explicit alias mapping: Setiawan = Iwan
+  if (normalizeAttendanceName(cleanedName) === "iwan") {
+    const setiawanEntry = directory.find(e => normalizeAttendanceName(e.personName).includes("setiawan"));
+    if (setiawanEntry) {
+      return {
+        csvName,
+        status: "exact",
+        personId: setiawanEntry.personId ?? undefined,
+        personName: setiawanEntry.personName,
+        score: 1,
+        candidates: [{ personId: setiawanEntry.personId ?? undefined, personName: setiawanEntry.personName, score: 1 }]
+      };
+    }
+  }
+
   const normalized = normalizeAttendanceName(cleanedName);
   const orderedTokens = tokenKey(cleanedName);
   const candidates = candidateList(cleanedName, directory);
