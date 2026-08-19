@@ -3570,3 +3570,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
 - [x] Implement Staff Portal photo upload for task evidence and review rendering
 - [x] Fix Staff Portal attendance month navigation to successfully transition from July 2026 to August 2026 and subsequent months
+- [x] Extend Telegram bot session duration to full calendar day (until 00:00 midnight)
