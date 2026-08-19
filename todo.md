@@ -3565,13 +3565,13 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Ensure task deletion feature is fully visible and functional in task lists
 - [x] Build Admin monthly staff workload calendar with staff & status filters (showing busy vs empty days)
 - [x] Add Admin announcement publishing flow and Staff Portal announcement card integration
-- [ ] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
-- [ ] Implement Staff Portal photo upload for task evidence and review rendering
+- [x] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
+- [x] Implement Staff Portal photo upload for task evidence and review rendering
 - [x] Add explicit Admin button & flow to complete reviewed tasks with KPI scoring
 - [x] Implement Staff Portal photo upload for task evidence and review rendering
 - [x] Fix Staff Portal attendance month navigation to successfully transition from July 2026 to August 2026 and subsequent months
 - [x] Extend Telegram bot session duration to full calendar day (until 00:00 midnight)
-- [ ] Inspect Google Sheet template structure and adapt backup schema and photo references to match it
+- [x] Inspect Google Sheet template structure and adapt backup schema and photo references to match it
 - [x] Implement exact 5-tab Google Sheet structure (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan) matching user template
 - [x] Implement exact 5-tab Google Sheet structure (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan) matching user template
 - [x] Perluas ekspor backup 5 tab (sheet Tugas & Riwayat & Foto) agar menyertakan catatan tugas (notes/description), catatan review atasan, serta seluruh aktivitas tambahan (progress/meeting notes) secara lengkap.

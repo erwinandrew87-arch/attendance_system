@@ -682,15 +682,176 @@ export default function AdminPortalMockup() {
 
           <section className="flex flex-col gap-4 py-7 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 text-sm font-medium text-amber-700">Ringkasan operasional</p><h2 className="text-2xl font-semibold tracking-tight text-slate-950">Selamat Pagi {user?.name ? user.name.split(" ")[0] : "Admin"}.</h2><p className="mt-1.5 text-sm text-slate-600">Semoga hari mu menyenangkan. Terus layani Tuhan.</p><p className="mt-2 text-sm text-slate-500">Pantau kehadiran, cuti, dan tindak lanjut tim dalam satu layar.</p></div></section>
 
-          {activeNav === "Ringkasan" && <>
-            <section className="mb-5 rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-700" /><div><p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p><p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p></div></div><div className="grid gap-3 md:grid-cols-3"><button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span><FileCheck2 className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Semua Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span><ClipboardList className="h-5 w-5 text-amber-700" /></button><button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white"><span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span><Package className="h-5 w-5 text-amber-700" /></button></div></section>
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Prioritas evaluasi kinerja" tone="gold" />
-              <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "—"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "Belum ada data"} tone="green" />
-              <MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "—"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Belum ada data"} tone="blue" />
-              <MetricCard icon={AlertTriangle} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "—"} detail="Kehadiran atau tugas yang perlu ditindaklanjuti" tone="purple" />
-            </section>
-          </>}
+          {activeNav === "Ringkasan" && (() => {
+            const rawTasks: any = tasksQuery.data ?? [];
+            const staffList = taskStaffOptions;
+            const filteredWorkloadTasks = rawTasks.filter((t: any) => {
+              if (calendarStaffFilter !== "Semua" && t.staffName !== calendarStaffFilter) return false;
+              if (calendarStatusFilter !== "Semua" && t.status !== calendarStatusFilter) return false;
+              return true;
+            });
+
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = today.getMonth();
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const monthName = today.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+
+            const days = [];
+            for (let i = 0; i < firstDayIndex; i++) {
+              days.push(null);
+            }
+            for (let d = 1; d <= totalDays; d++) {
+              const mm = String(month + 1).padStart(2, "0");
+              const dd = String(d).padStart(2, "0");
+              days.push(`${year}-${mm}-${dd}`);
+            }
+
+            const selectedDateTasks = selectedCalendarDate ? filteredWorkloadTasks.filter((t: any) => t.dueDate === selectedCalendarDate) : [];
+
+            return (
+              <div className="space-y-6">
+                <section className="rounded-2xl border border-amber-200 bg-[#fff8e8] p-4 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <div className="mb-3 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-amber-700" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">Permintaan yang perlu ditindaklanjuti</p>
+                      <p className="text-xs text-slate-500">Semua pengajuan staff muncul di sini sebelum data ringkasan lainnya.</p>
+                    </div>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <button type="button" onClick={() => setActiveNav("Persetujuan Cuti")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white">
+                      <span><span className="block text-xs text-slate-500">Permintaan cuti</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingLeaveCount}</span></span>
+                      <FileCheck2 className="h-5 w-5 text-amber-700" />
+                    </button>
+                    <button type="button" onClick={() => setActiveNav("Semua Tugas")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white">
+                      <span><span className="block text-xs text-slate-500">Review tugas</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingReviewCount}</span></span>
+                      <ClipboardList className="h-5 w-5 text-amber-700" />
+                    </button>
+                    <button type="button" onClick={() => setActiveNav("Pengajuan Barang")} className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-3 text-left transition hover:border-amber-300 hover:bg-white">
+                      <span><span className="block text-xs text-slate-500">Pengajuan barang</span><span className="mt-1 block text-xl font-semibold text-slate-950">{pendingItemCount}</span></span>
+                      <Package className="h-5 w-5 text-amber-700" />
+                    </button>
+                  </div>
+                </section>
+
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <MetricCard icon={Sparkles} label="KPI rata-rata tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Prioritas evaluasi kinerja" tone="gold" />
+                  <MetricCard icon={CheckCircle2} label="Hadir hari ini" value={isLiveAdmin ? String(liveStaff.reduce((total, staff) => total + staff.presentDays, 0)) : "—"} detail={isLiveAdmin ? "Berdasarkan CSV terbaru" : "Belum ada data"} tone="green" />
+                  <MetricCard icon={UsersRound} label="Total staff aktif" value={isLiveAdmin ? String(analyticsQuery.data?.attendanceOverview.totalEmployees ?? 0) : "—"} detail={isLiveAdmin ? "Dari data absensi terbaru" : "Belum ada data"} tone="blue" />
+                  <MetricCard icon={AlertTriangle} label="Perlu perhatian" value={isLiveAdmin ? String(liveStaff.filter((staff) => staff.attendanceRate < 85).length) : "—"} detail="Kehadiran atau tugas yang perlu ditindaklanjuti" tone="purple" />
+                </section>
+
+                <section className="rounded-2xl border border-amber-100/90 bg-white/90 p-6 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <div className="flex flex-col gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 className="text-base font-semibold text-slate-900">Kalender Bulanan Kinerja & Beban Kerja Staff</h3>
+                      <p className="mt-1 text-xs text-slate-500">Pantau kesibukan dan deadline pekerjaan staff pada bulan {monthName} secara langsung di halaman ringkasan.</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <select value={calendarStaffFilter} onChange={(e) => setCalendarStaffFilter(e.target.value)} className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-amber-400">
+                        <option value="Semua">Semua Staff</option>
+                        {staffList.map((sName) => <option key={sName} value={sName}>{sName}</option>)}
+                      </select>
+                      <select value={calendarStatusFilter} onChange={(e) => setCalendarStatusFilter(e.target.value)} className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-amber-400">
+                        <option value="Semua">Semua Status</option>
+                        <option value="Dalam Proses">Dalam Proses</option>
+                        <option value="Submit Done">Submit Done</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Tertunda">Tertunda</option>
+                      </select>
+                      <Badge className="border-amber-200 bg-amber-50 text-amber-800">{filteredWorkloadTasks.length} Tugas</Badge>
+                    </div>
+                  </div>
+
+                  <div className="mt-6">
+                    <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      <div className="text-rose-600">Min</div>
+                      <div>Sen</div>
+                      <div>Sel</div>
+                      <div>Rab</div>
+                      <div>Kam</div>
+                      <div>Jum</div>
+                      <div>Sab</div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-2">
+                      {days.map((dateStr, idx) => {
+                        if (!dateStr) {
+                          return <div key={`sum-empty-${idx}`} className="h-28 rounded-xl bg-slate-50/50 border border-slate-100/50" />;
+                        }
+                        const dayTasks = filteredWorkloadTasks.filter((t: any) => t.dueDate === dateStr);
+                        const isSelected = selectedCalendarDate === dateStr;
+                        const dayNum = dateStr.split("-")[2];
+                        const isBusy = dayTasks.length >= 3;
+                        const isMedium = dayTasks.length > 0 && dayTasks.length < 3;
+
+                        return (
+                          <div
+                            key={dateStr}
+                            onClick={() => setSelectedCalendarDate(dateStr)}
+                            className={`h-32 rounded-xl border p-2 flex flex-col justify-between transition cursor-pointer overflow-y-auto ${
+                              isSelected ? "border-amber-500 bg-amber-50/70 shadow-md ring-2 ring-amber-400/30" : isBusy ? "border-rose-300 bg-rose-50/40 hover:border-rose-400" : isMedium ? "border-amber-200 bg-amber-50/30 hover:border-amber-300" : "border-slate-200 bg-white hover:border-slate-300"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className={`text-xs font-bold ${Number(dayNum) === today.getDate() ? "bg-amber-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow" : "text-slate-700"}`}>
+                                {Number(dayNum)}
+                              </span>
+                              {dayTasks.length > 0 ? (
+                                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${isBusy ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>
+                                  {dayTasks.length} tugas {isBusy ? "(Padat)" : ""}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-slate-300">Kosong</span>
+                              )}
+                            </div>
+                            <div className="space-y-1 mt-1 overflow-hidden">
+                              {dayTasks.slice(0, 2).map((t: any) => (
+                                <div key={t.id} className="truncate rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-800 border border-slate-100 shadow-2xs" title={`${t.title} (${t.staffName})`}>
+                                  <span className="font-semibold text-amber-800">{t.staffName.split(" ")[0]}:</span> {t.title}
+                                </div>
+                              ))}
+                              {dayTasks.length > 2 && (
+                                <p className="text-[9px] font-semibold text-amber-700 text-right">+{dayTasks.length - 2} lainnya</p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {selectedCalendarDate && (
+                    <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm font-bold text-slate-900">
+                          Detail Kegiatan & Tugas pada Tanggal {new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                        </h4>
+                        <Button type="button" size="sm" variant="outline" onClick={() => setSelectedCalendarDate(null)} className="h-7 text-xs border-amber-200 text-slate-600">Tutup Detail</Button>
+                      </div>
+                      {selectedDateTasks.length === 0 ? (
+                        <p className="text-xs text-slate-500 py-2">Tidak ada tugas pada tanggal ini.</p>
+                      ) : (
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {selectedDateTasks.map((t: any) => (
+                            <div key={t.id} className="rounded-lg border border-slate-200 bg-white p-3 shadow-2xs space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <Badge className="border-amber-200 bg-amber-100 text-amber-900 text-[10px]">{t.staffName}</Badge>
+                                <Badge className={t.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px]" : "border-slate-200 bg-slate-100 text-slate-700 text-[10px]"}>{t.status}</Badge>
+                              </div>
+                              <p className="text-xs font-bold text-slate-900">{t.title}</p>
+                              <p className="text-[11px] text-slate-600 line-clamp-2">{t.description || "Tanpa deskripsi"}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
+            );
+          })()}
 
           {activeNav === "Chat" && (
             <section className="space-y-5">

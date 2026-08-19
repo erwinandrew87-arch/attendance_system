@@ -936,8 +936,23 @@ export const appRouter = router({
         .orderBy(desc(attendanceFiles.createdAt))
         .limit(1);
 
+      const allProfiles = await db.select().from(staffProfiles);
       if (files.length === 0) {
-        return { staffList: [], attendanceOverview: { totalEmployees: 0 }, performanceAlerts: [] };
+        const staffList = allProfiles.map(p => ({
+          name: p.personName,
+          totalDays: 0,
+          presentDays: 0,
+          attendanceRate: 0,
+        }));
+        return {
+          staffList,
+          attendanceOverview: {
+            totalEmployees: allProfiles.length,
+            dateRangeStart: "-",
+            dateRangeEnd: "-",
+          },
+          performanceAlerts: [],
+        };
       }
 
       const fileRecord = files[0];
@@ -957,8 +972,6 @@ export const appRouter = router({
       const summary = processor.get_summary();
       const employeesMap = processor.get_employees_map();
 
-      // Also fetch all staff profiles to ensure every registered staff member appears
-      const allProfiles = await db.select().from(staffProfiles);
       const profileNames = new Set(allProfiles.map(p => p.personName));
       
       const combinedNames = Array.from(new Set([...summary.employees_list, ...Array.from(profileNames)]));
