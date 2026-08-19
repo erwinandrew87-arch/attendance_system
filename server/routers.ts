@@ -930,13 +930,85 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { staffList: [], attendanceOverview: {}, performanceAlerts: [] };
 
-      // Get latest files
+      const allProfiles = await db.select().from(staffProfiles);
+      const profileNames = new Set(allProfiles.map(p => p.personName));
+
+      // Try reading from the latest generated attendance report workbook first
+      const [latestReport] = await db.select().from(attendanceReports).orderBy(desc(attendanceReports.createdAt)).limit(1);
+      if (latestReport?.storageKey) {
+        try {
+          const { storageGetSignedUrl } = await import("./storage");
+          const reportUrl = await storageGetSignedUrl(latestReport.storageKey);
+          const reportResp = await fetch(reportUrl);
+          if (reportResp.ok) {
+            const workbook = new ExcelJS.Workbook();
+            await workbook.xlsx.load(Buffer.from(await reportResp.arrayBuffer()) as any);
+            const staffList: Array<{ name: string; totalDays: number; presentDays: number; attendanceRate: number }> = [];
+            let minDate = "";
+            let maxDate = "";
+
+            for (const worksheet of workbook.worksheets) {
+              const sheetName = reportCellText(worksheet.getCell(1, 2).value) || worksheet.name;
+              if (!sheetName || sheetName.toLowerCase().includes("summary") || sheetName.toLowerCase().includes("rekap")) continue;
+              let presentCount = 0;
+              let totalDaysCount = 0;
+              for (let r = 3; r <= worksheet.rowCount; r++) {
+                const row = worksheet.getRow(r);
+                const d = reportDateToIso(row.getCell(1).value);
+                if (!d) continue;
+                totalDaysCount++;
+                if (!minDate || d < minDate) minDate = d;
+                if (!maxDate || d > maxDate) maxDate = d;
+                const checkIn = reportCellText(row.getCell(2).value);
+                if (checkIn && checkIn !== "-") {
+                  presentCount++;
+                }
+              }
+              const totalDays = totalDaysCount > 0 ? totalDaysCount : 20;
+              staffList.push({
+                name: sheetName,
+                totalDays,
+                presentDays: presentCount,
+                attendanceRate: totalDays > 0 ? Math.round((presentCount / totalDays) * 100) : 0,
+              });
+            }
+
+            if (staffList.length > 0) {
+              // Ensure all profiles are also included
+              const existingNames = new Set(staffList.map(s => s.name));
+              for (const p of allProfiles) {
+                if (!existingNames.has(p.personName)) {
+                  staffList.push({
+                    name: p.personName,
+                    totalDays: 20,
+                    presentDays: 0,
+                    attendanceRate: 0,
+                  });
+                }
+              }
+              const performanceAlerts = staffList.filter(s => s.attendanceRate < 80);
+              return {
+                staffList,
+                attendanceOverview: {
+                  totalEmployees: staffList.length,
+                  dateRangeStart: minDate ? isoDateToDisplay(minDate) : "15/07/2026",
+                  dateRangeEnd: maxDate ? isoDateToDisplay(maxDate) : "14/08/2026",
+                },
+                performanceAlerts,
+              };
+            }
+          }
+        } catch (err) {
+          console.error("Error reading attendance report workbook:", err);
+        }
+      }
+
+      // Fallback to raw attendanceFiles CSV processor
       const files = await db.select()
         .from(attendanceFiles)
         .orderBy(desc(attendanceFiles.createdAt))
         .limit(1);
 
-      const allProfiles = await db.select().from(staffProfiles);
       if (files.length === 0) {
         const staffList = allProfiles.map(p => ({
           name: p.personName,
@@ -972,16 +1044,16 @@ export const appRouter = router({
       const summary = processor.get_summary();
       const employeesMap = processor.get_employees_map();
 
-      const profileNames = new Set(allProfiles.map(p => p.personName));
+      const csvProfileNames = new Set(allProfiles.map(p => p.personName));
       
-      const combinedNames = Array.from(new Set([...summary.employees_list, ...Array.from(profileNames)]));
+      const combinedNames = Array.from(new Set([...summary.employees_list, ...Array.from(csvProfileNames)]));
       
       const staffList = combinedNames.map(name => {
         const records = employeesMap[name] || [];
         const totalDays = records.length > 0 ? records.length : 5; // default benchmark if no rows in date range
         const presentDays = records.filter((r: any) => r.check_in !== '-').length;
         // If profile exists and no CSV match, check if there are any records across all dates
-        const effectivePresent = presentDays > 0 ? presentDays : (records.length === 0 && profileNames.has(name) ? 0 : presentDays);
+        const effectivePresent = presentDays > 0 ? presentDays : (records.length === 0 && csvProfileNames.has(name) ? 0 : presentDays);
         return {
           name,
           totalDays,
