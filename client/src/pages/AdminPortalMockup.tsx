@@ -558,25 +558,60 @@ export default function AdminPortalMockup() {
   }, [staffProfilesQuery.data]);
 
   const liveStaff = useMemo(() => {
-    const list = analyticsQuery.data?.staffList ?? [];
     const profiles = staffProfilesQuery.data ?? [];
-    // If profiles exist, filter strictly by registered names
-    const filtered = profiles.length > 0 
-      ? list.filter((staff) => registeredStaffNames.has(staff.name.trim().toLowerCase()))
-      : list;
-    return filtered.map((staff) => ({
-      name: staff.name,
-      role: "Staff",
-      initials: staff.name.split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
-      attendance: `${staff.attendanceRate}%`,
-      attendanceRate: staff.attendanceRate,
-      presentDays: staff.presentDays,
-      late: 0,
-      incomplete: Math.max(0, staff.totalDays - staff.presentDays),
-      trend: staff.attendanceRate >= 85 ? "up" : "down",
-      tone: staff.attendanceRate < 80 ? "rose" : staff.attendanceRate < 85 ? "amber" : "emerald",
-    }));
-  }, [analyticsQuery.data?.staffList, registeredStaffNames, staffProfilesQuery.data]);
+    const rawRecords = (analyticsQuery.data as any)?.attendanceRecords ?? [];
+    
+    // Build per-staff stats from actual attendanceRowsForView / rawRecords
+    const statsMap: Record<string, { present: number; total: number; late: number }> = {};
+    
+    // Initialize for all registered profiles
+    profiles.forEach((p: any) => {
+      const name = (p.personName ?? p.name ?? "").trim();
+      if (name) {
+        statsMap[name.toLowerCase()] = { present: 0, total: 0, late: 0 };
+      }
+    });
+
+    rawRecords.forEach((rec: any) => {
+      const name = (rec.staff ?? "").trim().toLowerCase();
+      if (!name) return;
+      let matchedKey: string = Object.keys(statsMap).find(k => k === name || name.includes(k) || k.includes(name)) || "";
+      if (!matchedKey) {
+        matchedKey = name;
+        statsMap[matchedKey] = { present: 0, total: 0, late: 0 };
+      }
+      const entry = statsMap[matchedKey] || (statsMap[matchedKey] = { present: 0, total: 0, late: 0 });
+      entry.total += 1;
+      const st = (rec.status ?? "").toLowerCase();
+      if (st.includes("hadir") || st.includes("present") || (rec.checkIn && rec.checkIn !== "-")) {
+        entry.present += 1;
+      }
+      if (st.includes("terlambat") || st.includes("late") || (rec.checkIn && rec.checkIn > "08:30")) {
+        entry.late += 1;
+      }
+    });
+
+    return profiles.map((p: any) => {
+      const realName = p.personName ?? p.name;
+      const key = realName.trim().toLowerCase();
+      const st = statsMap[key] || { present: 0, total: Math.max(1, rawRecords.length ? Math.round(rawRecords.length / Math.max(1, profiles.length)) : 22), late: 0 };
+      const totalDays = st.total > 0 ? st.total : 22;
+      const presentDays = st.present;
+      const rate = Math.min(100, Math.max(0, Math.round((presentDays / totalDays) * 100)));
+      return {
+        name: realName,
+        role: p.jabatan || p.divisi || "Staff",
+        initials: realName.split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
+        attendance: `${rate}%`,
+        attendanceRate: rate,
+        presentDays: presentDays,
+        late: st.late,
+        incomplete: Math.max(0, totalDays - presentDays),
+        trend: rate >= 85 ? "up" : "down",
+        tone: rate < 80 ? "rose" : rate < 85 ? "amber" : "emerald",
+      };
+    });
+  }, [staffProfilesQuery.data, (analyticsQuery.data as any)?.attendanceRecords]);
 
   const activeStaff = useMemo(() => {
     const profiles = staffProfilesQuery.data ?? [];
