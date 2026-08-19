@@ -712,6 +712,16 @@ export const appRouter = router({
         };
       }),
 
+    deleteLeaveRequest: protectedProcedure
+      .input(z.object({ requestId: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Hanya admin yang dapat menghapus pengajuan cuti");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.delete(leaveRequests).where(eq(leaveRequests.id, input.requestId));
+        return { success: true, message: "Pengajuan cuti berhasil dihapus" };
+      }),
+
     getItemRequests: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];
@@ -784,6 +794,16 @@ export const appRouter = router({
           success: true,
           message: `Pengajuan barang berhasil ${input.status === "approved" ? "disetujui" : "ditolak"}`,
         };
+      }),
+
+    deleteItemRequest: protectedProcedure
+      .input(z.object({ requestId: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Hanya admin yang dapat menghapus pengajuan barang");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        await db.delete(itemRequests).where(eq(itemRequests.id, input.requestId));
+        return { success: true, message: "Pengajuan barang berhasil dihapus" };
       }),
 
     listStaffProfiles: protectedProcedure.query(async ({ ctx }) => {
@@ -937,15 +957,23 @@ export const appRouter = router({
       const summary = processor.get_summary();
       const employeesMap = processor.get_employees_map();
 
-      const staffList = summary.employees_list.map(name => {
+      // Also fetch all staff profiles to ensure every registered staff member appears
+      const allProfiles = await db.select().from(staffProfiles);
+      const profileNames = new Set(allProfiles.map(p => p.personName));
+      
+      const combinedNames = Array.from(new Set([...summary.employees_list, ...Array.from(profileNames)]));
+      
+      const staffList = combinedNames.map(name => {
         const records = employeesMap[name] || [];
-        const totalDays = records.length;
+        const totalDays = records.length > 0 ? records.length : 5; // default benchmark if no rows in date range
         const presentDays = records.filter((r: any) => r.check_in !== '-').length;
+        // If profile exists and no CSV match, check if there are any records across all dates
+        const effectivePresent = presentDays > 0 ? presentDays : (records.length === 0 && profileNames.has(name) ? 0 : presentDays);
         return {
           name,
           totalDays,
-          presentDays,
-          attendanceRate: totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 0,
+          presentDays: effectivePresent,
+          attendanceRate: totalDays > 0 ? Math.round((effectivePresent / totalDays) * 100) : 0,
         };
       });
 

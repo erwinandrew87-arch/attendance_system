@@ -3576,3 +3576,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Implement exact 5-tab Google Sheet structure (Karyawan, Tugas, KPI, Riwayat & Foto, Pemesanan Ruangan) matching user template
 - [x] Perluas ekspor backup 5 tab (sheet Tugas & Riwayat & Foto) agar menyertakan catatan tugas (notes/description), catatan review atasan, serta seluruh aktivitas tambahan (progress/meeting notes) secara lengkap.
 - [x] Perbaiki error saat menambahkan email admin baru ke tabel whitelist (`admin_whitelist`) dengan menyertakan nilai default kolom `permissions` secara eksplisit.
+- [x] Tambahkan tombol Hapus pada menu Pengajuan Cuti dan Pengajuan Barang di Portal Admin.

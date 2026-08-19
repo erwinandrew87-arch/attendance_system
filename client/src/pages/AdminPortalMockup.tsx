@@ -160,7 +160,7 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
-  const [requestStates, setRequestStates] = useState<Record<number, "Menunggu" | "Disetujui" | "Ditolak">>({});
+  const [requestStates, setRequestStates] = useState<Record<number, string>>({});
   const [leaveNoteDraft, setLeaveNoteDraft] = useState<Record<number, string>>({});
   const [itemNoteDraft, setItemNoteDraft] = useState<Record<number, string>>({});
   const [toastNotificationMsg, setToastMsg] = useState("");
@@ -345,12 +345,36 @@ export default function AdminPortalMockup() {
   const updateItemMutation = trpc.attendance.updateItemRequestStatus.useMutation({
     onSuccess: async (_, variables) => {
       await utils.attendance.getItemRequests.invalidate();
-      setRequestStates((current) => ({ ...current, [variables.requestId + 10000]: variables.status === "approved" ? "Disetujui" : "Ditolak" }));
+      setRequestStates((current) => ({ ...current, [variables.requestId + 10000]: "Disetujui" }));
       setToastMsg(variables.status === "approved" ? "Pengajuan barang disetujui." : "Pengajuan barang ditolak.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
     onError: (error) => {
       setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+
+  const deleteLeaveMutation = trpc.attendance.deleteLeaveRequest.useMutation({
+    onSuccess: async () => {
+      await utils.attendance.getLeaveRequests.invalidate();
+      setToastMsg("Pengajuan cuti berhasil dihapus.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (error) => {
+      setToastMsg("Gagal menghapus cuti: " + error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+
+  const deleteItemMutation = trpc.attendance.deleteItemRequest.useMutation({
+    onSuccess: async () => {
+      await utils.attendance.getItemRequests.invalidate();
+      setToastMsg("Pengajuan barang berhasil dihapus.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (error) => {
+      setToastMsg("Gagal menghapus barang: " + error.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     },
   });
@@ -529,7 +553,7 @@ export default function AdminPortalMockup() {
   const liveStaff = useMemo(() => (analyticsQuery.data?.staffList ?? []).map((staff) => ({
     name: staff.name,
     role: "Staff",
-    initials: staff.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase(),
+    initials: staff.name.split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
     attendance: `${staff.attendanceRate}%`,
     attendanceRate: staff.attendanceRate,
     presentDays: staff.presentDays,
@@ -789,7 +813,7 @@ export default function AdminPortalMockup() {
           {activeNav === "Persetujuan Cuti" && (
             <section className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={FileText} label="Menunggu keputusan" value={String(pendingLeaveCount)} detail="Pengajuan aktif" tone="purple" /><MetricCard icon={CheckCircle2} label="Sudah direspons" value={String(activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").length)} detail="Disetujui atau ditolak" tone="green" /><MetricCard icon={WalletCards} label="Saldo cuti tim" value={isLiveAdmin ? `${(staffProfilesQuery.data ?? []).reduce((sum, profile) => sum + Number(profile.annualLeaveBalance ?? 0), 0)} hari` : "—"} detail="Dapat diubah di Kelola Karyawan" tone="gold" /></div>
-              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, saldo, dan berikan keterangan sebelum mengambil keputusan.</p></CardHeader><CardContent className="space-y-4 p-5">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").map((request) => { const profile = (staffProfilesQuery.data ?? []).find((item) => item.userId === (request as any).userId); return <div key={request.id} className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-4"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-900">{request.name}</p><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{request.type}</Badge></div><p className="mt-2 text-sm text-slate-600">{request.period} · {request.days}</p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p>{profile && <p className="mt-2 text-xs font-medium text-emerald-700">Saldo tersedia: {profile.annualLeaveBalance} hari</p>}</div><div className="flex min-w-[230px] flex-col gap-2"><textarea value={leaveNoteDraft[request.id] ?? ""} onChange={(event) => setLeaveNoteDraft((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib diisi saat menolak)" className="h-20 rounded-xl border border-slate-200 bg-white p-3 text-xs outline-none focus:border-amber-400" /><div className="flex justify-end gap-2"><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui", leaveNoteDraft[request.id])} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (!leaveNoteDraft[request.id]?.trim()) { setToastMsg("Keterangan wajib diisi untuk penolakan cuti."); window.setTimeout(() => setToastMsg(""), 3000); return; } updateRequest(request.id, "Ditolak", leaveNoteDraft[request.id]); }} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button></div></div></div></div>; })}{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").length === 0 && <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada pengajuan cuti yang menunggu keputusan.</div>}</CardContent></Card>
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Antrian pengajuan cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Periksa periode, alasan, saldo, dan berikan keterangan sebelum mengambil keputusan.</p></CardHeader><CardContent className="space-y-4 p-5">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").map((request) => { const profile = (staffProfilesQuery.data ?? []).find((item) => item.userId === (request as any).userId); return <div key={request.id} className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-4"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-900">{request.name}</p><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{request.type}</Badge></div><p className="mt-2 text-sm text-slate-600">{request.period} · {request.days}</p><p className="mt-1 text-xs text-slate-400">Diajukan {request.submitted} · {request.reason}</p>{profile && <p className="mt-2 text-xs font-medium text-emerald-700">Saldo tersedia: {profile.annualLeaveBalance} hari</p>}</div>                        <div className="flex min-w-[230px] flex-col gap-2"><textarea value={leaveNoteDraft[request.id] ?? ""} onChange={(event) => setLeaveNoteDraft((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Keterangan Admin (opsional, wajib diisi saat menolak)" className="h-20 rounded-xl border border-slate-200 bg-white p-3 text-xs outline-none focus:border-amber-400" /><div className="flex flex-wrap items-center justify-end gap-2"><Button type="button" size="sm" onClick={() => updateRequest(request.id, "Disetujui", leaveNoteDraft[request.id])} className="bg-emerald-700 text-white hover:bg-emerald-800"><Check className="mr-1.5 h-3.5 w-3.5" />Setujui</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (!leaveNoteDraft[request.id]?.trim()) { setToastMsg("Keterangan wajib diisi untuk penolakan cuti."); window.setTimeout(() => setToastMsg(""), 3000); return; } updateRequest(request.id, "Ditolak", leaveNoteDraft[request.id]); }} className="border-rose-200 text-rose-700 hover:bg-rose-50"><X className="mr-1.5 h-3.5 w-3.5" />Tolak</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (window.confirm("Hapus pengajuan cuti ini?")) { if (isLiveAdmin) deleteLeaveMutation.mutate({ requestId: request.id }); else { setRequestStates((c) => ({ ...c, [request.id]: "Dihapus" })); setToastMsg("Pengajuan cuti dihapus."); window.setTimeout(() => setToastMsg(""), 3000); } } }} className="border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></div></div></div></div>; })}{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) === "Menunggu").length === 0 && <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada pengajuan cuti yang menunggu keputusan.</div>}</CardContent></Card>
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Riwayat respons cuti</CardTitle><p className="mt-1 text-xs text-slate-500">Pengajuan yang sudah disetujui atau ditolak ditampilkan di tabel histori.</p></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[760px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Karyawan</th><th className="px-5 py-4 font-medium">Periode</th><th className="px-5 py-4 font-medium">Keterangan Pengajuan</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Catatan Admin</th></tr></thead><tbody className="divide-y divide-slate-100">{activeRequests.filter((request) => (requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "pending" ? "Menunggu" : "Disetujui")) !== "Menunggu").map((request) => { const status = requestStates[request.id] ?? ("backendStatus" in request && request.backendStatus === "rejected" ? "Ditolak" : "Disetujui"); return <tr key={request.id}><td className="px-5 py-4 font-medium text-slate-800">{request.name}</td><td className="px-5 py-4 text-slate-600">{request.period} · {request.days}</td><td className="px-5 py-4 text-slate-600">{request.reason}</td><td className="px-5 py-4"><Badge className={status === "Disetujui" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50"}>{status}</Badge></td><td className="px-5 py-4 text-xs text-slate-500">{leaveNoteDraft[request.id] || (request as any).adminNote || "—"}</td></tr>; })}</tbody></table></CardContent></Card>
             </section>
           )}
@@ -867,6 +891,25 @@ export default function AdminPortalMockup() {
                               </Button>
                             </>
                           )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (window.confirm("Hapus pengajuan barang ini?")) {
+                                if (isLiveAdmin) {
+                                  deleteItemMutation.mutate({ requestId: req.id });
+                                } else {
+                                  setRequestStates((c) => ({ ...c, [statusKey]: "Dihapus" }));
+                                  setToastMsg("Pengajuan barang dihapus.");
+                                  window.setTimeout(() => setToastMsg(""), 3000);
+                                }
+                              }
+                            }}
+                            className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                          >
+                            Hapus
+                          </Button>
                           </div>
                         </div>
                       </div>
