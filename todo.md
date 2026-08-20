@@ -3628,3 +3628,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki menu admin Telegram (setelah memasukkan kode ADMINPIC) agar menampilkan perintah khusus admin untuk meninjau dan memproses pemesanan ruangan pending.
 - [x] Tambahkan tombol inline Telegram untuk langsung menyetujui atau menolak pemesanan ruangan pending tanpa membuka Portal Admin Web.
 - [x] Tambahkan otorisasi callback Telegram berbasis sesi ADMINPIC, pembaruan status booking, notifikasi pemohon, dan regression test untuk alur approve/reject langsung dari Telegram.
+- [ ] Hilangkan menu/tombol Hapus dari daftar tugas Portal Staff; penghapusan hanya tersedia di Portal Admin.
+- [ ] Batasi Edit tugas di Portal Staff hanya untuk nama tugas dan deskripsi/catatan; estimasi tanggal selesai harus read-only dan hanya dapat diubah dari Portal Admin.
+- [ ] Tambahkan regression test untuk pembatasan field edit staff dan verifikasi build/test.
+- [x] Ubah halaman Laporan Kehadiran menjadi Kinerja Staff dengan detail kinerja seluruh staff tampil dalam satu halaman.
+- [x] Tambahkan tombol Export dan Cetak untuk laporan Kinerja Staff, termasuk detail per staff.
+- [x] Tambahkan regression test dan verifikasi tampilan laporan Kinerja Staff.

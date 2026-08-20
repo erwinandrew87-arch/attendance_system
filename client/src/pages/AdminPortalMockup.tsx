@@ -5,8 +5,8 @@ import { trpc } from "@/lib/trpc";
 import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roomBookingDisplay";
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
+import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
-import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,8 @@ import {
   WalletCards,
   X,
   Cloud,
+  Download,
+  Printer,
 } from "lucide-react";
 
 const attendanceTrend: Array<{ label: string; value: number; present: string }> = [];
@@ -83,7 +85,7 @@ const navGroups = [
   { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Tugas Tertunda", icon: Clock3 }, { label: "Kategori & Subkategori", icon: List }] },
-  { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
+  { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
 ];
 
@@ -758,6 +760,64 @@ export default function AdminPortalMockup() {
     }));
   }, [(analyticsQuery.data as any)?.attendanceRecords, staffProfilesQuery.data, liveStaff, period]);
   const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
+  const kinerjaStaff = useMemo(() => liveStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [liveStaff, query]);
+  const kinerjaReportRows = useMemo<KinerjaStaffReportRow[]>(() => {
+    const averageMetricPercent = (tasks: any[], field: string) => {
+      const values = tasks.map((task) => Number(task[field])).filter((score) => Number.isFinite(score) && score >= 0 && score <= 5);
+      return values.length ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) / 5 * 100) : null;
+    };
+    return kinerjaStaff.map((staff) => {
+      const staffTasks = liveTasks.filter((task: any) => {
+        const assignee = String(task.staffName ?? task.assignedStaffName ?? task.assignee ?? "").trim().toLowerCase();
+        const name = staff.name.trim().toLowerCase();
+        return assignee === name || assignee.includes(name) || name.includes(assignee);
+      });
+      const reviewed = staffTasks.filter((task: any) => !task.isDelayedForOther && task.status !== "Tertunda" && isAdminReviewedTask(task));
+      const completedTasks = staffTasks.filter((task: any) => task.status === "Selesai");
+      const kpiValues = reviewed.map((task: any) => Number(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score) && score >= 0 && score <= 5);
+      const kpiPercent = kpiValues.length ? Math.round((kpiValues.reduce((sum, score) => sum + score, 0) / kpiValues.length) / 5 * 100) : null;
+      const status = kpiPercent === null ? "Belum Dinilai" : kpiPercent >= 80 ? "Baik" : kpiPercent >= 60 ? "Perlu Dipantau" : "Perlu Tindak Lanjut";
+      return {
+        name: staff.name,
+        role: staff.role,
+        attendance: staff.attendance,
+        presentDays: staff.presentDays,
+        lateDays: staff.late,
+        completedTasks: completedTasks.length,
+        totalTasks: staffTasks.length,
+        reviewedTasks: reviewed.length,
+        kpiPercent,
+        timelinessPercent: averageMetricPercent(reviewed, "kpiTimelinessScore"),
+        qualityPercent: averageMetricPercent(reviewed, "kpiQualityScore"),
+        responsivenessPercent: averageMetricPercent(reviewed, "kpiResponsivenessScore"),
+        documentationPercent: averageMetricPercent(reviewed, "kpiDocumentationScore"),
+        communicationPercent: averageMetricPercent(reviewed, "kpiCommunicationScore"),
+        creativityPercent: averageMetricPercent(reviewed, "kpiCreativityScore"),
+        status,
+      };
+    });
+  }, [kinerjaStaff, liveTasks]);
+  const handleExportKinerjaStaff = () => {
+    const blob = new Blob([`\\ufeff${buildKinerjaStaffCsv(kinerjaReportRows, displayedPeriod)}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `Kinerja_Staff_${displayedPeriod.replace(/[^0-9A-Za-z]+/g, "-")}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success("Export Kinerja Staff berhasil", { description: `${kinerjaReportRows.length} staff masuk dalam laporan.` });
+  };
+  const handlePrintKinerjaStaff = () => {
+    const printWindow = window.open("", "_blank", "noopener,noreferrer");
+    if (!printWindow) {
+      toast.error("Popup diblokir browser", { description: "Izinkan popup untuk mencetak laporan Kinerja Staff." });
+      return;
+    }
+    printWindow.document.write(buildKinerjaStaffPrintHtml(kinerjaReportRows, displayedPeriod, new Date().toLocaleString("id-ID")));
+    printWindow.document.close();
+    printWindow.focus();
+    window.setTimeout(() => printWindow.print(), 250);
+  };
 
   const updateRequest = (id: number, status: "Disetujui" | "Ditolak", note = "") => {
     if (isLiveAdmin) {
@@ -1144,12 +1204,6 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Laporan Kehadiran" && (
-            <section className="space-y-5">
-              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="border-b border-slate-100"><CardTitle className="text-base">Laporan Kehadiran dari CSV</CardTitle><p className="mt-1 text-xs text-slate-500">Upload data mentah absensi, pilih rentang periode, lalu proses menjadi laporan Excel per karyawan.</p></CardHeader><CardContent className="p-5"><AttendanceUploader /></CardContent></Card>
-            </section>
-          )}
-
           {activeNav === "Absensi Detail" && (
             <section className="space-y-5">
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
@@ -1253,76 +1307,75 @@ export default function AdminPortalMockup() {
 
           {activeNav === "Kinerja Staff" && (
             <section className="space-y-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">Kinerja Staff & Analitik Penilaian</h2>
-                  <p className="text-xs text-slate-500">Rekapitulasi nilai KPI, disiplin kehadiran, ketepatan tugas, dan responsivitas per karyawan.</p>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">Absensi & Kinerja</p>
+                  <h2 className="text-lg font-bold text-slate-900">Kinerja Staff</h2>
+                  <p className="mt-1 max-w-2xl text-xs text-slate-500">Detail seluruh staff dalam satu laporan. Nilai KPI dan enam indikator hanya muncul setelah tugas selesai dan direview admin; tugas Tertunda tidak dihitung.</p>
                 </div>
-                <Button onClick={() => handleExportFullReportPDF()} className="bg-amber-800 text-white hover:bg-amber-900">
-                  <FileSpreadsheet className="mr-2 h-4 w-4" />
-                  Ekspor Laporan Kinerja
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <div className="relative w-full sm:w-56">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" />
+                  </div>
+                  <Button type="button" variant="outline" onClick={handleExportKinerjaStaff} className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50">
+                    <Download className="mr-2 h-4 w-4" /> Export
+                  </Button>
+                  <Button type="button" onClick={handlePrintKinerjaStaff} className="h-10 bg-amber-800 text-white hover:bg-amber-900">
+                    <Printer className="mr-2 h-4 w-4" /> Cetak
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <MetricCard icon={UsersRound} label="Staff dalam laporan" value={String(kinerjaReportRows.length)} detail="Mengikuti data Kelola Karyawan" tone="gold" />
+                <MetricCard icon={CheckCircle2} label="Staff sudah dinilai" value={String(kinerjaReportRows.filter((row) => row.reviewedTasks > 0).length)} detail="Minimal satu tugas direview admin" tone="green" />
+                <MetricCard icon={BarChart3} label="KPI rata-rata" value={(() => { const values = kinerjaReportRows.map((row) => row.kpiPercent).filter((value): value is number => value !== null); return values.length ? `${Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)}%` : "0%"; })()} detail="Belum dinilai tetap 0%" tone="blue" />
               </div>
 
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <CardTitle className="text-base">Detail Kinerja & Kerapian Per Staff</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Evaluasi komprehensif berdasarkan kehadiran terverifikasi dan penyelesaian tugas.</p>
+                    <CardTitle className="text-base">Detail Kinerja Seluruh Staff</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Periode kehadiran: {displayedPeriod}. Gunakan scroll horizontal untuk melihat seluruh indikator.</p>
                   </div>
-                  <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">Puri Intergen Church</Badge>
+                  <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{kinerjaReportRows.length} staff</Badge>
                 </CardHeader>
                 <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full min-w-[780px] text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                  <table className="w-full min-w-[1500px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
                       <tr>
                         <th className="px-5 py-4 font-medium">Staff</th>
-                        <th className="px-5 py-4 font-medium">Skor KPI Tim</th>
-                        <th className="px-5 py-4 font-medium">Kehadiran Disiplin</th>
-                        <th className="px-5 py-4 font-medium">Tugas Selesai</th>
-                        <th className="px-5 py-4 font-medium">Status Kinerja</th>
+                        <th className="px-5 py-4 font-medium">KPI</th>
+                        <th className="px-5 py-4 font-medium">Ketepatan Waktu</th>
+                        <th className="px-5 py-4 font-medium">Kualitas</th>
+                        <th className="px-5 py-4 font-medium">Responsivitas</th>
+                        <th className="px-5 py-4 font-medium">Dokumentasi</th>
+                        <th className="px-5 py-4 font-medium">Komunikasi</th>
+                        <th className="px-5 py-4 font-medium">Kreativitas</th>
+                        <th className="px-5 py-4 font-medium">Kehadiran</th>
+                        <th className="px-5 py-4 font-medium">Tugas</th>
+                        <th className="px-5 py-4 font-medium">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredStaff.map((staff) => {
-                        const staffTasks = (tasksQuery.data ?? []).filter((t: any) => t.assignedStaffName === staff.name);
-                        const completedTasks = staffTasks.filter((t: any) => t.status === "Selesai");
-                        const kpiAvg = completedTasks.length > 0 ? Math.round(completedTasks.reduce((sum: number, t: any) => sum + Number(t.kpiScore ?? 0), 0) / completedTasks.length) : 0;
-                        return (
-                          <tr key={staff.name} className="hover:bg-amber-50/30">
-                            <td className="px-5 py-4">
-                              <div className="flex items-center gap-3">
-                                <Avatar className="h-9 w-9 border border-amber-100 bg-amber-50">
-                                  <AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                  <p className="font-medium text-slate-800">{staff.name}</p>
-                                  <p className="text-xs text-slate-400">{staff.role}</p>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 font-semibold text-amber-900">
-                              {kpiAvg > 0 ? `${kpiAvg}% (Skor ${Math.round(kpiAvg / 20)}/5)` : "Belum Dinilai"}
-                            </td>
-                            <td className="px-5 py-4">
-                              <div className="flex items-center gap-3">
-                                <span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span>
-                                <div className="h-1.5 w-20 rounded-full bg-slate-100">
-                                  <div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 text-slate-600 font-medium">
-                              {completedTasks.length} dari {staffTasks.length} tugas
-                            </td>
-                            <td className="px-5 py-4">
-                              <Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>
-                                {staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}
-                              </Badge>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {kinerjaReportRows.length === 0 ? (
+                        <tr><td colSpan={11} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
+                      ) : kinerjaReportRows.map((row) => (
+                        <tr key={row.name} className="align-top hover:bg-amber-50/30">
+                          <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p></div></div></td>
+                          <td className="px-5 py-4 font-semibold text-amber-900">{formatReportPercent(row.kpiPercent)}</td>
+                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.timelinessPercent)}</td>
+                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.qualityPercent)}</td>
+                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.responsivenessPercent)}</td>
+                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.documentationPercent)}</td>
+                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.communicationPercent)}</td>
+                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.creativityPercent)}</td>
+                          <td className="px-5 py-4"><span className="font-semibold text-emerald-700">{row.attendance}</span><p className="mt-1 text-xs text-slate-400">{row.presentDays} hadir · {row.lateDays} terlambat</p></td>
+                          <td className="px-5 py-4 text-slate-600"><span className="font-medium text-slate-800">{row.completedTasks}/{row.totalTasks}</span><p className="mt-1 text-xs text-slate-400">{row.reviewedTasks} direview</p></td>
+                          <td className="px-5 py-4"><Badge className={row.status === "Baik" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge></td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </CardContent>
