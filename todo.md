@@ -3595,3 +3595,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Hapus seluruh angka fallback 75%, 80%, dsb. Pastikan kartu per-staff di Portal Admin hanya membaca tugas yang benar-benar berstatus 'Selesai' DAN memiliki `kpiScore` hasil review admin. Jika belum direview atasan, tampilkan 'Belum ada tugas selesai / Belum Dinilai' dan skor 0%.
 - [ ] Sanitasi total nilai KPI dari database router (`getTasks` / `getAdminAnalytics`) agar tugas yang belum diselesaikan dan direview atasan tidak membawa field skor (kpiScore, kpiQualityScore, dll), sehingga frontend selalu menerima nilai null dan menampilkan 'Belum Dinilai' / 0%.
 - [x] Sanitasi total nilai KPI agar tidak ada lagi nilai pratinjau otomatis yang menampilkan 80% / 100% pada tugas yang belum disetujui atasan.
+- [ ] Perbaiki sumber data backend/frontend KPI agar tugas yang belum disetujui atasan dipastikan bernilai 0 / null secara mutlak dan tidak menampilkan angka persentase default.

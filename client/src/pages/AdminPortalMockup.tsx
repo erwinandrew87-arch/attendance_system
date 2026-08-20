@@ -2287,6 +2287,10 @@ export default function AdminPortalMockup() {
                       const automaticQuality = Number(task.kpiQualityScore ?? 0);
                       const automaticResponsiveness = Number(task.kpiResponsivenessScore ?? 0);
                       const automaticDocumentation = Number(task.kpiDocumentationScore ?? 0);
+                      const hasAdminReviewed = task.status === "Selesai" && Boolean(task.kpiScore);
+                      const finalQuality = hasAdminReviewed ? automaticQuality : 0;
+                      const finalResponsiveness = hasAdminReviewed ? automaticResponsiveness : 0;
+                      const finalDocumentation = hasAdminReviewed ? automaticDocumentation : 0;
                       const isReviewedByAdmin = task.status === "Selesai" && Boolean(task.kpiScore);
                       const score = isReviewedByAdmin ? Number(String(task.kpiScore).split("/")[0]) : null;
                       const activityCount = Array.isArray(task.activities) ? task.activities.length : 0;
@@ -2300,28 +2304,28 @@ export default function AdminPortalMockup() {
                             <div className="flex items-center gap-3 lg:shrink-0"><div className="text-right"><p className="text-[10px] uppercase tracking-wider text-slate-400">Nilai KPI</p><p className="text-2xl font-bold text-amber-700">{isReviewedByAdmin ? task.kpiScore : "Belum Dinilai"}</p></div>{task.proofPhotoUrl ? <img src={task.proofPhotoUrl} alt={`Bukti ${task.title}`} className="h-16 w-16 rounded-xl border border-amber-200 object-cover" /> : <div className="flex h-16 w-16 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-400"><ImageIcon className="h-5 w-5" /><span className="mt-1 text-[9px]">Tanpa foto</span></div>}</div>
                           </div>
                           <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.1fr]">
-                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan & Dokumentasi otomatis</p>{task.proofPhotoUrl ? <a href={task.proofPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-medium text-amber-700 hover:underline">Buka foto bukti yang dikirim staff</a> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim foto bukti pekerjaan.</p>}<p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">Dokumentasi terdeteksi: {task.proofPhotoUrl ? "foto bukti tersedia" : "belum ada foto"} · {activityCount} aktivitas tercatat · skor otomatis {automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "belum dihitung"}</p>{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
+                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan & Dokumentasi otomatis</p>{task.proofPhotoUrl ? <a href={task.proofPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-medium text-amber-700 hover:underline">Buka foto bukti yang dikirim staff</a> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim foto bukti pekerjaan.</p>}<p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">Dokumentasi terdeteksi: {task.proofPhotoUrl ? "foto bukti tersedia" : "belum ada foto"} · {activityCount} aktivitas tercatat · skor otomatis {finalDocumentation > 0 ? `${finalDocumentation}/5` : "belum dihitung"}</p>{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
                             <div className="rounded-xl border border-amber-100 bg-white p-4">
                               <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI Tugas (Skala 1 - 5)</p><p className="mt-1 text-[10px] text-slate-500">Otomatis: Ketepatan, Kualitas, Responsivitas, Dokumentasi · Atasan: Komunikasi dan Kreativitas</p>
                               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-3">
                                   <label className="text-[11px] font-medium text-blue-900">1. Ketepatan (Otomatis)</label>
-                                  <p className="mt-2 text-sm font-bold text-blue-800">{task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5}/5</p>
-                                  <p className="mt-1 text-[10px] leading-4 text-blue-700">Dihitung dari waktu submit dibandingkan deadline.</p>
+                                  <p className="mt-2 text-sm font-bold text-blue-800">{hasAdminReviewed && (task.kpiTimelinessScore ?? task.kpiAccuracyScore) ? `${task.kpiTimelinessScore ?? task.kpiAccuracyScore}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-1 text-[10px] leading-4 text-blue-700">Dihitung dari waktu submit dibandingkan deadline setelah review atasan.</p>
                                 </div>
                                 <div className="rounded-lg border border-amber-100 bg-amber-50/50 p-3">
                                   <label className="text-[11px] font-medium text-amber-900">2. Kualitas Hasil Kerja (Otomatis)</label>
-                                  <p className="mt-2 text-sm font-bold text-amber-800">{automaticQuality > 0 ? `${automaticQuality}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-2 text-sm font-bold text-amber-800">{finalQuality > 0 ? `${finalQuality}/5` : "Belum dihitung"}</p>
                                   <p className="mt-1 text-[10px] leading-4 text-amber-700">Berdasarkan {task.revisionCount ?? 0} kali pekerjaan dikembalikan untuk revisi.</p>
                                 </div>
                                 <div className="rounded-lg border border-violet-100 bg-violet-50/60 p-3">
                                   <label className="text-[11px] font-medium text-violet-900">3. Responsivitas (Otomatis)</label>
-                                  <p className="mt-2 text-sm font-bold text-violet-800">{automaticResponsiveness > 0 ? `${automaticResponsiveness}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-2 text-sm font-bold text-violet-800">{finalResponsiveness > 0 ? `${finalResponsiveness}/5` : "Belum dihitung"}</p>
                                   <p className="mt-1 text-[10px] leading-4 text-violet-700">Kecepatan dari tugas diberikan sampai staff mulai mengerjakan.</p>
                                 </div>
                                 <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 p-3">
                                   <label className="text-[11px] font-medium text-emerald-900">4. Dokumentasi (Otomatis)</label>
-                                  <p className="mt-2 text-sm font-bold text-emerald-800">{automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "Belum dihitung"}</p>
+                                  <p className="mt-2 text-sm font-bold text-emerald-800">{finalDocumentation > 0 ? `${finalDocumentation}/5` : "Belum dihitung"}</p>
                                   <p className="mt-1 text-[10px] leading-4 text-emerald-700">Catatan aktivitas dan foto bukti pekerjaan.</p>
                                 </div>
                                 <div>
@@ -2349,7 +2353,7 @@ export default function AdminPortalMockup() {
                                 <textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau arahan atasan..." className="h-16 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" />
                               </div>
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{score}/5</strong> · Otomatis: Ketepatan {automaticAccuracy}/5, Kualitas {automaticQuality > 0 ? `${automaticQuality}/5` : "—"}, Responsivitas {automaticResponsiveness > 0 ? `${automaticResponsiveness}/5` : "—"}, Dokumentasi {automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "—"}</span>
+                                <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{isReviewedByAdmin ? `${score}/5` : "Belum Dinilai"}</strong> · Otomatis: Ketepatan {hasAdminReviewed ? `${task.kpiTimelinessScore ?? task.kpiAccuracyScore}/5` : "—"}, Kualitas {automaticQuality > 0 ? `${automaticQuality}/5` : "—"}, Responsivitas {automaticResponsiveness > 0 ? `${automaticResponsiveness}/5` : "—"}, Dokumentasi {automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "—"}</span>
                                 <div className="mt-2 text-xs text-slate-500">
                                   Jumlah Revisi: <strong className="text-amber-700">{task.revisionCount ?? 0}x</strong> (Kualitas Hasil Kerja Otomatis: <strong className="text-amber-700">{automaticQuality > 0 ? `${automaticQuality}/5` : "Belum dihitung"}</strong>)
                                 </div>
