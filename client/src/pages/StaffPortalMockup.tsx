@@ -793,16 +793,22 @@ function StaffPortalDashboard() {
                                     }} />
                                   </label>
 
-                                  {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && (
+                                  {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && task.status !== "Submit Done" && (
                                     <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
                                       Mulai
                                     </Button>
                                   )}
 
-                                  {task.status !== "Selesai" && (
+                                  {task.status !== "Selesai" && task.status !== "Submit Done" && (
                                     <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
                                       Selesai
                                     </Button>
+                                  )}
+
+                                  {(task.status === "Selesai" || task.status === "Submit Done") && (
+                                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                                      {task.status === "Selesai" ? "Telah Disetujui & Selesai" : "Menunggu Review Atasan"}
+                                    </span>
                                   )}
                                 </div>
                               </div>

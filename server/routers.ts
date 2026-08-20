@@ -1598,6 +1598,9 @@ export const appRouter = router({
 
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
+        if ((existingTask.status === "Selesai" || existingTask.status === "Submit Done") && ctx.user.role !== "admin") {
+          throw new Error("Tugas yang sudah selesai atau disubmit tidak dapat diubah kembali kecuali melalui review atasan/admin.");
+        }
         const now = new Date();
         // A task can only become final "Selesai" through reviewAndCompleteTask.
         // Direct staff/admin status changes are treated as a submission for review.

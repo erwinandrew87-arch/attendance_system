@@ -1,5 +1,9 @@
 # Sistem Absensi Karyawan - Project TODO
 
+## Recent Fixes
+- [x] Cegah staff memulai ulang tugas yang sudah berstatus 'Selesai' atau 'Submit Done'. Batasi transisi ulang hanya melalui admin jika diperlukan.
+- [x] Perbaiki bug penyimpanan pada form Edit Tugas di Portal Admin sehingga seluruh perubahan tersimpan dengan sukses dan daftar tugas otomatis diperbarui.
+
 ## Features
 
 ### Backend (Python Processing)
@@ -3602,3 +3606,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Siapkan export source code lengkap ke GitHub tanpa menyertakan secret (.env, kredensial).
 - [ ] Buat repository GitHub dan unggah seluruh file project (frontend, backend, schema, dsb).
 - [x] Tambahkan ekspor laporan profesional ke Excel dan PDF lengkap dengan ringkasan KPI, grafik visual, dan tabel detail absensi serta tugas.
+- [ ] Cegah staff memulai ulang tugas yang sudah berstatus 'Selesai' atau 'Submit Done'. Batasi transisi ulang hanya melalui admin jika diperlukan.
+- [ ] Perbaiki bug penyimpanan pada form Edit Tugas di Portal Admin sehingga seluruh perubahan tersimpan dengan sukses dan daftar tugas otomatis diperbarui.
