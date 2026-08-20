@@ -773,7 +773,7 @@ function StaffPortalDashboard() {
                                   }}>Hapus</Button>
 
                                   <label className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 hover:bg-amber-100 text-xs">
-                                    {submitTaskProofMutation.isPending ? "Mengunggah..." : "Upload Foto"}
+                                    {(submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id) ? "Mengunggah..." : "Upload Foto"}
                                     <input type="file" accept="image/*" className="hidden" disabled={submitTaskProofMutation.isPending} onChange={(e) => {
                                       const file = e.target.files?.[0];
                                       if (!file) return;

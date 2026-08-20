@@ -3608,3 +3608,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan ekspor laporan profesional ke Excel dan PDF lengkap dengan ringkasan KPI, grafik visual, dan tabel detail absensi serta tugas.
 - [ ] Cegah staff memulai ulang tugas yang sudah berstatus 'Selesai' atau 'Submit Done'. Batasi transisi ulang hanya melalui admin jika diperlukan.
 - [ ] Perbaiki bug penyimpanan pada form Edit Tugas di Portal Admin sehingga seluruh perubahan tersimpan dengan sukses dan daftar tugas otomatis diperbarui.
+- [x] Perbaiki state loading upload foto bukti tugas di StaffPortalMockup.tsx agar menggunakan variabel `uploadingTaskId` per tugas, sehingga upload pada satu tugas tidak memicu teks 'Mengunggah...' pada tugas lainnya.
