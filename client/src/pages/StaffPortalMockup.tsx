@@ -794,16 +794,41 @@ function StaffPortalDashboard() {
                                       const file = e.target.files?.[0];
                                       if (!file) return;
                                       const reader = new FileReader();
-                                      reader.onload = () => {
-                                        const res = reader.result as string;
-                                        submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: res }, {
-                                          onSuccess: () => {
-                                            if (taskListQuery.refetch) taskListQuery.refetch();
-                                          },
-                                          onError: (err) => {
-                                            alert("Gagal mengunggah foto: " + err.message);
+                                      reader.onload = (event) => {
+                                        const img = new Image();
+                                        img.onload = () => {
+                                          const canvas = document.createElement("canvas");
+                                          const MAX_WIDTH = 800;
+                                          const MAX_HEIGHT = 800;
+                                          let width = img.width;
+                                          let height = img.height;
+                                          if (width > height) {
+                                            if (width > MAX_WIDTH) {
+                                              height *= MAX_WIDTH / width;
+                                              width = MAX_WIDTH;
+                                            }
+                                          } else {
+                                            if (height > MAX_HEIGHT) {
+                                              width *= MAX_HEIGHT / height;
+                                              height = MAX_HEIGHT;
+                                            }
                                           }
-                                        });
+                                          canvas.width = width;
+                                          canvas.height = height;
+                                          const ctx = canvas.getContext("2d");
+                                          ctx?.drawImage(img, 0, 0, width, height);
+                                          const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+                                          
+                                          submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: dataUrl }, {
+                                            onSuccess: () => {
+                                              if (taskListQuery.refetch) taskListQuery.refetch();
+                                            },
+                                            onError: (err) => {
+                                              alert("Gagal mengunggah foto: " + err.message);
+                                            }
+                                          });
+                                        };
+                                        img.src = event.target?.result as string;
                                       };
                                       reader.readAsDataURL(file);
                                     }} />

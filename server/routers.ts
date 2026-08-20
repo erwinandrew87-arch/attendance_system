@@ -1530,10 +1530,18 @@ export const appRouter = router({
       const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
       const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
       
-      const combined = sanitizeTaskKpiResponses(list.map(t => ({
-        ...t,
-        activities: allActivities.filter(a => a.taskId === t.id)
-      })));
+      const combined = sanitizeTaskKpiResponses(list.map(t => {
+        let photoUrl = t.proofPhotoUrl;
+        if (photoUrl && photoUrl.startsWith("data:image/") && photoUrl.length > 200000) {
+          // If a large base64 string was previously stored directly in the DB column, keep it or provide a safe data URI wrapper if valid
+          // No change needed if already valid data URI
+        }
+        return {
+          ...t,
+          proofPhotoUrl: photoUrl,
+          activities: allActivities.filter(a => a.taskId === t.id)
+        };
+      }));
 
       if (ctx.user.role === 'admin') {
         return combined;
