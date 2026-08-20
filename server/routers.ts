@@ -61,14 +61,44 @@ function isoDateToDisplay(value: string): string {
   return year && month && day ? `${day}/${month}/${year}` : "";
 }
 
+const ATTENDANCE_STORAGE_TIMEOUT_MS = 10_000;
+
+function withTimeout<T>(operation: Promise<T>, label: string, timeoutMs = ATTENDANCE_STORAGE_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+    operation.then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+async function fetchWithTimeout(url: string, label: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), ATTENDANCE_STORAGE_TIMEOUT_MS);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } catch (error) {
+    throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function readLatestAttendanceReport(database: any, personName: string, startDate?: string, endDate?: string) {
   const [report] = await database.select().from(attendanceReports).orderBy(desc(attendanceReports.createdAt)).limit(1);
   if (!report?.storageKey) return null;
 
   try {
     const { storageGetSignedUrl } = await import("./storage");
-    const reportUrl = await storageGetSignedUrl(report.storageKey);
-    const response = await fetch(reportUrl);
+    const reportUrl = await withTimeout(storageGetSignedUrl(report.storageKey), "Attendance report signed URL");
+    const response = await fetchWithTimeout(reportUrl, "Attendance report download");
     if (!response.ok) return null;
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(await response.arrayBuffer()) as any);
@@ -938,8 +968,8 @@ export const appRouter = router({
       if (latestReport?.storageKey) {
         try {
           const { storageGetSignedUrl } = await import("./storage");
-          const reportUrl = await storageGetSignedUrl(latestReport.storageKey);
-          const reportResp = await fetch(reportUrl);
+          const reportUrl = await withTimeout(storageGetSignedUrl(latestReport.storageKey), "Attendance report signed URL");
+          const reportResp = await fetchWithTimeout(reportUrl, "Attendance report download");
           if (reportResp.ok) {
             const workbook = new ExcelJS.Workbook();
             await workbook.xlsx.load(Buffer.from(await reportResp.arrayBuffer()) as any);
@@ -1048,11 +1078,27 @@ export const appRouter = router({
       }
 
       const fileRecord = files[0];
-      const { storageGetSignedUrl } = await import("./storage");
-      const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
-      const csvResp = await fetch(signedUrl);
+      let csvResp: Response;
+      try {
+        const { storageGetSignedUrl } = await import("./storage");
+        const signedUrl = await withTimeout(storageGetSignedUrl(fileRecord.storageKey), "Attendance CSV signed URL");
+        csvResp = await fetchWithTimeout(signedUrl, "Attendance CSV download");
+      } catch (error) {
+        console.error("Error reading raw attendance CSV for admin analytics:", error);
+        const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0 }));
+        return {
+          staffList,
+          attendanceOverview: { totalEmployees: staffList.length, dateRangeStart: "-", dateRangeEnd: "-" },
+          performanceAlerts: [],
+        };
+      }
       if (!csvResp.ok) {
-        return { staffList: [], attendanceOverview: { totalEmployees: 0 }, performanceAlerts: [] };
+        const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0 }));
+        return {
+          staffList,
+          attendanceOverview: { totalEmployees: staffList.length, dateRangeStart: "-", dateRangeEnd: "-" },
+          performanceAlerts: [],
+        };
       }
 
       const csvText = await csvResp.text();
@@ -1763,19 +1809,36 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
-        const allMsgs = await db.select().from(chatMessages).orderBy(chatMessages.createdAt);
+
+        // Do not load the entire forum/direct-message history into every Admin
+        // dashboard request. Fetch only the latest page, then restore ascending
+        // order for the chat UI.
         if (input.isGeneral === 1) {
-          return allMsgs.filter(m => m.isGeneral === 1);
-        } else {
-          const curId = String(ctx.user.id);
-          const recId = input.receiverId || "";
-          return allMsgs.filter(m => 
-            m.isGeneral === 0 && (
-              (m.senderId === curId && m.receiverId === recId) ||
-              (m.senderId === recId && m.receiverId === curId)
-            )
-          );
+          const messages = await db
+            .select()
+            .from(chatMessages)
+            .where(eq(chatMessages.isGeneral, 1))
+            .orderBy(desc(chatMessages.createdAt))
+            .limit(200);
+          return messages.reverse();
         }
+
+        const curId = String(ctx.user.id);
+        const recId = input.receiverId || "";
+        if (!recId) return [];
+        const messages = await db
+          .select()
+          .from(chatMessages)
+          .where(and(
+            eq(chatMessages.isGeneral, 0),
+            or(
+              and(eq(chatMessages.senderId, curId), eq(chatMessages.receiverId, recId)),
+              and(eq(chatMessages.senderId, recId), eq(chatMessages.receiverId, curId)),
+            ),
+          ))
+          .orderBy(desc(chatMessages.createdAt))
+          .limit(200);
+        return messages.reverse();
       }),
 
     sendChatMessage: protectedProcedure

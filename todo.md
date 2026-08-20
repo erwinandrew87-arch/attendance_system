@@ -3583,3 +3583,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan pemetaan alias nama CSV `Setiawan = Iwan` ke dalam modul pencocokan nama absensi agar data kehadiran staff Setiawan terpetakan dengan benar.
 - [x] Perbaiki agregasi ringkasan kehadiran admin agar nama CSV seperti 'Iwan' (untuk Setiawan) dan 'Zacharia'/'Zakarian' (untuk Zakaria Immanuel) terpetakan dengan benar dan tidak menampilkan nilai 0.
 - [ ] Pisahkan rekapitulasi kehadiran admin menjadi Hadir, Terlambat (Check In > 09:00), dan Tidak Hadir (tidak ada absen), serta pastikan data staff seperti Setiawan dan Zakaria terbaca akurat.
+- [x] Fix Admin Portal `/mockup/admin` tRPC `Failed to fetch` error reported on 2027-08-20 and verify the affected analytics request end-to-end.
