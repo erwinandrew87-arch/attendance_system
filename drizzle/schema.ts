@@ -173,8 +173,8 @@ export const tasks = mysqlTable("tasks", {
   proofPhotoUrl: text("proofPhotoUrl"),
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
   revisionCount: int("revisionCount").default(0).notNull(),
-  kpiQualityScore: int("kpiQualityScore").default(5).notNull(),
-  kpiTimelinessScore: int("kpiTimelinessScore").default(5).notNull(),
+  kpiQualityScore: int("kpiQualityScore").default(0).notNull(),
+  kpiTimelinessScore: int("kpiTimelinessScore").default(0).notNull(),
   kpiResponsivenessScore: int("kpiResponsivenessScore").default(0).notNull(), // 1-5 response speed from assignment to start
   kpiDocumentationScore: int("kpiDocumentationScore").default(0).notNull(), // 1-5 notes/activity/photo evidence
   startedAt: timestamp("startedAt"),

@@ -3,6 +3,7 @@ export type AdminKpiTask = {
   kpiScore?: string | null;
   kpiQualityScore?: number | string | null;
   kpiResponsivenessScore?: number | string | null;
+  completedAt?: string | Date | null;
 };
 
 /**
@@ -10,7 +11,10 @@ export type AdminKpiTask = {
  * mutation writes the final status and weighted score.
  */
 export function isAdminReviewedTask(task: AdminKpiTask): boolean {
-  return task.status === "Selesai" && typeof task.kpiScore === "string" && task.kpiScore.trim().length > 0;
+  if (task.status !== "Selesai" || task.completedAt == null) return false;
+  if (typeof task.kpiScore !== "string") return false;
+  const match = task.kpiScore.trim().match(/^([0-5](?:\.\d+)?)\/5$/);
+  return match != null && Number(match[1]) >= 0 && Number(match[1]) <= 5;
 }
 
 export function reviewedMetricPercent(tasks: AdminKpiTask[], field: "kpiQualityScore" | "kpiResponsivenessScore"): number | null {

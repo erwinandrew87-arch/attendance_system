@@ -19,6 +19,7 @@ import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
 import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates, responsivenessScoreFromDates, documentationScoreFromEvidence, kpiMetricsFromTask, weightedKpiAverage } from "./kpiQuality";
+import { sanitizeTaskKpiResponses } from "./kpiResponse";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1416,7 +1417,7 @@ export const appRouter = router({
             if (!t.deadline || !t.completedDate) return true;
             return new Date(t.completedDate).getTime() <= new Date(t.deadline).getTime();
           }).length;
-          const kpiScore = completedTasks.length > 0 ? Math.round((totalPoints / (completedTasks.length * 10)) * 100) : (totalTasks > 0 ? 80 : 0);
+          const kpiScore = completedTasks.length > 0 ? Math.round((totalPoints / (completedTasks.length * 10)) * 100) : 0;
           const grade = kpiScore >= 85 ? "A" : kpiScore >= 70 ? "B" : kpiScore >= 50 ? "C" : "D";
 
           kpiSummaryRows.push({
@@ -1528,10 +1529,10 @@ export const appRouter = router({
       const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
       const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
       
-      const combined = list.map(t => ({
+      const combined = sanitizeTaskKpiResponses(list.map(t => ({
         ...t,
         activities: allActivities.filter(a => a.taskId === t.id)
-      }));
+      })));
 
       if (ctx.user.role === 'admin') {
         return combined;

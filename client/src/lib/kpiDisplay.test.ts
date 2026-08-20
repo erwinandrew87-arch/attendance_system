@@ -25,7 +25,7 @@ describe("Admin KPI display gating", () => {
     const tasks = [
       { status: "Belum Mulai", kpiScore: null, kpiQualityScore: 5 },
       { status: "Submit Done", kpiScore: null, kpiQualityScore: 4 },
-      { status: "Selesai", kpiScore: "4.0/5", kpiQualityScore: 4, kpiResponsivenessScore: 3 },
+      { status: "Selesai", completedAt: "2026-08-20T02:00:00.000Z", kpiScore: "4.0/5", kpiQualityScore: 4, kpiResponsivenessScore: 3 },
     ];
     expect(reviewedMetricPercent(tasks, "kpiQualityScore")).toBe(80);
     expect(reviewedMetricPercent(tasks, "kpiResponsivenessScore")).toBe(60);
