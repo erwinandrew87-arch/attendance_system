@@ -1577,6 +1577,14 @@ export const appRouter = router({
           dueDate: input.dueDate,
           priority: input.priority,
           status: "Belum Mulai",
+          kpiScore: null,
+          kpiAccuracyScore: 0,
+          kpiCommunicationScore: 0,
+          kpiCreativityScore: 0,
+          kpiQualityScore: 0,
+          kpiTimelinessScore: 0,
+          kpiResponsivenessScore: 0,
+          kpiDocumentationScore: 0,
         });
         return { success: true };
       }),
@@ -1590,24 +1598,28 @@ export const appRouter = router({
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
         const now = new Date();
-        const updateData: any = { status: input.status };
-        if (input.status === "Sedang Dikerjakan" && !existingTask.startedAt) {
+        // A task can only become final "Selesai" through reviewAndCompleteTask.
+        // Direct staff/admin status changes are treated as a submission for review.
+        const nextStatus = input.status === "Selesai" ? "Submit Done" : input.status;
+        const updateData: any = { status: nextStatus };
+        if (nextStatus === "Sedang Dikerjakan" && !existingTask.startedAt) {
           updateData.startedAt = now;
           updateData.kpiResponsivenessScore = responsivenessScoreFromDates(existingTask.createdAt, now);
         }
-        if (input.status === "Selesai") {
-          const completedAt = existingTask.completedAt ?? now;
-          const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
-          updateData.completedAt = completedAt;
-          updateData.kpiTimelinessScore = isExcludedFromKpi(input.status, existingTask.isDelayedForOther)
-            ? 0
-            : timelinessScoreFromDates(existingTask.dueDate, completedAt);
-          updateData.kpiResponsivenessScore = responsivenessScoreFromDates(existingTask.createdAt, existingTask.startedAt);
-          updateData.kpiDocumentationScore = documentationScoreFromEvidence({ proofPhotoUrl: existingTask.proofPhotoUrl, ...evidence });
+        if (nextStatus === "Submit Done") {
+          updateData.completedAt = null;
+          updateData.kpiScore = null;
+          updateData.kpiAccuracyScore = 0;
+          updateData.kpiCommunicationScore = 0;
+          updateData.kpiCreativityScore = 0;
+          updateData.kpiQualityScore = 0;
+          updateData.kpiTimelinessScore = 0;
+          updateData.kpiResponsivenessScore = 0;
+          updateData.kpiDocumentationScore = 0;
         }
-        if (input.status === "Tertunda") {
+        if (nextStatus === "Tertunda") {
           updateData.isDelayedForOther = 1;
-        } else if (input.status === "Sedang Dikerjakan" || input.status === "Belum Mulai") {
+        } else if (nextStatus === "Sedang Dikerjakan" || nextStatus === "Belum Mulai" || nextStatus === "Submit Done") {
           updateData.isDelayedForOther = 0;
         }
 
@@ -1647,10 +1659,11 @@ export const appRouter = router({
           startedAt: null,
           completedAt: null,
           kpiScore: null,
-          kpiQualityScore: 5,
+          kpiAccuracyScore: 0,
+          kpiQualityScore: 0,
           kpiCommunicationScore: 0,
           kpiCreativityScore: 0,
-          kpiTimelinessScore: 5,
+          kpiTimelinessScore: 0,
           kpiResponsivenessScore: 0,
           kpiDocumentationScore: 0,
           isDelayedForOther: 0,
@@ -1684,6 +1697,14 @@ export const appRouter = router({
           priority: input.priority,
           status: "Belum Mulai",
           isRecurring: input.isRecurring || 0,
+          kpiScore: null,
+          kpiAccuracyScore: 0,
+          kpiCommunicationScore: 0,
+          kpiCreativityScore: 0,
+          kpiQualityScore: 0,
+          kpiTimelinessScore: 0,
+          kpiResponsivenessScore: 0,
+          kpiDocumentationScore: 0,
         });
         return { success: true };
       }),
@@ -1696,16 +1717,18 @@ export const appRouter = router({
 
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
-        const completedAt = new Date();
-        const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
+        // Submission is intentionally kept pending. Final KPI values are written only by reviewAndCompleteTask.
         await db.update(tasks).set({
-          status: "Selesai",
-          completedAt,
-          kpiTimelinessScore: isExcludedFromKpi("Selesai", existingTask.isDelayedForOther)
-            ? 0
-            : timelinessScoreFromDates(existingTask.dueDate, completedAt),
-          kpiResponsivenessScore: responsivenessScoreFromDates(existingTask.createdAt, existingTask.startedAt),
-          kpiDocumentationScore: documentationScoreFromEvidence({ proofPhotoUrl: existingTask.proofPhotoUrl, ...evidence }),
+          status: "Submit Done",
+          completedAt: null,
+          kpiScore: null,
+          kpiAccuracyScore: 0,
+          kpiCommunicationScore: 0,
+          kpiCreativityScore: 0,
+          kpiQualityScore: 0,
+          kpiTimelinessScore: 0,
+          kpiResponsivenessScore: 0,
+          kpiDocumentationScore: 0,
         }).where(eq(tasks.id, input.id));
         return { success: true };
       }),
@@ -1728,9 +1751,15 @@ export const appRouter = router({
         await db.update(tasks).set({
           status: "Sedang Dikerjakan", // dikembalikan ke staff untuk dikerjakan ulang
           completedAt: null,
-          kpiTimelinessScore: 5,
+          kpiScore: null,
+          kpiAccuracyScore: 0,
+          kpiCommunicationScore: 0,
+          kpiCreativityScore: 0,
+          kpiQualityScore: 0,
+          kpiTimelinessScore: 0,
+          kpiResponsivenessScore: 0,
+          kpiDocumentationScore: 0,
           revisionCount: revision.revisionCount,
-          kpiQualityScore: revision.kpiQualityScore,
           adminReviewNotes: input.adminReviewNotes,
         }).where(eq(tasks.id, input.id));
 

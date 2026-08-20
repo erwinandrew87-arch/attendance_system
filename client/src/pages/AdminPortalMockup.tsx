@@ -4,6 +4,7 @@ import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roomBookingDisplay";
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
+import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -677,11 +678,12 @@ export default function AdminPortalMockup() {
   };
   const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasks.map((task) => task.staffName))), [liveTasks]);
   const filteredTasks = useMemo(() => liveTasks.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasks, taskStatusFilter, taskStaffFilter]);
+  const reviewedTasks = useMemo(() => liveTasks.filter(isAdminReviewedTask), [liveTasks]);
   const averageKpi = useMemo(() => {
-    const validTasks = liveTasks.filter((task: any) => !task.isDelayedForOther && task.status !== "Tertunda");
-    const scores = validTasks.map((task) => Number.parseFloat(String(task.kpiScore ?? "").split("/")[0])).filter((score) => Number.isFinite(score));
+    const scores = reviewedTasks.map((task: any) => Number.parseFloat(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score));
     return scores.length ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) : "—";
-  }, [liveTasks]);
+  }, [reviewedTasks]);
+  const averageReviewedMetricPercent = (field: "kpiResponsivenessScore" | "kpiQualityScore") => reviewedMetricPercent(reviewedTasks, field);
   const liveRequests = useMemo(() => (leaveQuery.data ?? []).map((request) => ({
     id: request.id,
     name: request.personName,
@@ -859,8 +861,8 @@ export default function AdminPortalMockup() {
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   <MetricCard icon={Sparkles} label="KPI Rata-Rata Tim" value={isLiveAdmin && averageKpi !== "—" ? `${averageKpi}/5` : "0 / Belum Dinilai"} detail="Skor gabungan 6 indikator kinerja" tone="gold" />
-                  <MetricCard icon={TrendingUp} label="Tingkat Responsivitas Rata-Rata" value={isLiveAdmin && rawTasks.some((t: any) => t.status === "Selesai") ? `${Math.round(rawTasks.filter((t: any) => t.status === "Selesai").length / Math.max(1, rawTasks.length) * 100)}%` : "0% (Belum Dinilai)"} detail="Kecepatan respon terhadap tugas selesai" tone="green" />
-                  <MetricCard icon={ClipboardList} label="Kualitas Kerja Rata-Rata" value={isLiveAdmin && rawTasks.some((t: any) => t.status === "Selesai") ? `${Math.round(rawTasks.filter((t: any) => t.status === "Selesai").length / Math.max(1, rawTasks.length) * 100)}%` : "0% (Belum Dinilai)"} detail="Berdasarkan review hasil kerja atasan" tone="blue" />
+                  <MetricCard icon={TrendingUp} label="Tingkat Responsivitas Rata-Rata" value={isLiveAdmin && averageReviewedMetricPercent("kpiResponsivenessScore") !== null ? `${averageReviewedMetricPercent("kpiResponsivenessScore")}%` : "0% (Belum Dinilai)"} detail="Kecepatan respon setelah review atasan" tone="green" />
+                  <MetricCard icon={ClipboardList} label="Kualitas Kerja Rata-Rata" value={isLiveAdmin && averageReviewedMetricPercent("kpiQualityScore") !== null ? `${averageReviewedMetricPercent("kpiQualityScore")}%` : "0% (Belum Dinilai)"} detail="Berdasarkan review hasil kerja atasan" tone="blue" />
                 </section>
 
                 <section className="rounded-2xl border border-amber-100/90 bg-white/90 p-5 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
@@ -868,12 +870,16 @@ export default function AdminPortalMockup() {
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {activeStaff.map((employee: any) => {
                       const staffTasks = rawTasks.filter((t: any) => t.staffName === employee.name || t.assignee === employee.name);
-                      const evaluatedTasks = staffTasks.filter((t: any) => t.status === "Selesai");
+                      // A staff submission is stored as 'Submit Done'; only reviewAndCompleteTask writes kpiScore and final KPI fields.
+                      const evaluatedTasks = staffTasks.filter(isAdminReviewedTask);
                       const hasEvidence = evaluatedTasks.length > 0;
-                      // If tasks are reset to pending or not yet evaluated by admin, score must be 0 or null
-                      const qualityScore = hasEvidence && evaluatedTasks[0]?.qualityScore ? Number(evaluatedTasks[0].qualityScore) : (hasEvidence ? Math.round((evaluatedTasks.length / Math.max(1, staffTasks.length)) * 80) : null);
-                      const responsiveness = hasEvidence && evaluatedTasks[0]?.responsiveness ? Number(evaluatedTasks[0].responsiveness) : (hasEvidence ? 75 : null);
-                      // If all tasks are not 'Selesai' (e.g. after reset), hasEvidence is false so it correctly shows 'Belum ada tugas selesai / Belum Dinilai'
+                      const reviewedTaskScores = evaluatedTasks.map((task: any) => ({
+                        quality: Number(task.kpiQualityScore),
+                        responsiveness: Number(task.kpiResponsivenessScore),
+                      })).filter((score: any) => Number.isFinite(score.quality) && Number.isFinite(score.responsiveness));
+                      const qualityScore = reviewedTaskScores.length ? Math.round((reviewedTaskScores.reduce((sum: number, score: any) => sum + score.quality, 0) / reviewedTaskScores.length) / 5 * 100) : null;
+                      const responsiveness = reviewedTaskScores.length ? Math.round((reviewedTaskScores.reduce((sum: number, score: any) => sum + score.responsiveness, 0) / reviewedTaskScores.length) / 5 * 100) : null;
+                      // If all tasks are not admin-reviewed, hasEvidence is false so it correctly shows 'Belum ada tugas selesai / Belum Dinilai'
                       return (
                         <div key={employee.id || employee.name} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                           <div className="flex items-center justify-between">
