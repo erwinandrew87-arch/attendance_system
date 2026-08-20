@@ -1025,7 +1025,7 @@ export const appRouter = router({
                   if (!d) continue;
                   const checkIn = reportCellText(row.getCell(2).value) || "-";
                   const checkOut = reportCellText(row.getCell(3).value) || "-";
-                  const status = checkIn !== "-" ? (checkIn > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir";
+                  const status = (checkIn && checkIn !== "-") ? (checkIn > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir";
                   attendanceRecords.push({
                     date: isoDateToDisplay(d),
                     staff: sheetName,
@@ -1139,7 +1139,7 @@ export const appRouter = router({
             staff: name,
             checkIn: rec.check_in !== "-" ? rec.check_in : "-",
             checkOut: rec.check_out !== "-" ? rec.check_out : "-",
-            status: rec.check_in !== "-" ? (rec.check_in > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir",
+                  status: rec.check_in && rec.check_in !== "-" ? (rec.check_in > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir",
           });
         }
       }
