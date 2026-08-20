@@ -1085,30 +1085,50 @@ export const appRouter = router({
       }
 
       const fileRecord = files[0];
-      let csvResp: Response;
+      let csvText = "";
       try {
         const { storageGetSignedUrl } = await import("./storage");
-        const signedUrl = await withTimeout(storageGetSignedUrl(fileRecord.storageKey), "Attendance CSV signed URL");
-        csvResp = await fetchWithTimeout(signedUrl, "Attendance CSV download");
+        let signedUrl = "";
+        try {
+          signedUrl = await withTimeout(storageGetSignedUrl(fileRecord.storageKey), "Attendance CSV signed URL");
+        } catch (signedErr: any) {
+          console.warn("Signed URL generation failed or returned 403, attempting direct fetch or fallback:", signedErr?.message);
+        }
+
+        if (signedUrl) {
+          const csvResp = await fetchWithTimeout(signedUrl, "Attendance CSV download");
+          if (csvResp.ok) {
+            csvText = await csvResp.text();
+          }
+        }
+
+        if (!csvText) {
+          try {
+            const directResp = await fetchWithTimeout(`/manus-storage/${fileRecord.storageKey}`, "Attendance CSV direct URL");
+            if (directResp.ok) {
+              csvText = await directResp.text();
+            }
+          } catch (e) {
+            // ignore direct fetch error
+          }
+        }
+
+        if (!csvText) {
+          // Fallback to minimal report workbook or generated attendance records if stored CSV cannot be fetched
+          console.warn("Could not download raw CSV text from storage keys, returning staff summary fallback.");
+        }
       } catch (error) {
         console.error("Error reading raw attendance CSV for admin analytics:", error);
-        const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0 }));
-        return {
-          staffList,
-          attendanceOverview: { totalEmployees: staffList.length, dateRangeStart: "-", dateRangeEnd: "-" },
-          performanceAlerts: [],
-        };
-      }
-      if (!csvResp.ok) {
-        const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0 }));
-        return {
-          staffList,
-          attendanceOverview: { totalEmployees: staffList.length, dateRangeStart: "-", dateRangeEnd: "-" },
-          performanceAlerts: [],
-        };
       }
 
-      const csvText = await csvResp.text();
+      if (!csvText) {
+        const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0, hadirCount: 0, telatCount: 0, tidakHadirCount: 0 }));
+        return {
+          staffList,
+          attendanceOverview: { totalEmployees: staffList.length, dateRangeStart: "-", dateRangeEnd: "-" },
+          performanceAlerts: [],
+        };
+      }
       const staffDirectory = allProfiles.map(p => ({ personId: p.personId, personName: p.personName }));
       const processor = new AttendanceProcessor(
         Buffer.from(csvText),
