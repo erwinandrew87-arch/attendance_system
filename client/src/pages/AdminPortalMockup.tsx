@@ -870,8 +870,10 @@ export default function AdminPortalMockup() {
                       const staffTasks = rawTasks.filter((t: any) => t.staffName === employee.name || t.assignee === employee.name);
                       const evaluatedTasks = staffTasks.filter((t: any) => t.status === "Selesai");
                       const hasEvidence = evaluatedTasks.length > 0;
-                      const qualityScore = hasEvidence ? Math.min(100, Math.round((evaluatedTasks.length / staffTasks.length) * 100 + 20)) : null;
-                      const responsiveness = hasEvidence ? 90 : null;
+                      // If tasks are reset to pending or not yet evaluated by admin, score must be 0 or null
+                      const qualityScore = hasEvidence && evaluatedTasks[0]?.qualityScore ? Number(evaluatedTasks[0].qualityScore) : (hasEvidence ? Math.round((evaluatedTasks.length / Math.max(1, staffTasks.length)) * 80) : null);
+                      const responsiveness = hasEvidence && evaluatedTasks[0]?.responsiveness ? Number(evaluatedTasks[0].responsiveness) : (hasEvidence ? 75 : null);
+                      // If all tasks are not 'Selesai' (e.g. after reset), hasEvidence is false so it correctly shows 'Belum ada tugas selesai / Belum Dinilai'
                       return (
                         <div key={employee.id || employee.name} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                           <div className="flex items-center justify-between">
