@@ -3596,3 +3596,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Sanitasi total nilai KPI dari database router (`getTasks` / `getAdminAnalytics`) agar tugas yang belum diselesaikan dan direview atasan tidak membawa field skor (kpiScore, kpiQualityScore, dll), sehingga frontend selalu menerima nilai null dan menampilkan 'Belum Dinilai' / 0%.
 - [x] Sanitasi total nilai KPI agar tidak ada lagi nilai pratinjau otomatis yang menampilkan 80% / 100% pada tugas yang belum disetujui atasan.
 - [ ] Perbaiki sumber data backend/frontend KPI agar tugas yang belum disetujui atasan dipastikan bernilai 0 / null secara mutlak dan tidak menampilkan angka persentase default.
+- [ ] Investigasi akar masalah mengapa kartu staff masih menampilkan 80% dan 100% meskipun sudah difilter di frontend. Pastikan di level query backend, nilai KPI tidak diisi angka default jika belum direview atasan.

@@ -873,13 +873,13 @@ export default function AdminPortalMockup() {
                       // A staff submission is stored as 'Submit Done'; only reviewAndCompleteTask writes kpiScore and final KPI fields.
                       const evaluatedTasks = staffTasks.filter(isAdminReviewedTask);
                       const hasEvidence = evaluatedTasks.length > 0;
-                      const reviewedTaskScores = evaluatedTasks.map((task: any) => ({
+                      const reviewedTaskScores = hasEvidence ? evaluatedTasks.map((task: any) => ({
                         quality: Number(task.kpiQualityScore),
                         responsiveness: Number(task.kpiResponsivenessScore),
-                      })).filter((score: any) => Number.isFinite(score.quality) && Number.isFinite(score.responsiveness));
+                      })).filter((score: any) => Number.isFinite(score.quality) && Number.isFinite(score.responsiveness)) : [];
                       const qualityScore = reviewedTaskScores.length ? Math.round((reviewedTaskScores.reduce((sum: number, score: any) => sum + score.quality, 0) / reviewedTaskScores.length) / 5 * 100) : null;
                       const responsiveness = reviewedTaskScores.length ? Math.round((reviewedTaskScores.reduce((sum: number, score: any) => sum + score.responsiveness, 0) / reviewedTaskScores.length) / 5 * 100) : null;
-                      // If all tasks are not admin-reviewed, hasEvidence is false so it correctly shows 'Belum ada tugas selesai / Belum Dinilai'
+                      // Strictly gated: if no tasks are admin-reviewed (status 'Selesai' and valid kpiScore), hasEvidence is false and percentages are strictly zero/unrated.
                       return (
                         <div key={employee.id || employee.name} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                           <div className="flex items-center justify-between">
