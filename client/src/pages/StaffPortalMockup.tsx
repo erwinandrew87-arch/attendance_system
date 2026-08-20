@@ -1648,9 +1648,21 @@ function StaffRoomManagerDashboard() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Button type="button" variant="outline" size="sm" onClick={() => openEditModal(b)} className="border-amber-200 bg-white text-slate-700 hover:bg-amber-50 text-xs">
-                          Kelola / Ubah
-                        </Button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {b.status === "Pending" && (
+                            <>
+                              <Button type="button" size="sm" onClick={() => updateStatusMutation.mutate({ bookingId: b.id, status: "Disetujui", adminNotes: "" })} className="bg-emerald-600 text-white hover:bg-emerald-700 text-xs h-8 px-2.5">
+                                Setujui
+                              </Button>
+                              <Button type="button" size="sm" onClick={() => updateStatusMutation.mutate({ bookingId: b.id, status: "Ditolak", adminNotes: "" })} className="bg-rose-600 text-white hover:bg-rose-700 text-xs h-8 px-2.5">
+                                Tolak
+                              </Button>
+                            </>
+                          )}
+                          <Button type="button" variant="outline" size="sm" onClick={() => openEditModal(b)} className="border-amber-200 bg-white text-slate-700 hover:bg-amber-50 text-xs h-8">
+                            Kelola / Ubah
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}

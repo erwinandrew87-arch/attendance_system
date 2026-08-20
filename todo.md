@@ -3615,3 +3615,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki pemeriksaan otorisasi .Akses ditolak. pada seluruh mutasi task di server/routers.ts (seperti updateTaskDetails, updateTaskStatus, addActivity) agar konsisten menggunakan `isTaskAssignedToStaff`.
 - [x] Tingkatkan fitur Ekspor Laporan Admin ke PDF dengan grafik visual, pie chart distribusi kehadiran, ringkasan KPI, dan tabel detail per staff.
 - [x] Perbolehkan staff yang diberi wewenang (canManageRooms = 1) untuk menyetujui atau menolak pemesanan ruangan di server/routers.ts.
+- [x] Tambahkan tombol 'Setujui' dan 'Tolak' secara langsung di tabel manajemen pemesanan ruangan pada portal staff (StaffPortalMockup.tsx).
