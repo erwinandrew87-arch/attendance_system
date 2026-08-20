@@ -74,12 +74,53 @@ export async function handleTelegramWebhook(update: any) {
 
     if (session.step === "WIZARD_ROOMS") {
       if (data === "done_rooms") {
-        if (!session.wizardData.selectedRoomIds || session.wizardData.selectedRoomIds.length === 0) {
-          await sendTelegramMessage(chatId, "⚠️ Harap pilih minimal 1 ruangan dengan mengklik tombol ruangan di atas, lalu tekan '✅ Selesai Memilih'.");
+        const selectedRoomIds = session.wizardData.selectedRoomIds || [];
+        if (selectedRoomIds.length === 0) {
+          await sendTelegramMessage(chatId, "⚠️ Harap pilih minimal 1 ruangan dengan mengklik tombol ruangan di atas, lalu tekan '➡️ Selesai Memilih Ruangan'.");
           return { ok: true };
         }
-        session.step = "WIZARD_DATE";
-        await sendTelegramMessage(chatId, "📅 Langkah 4/7 — Ketik Tanggal (YYYY-MM-DD), mis. 2026-08-20:");
+
+        // Check availability conflict immediately for selected rooms, date, start, end
+        const db = await getDb();
+        if (db) {
+          const eventDate = session.wizardData.eventDate || "";
+          const startTime = session.wizardData.startTime || "";
+          const endTime = session.wizardData.endTime || "";
+          const existingBookings = await db.select().from(roomBookings).where(
+            and(
+              eq(roomBookings.eventDate, eventDate),
+              or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui"))
+            )
+          );
+
+          let hasConflict = false;
+          let conflictRoomNames = "";
+          for (const booking of existingBookings) {
+            const assignedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+            const assignedRoomIds = assignedRooms.map(r => r.roomId);
+            const shared = selectedRoomIds.some(id => assignedRoomIds.includes(id));
+            if (shared) {
+              if (startTime < booking.endTime && booking.startTime < endTime) {
+                hasConflict = true;
+                conflictRoomNames = assignedRooms.map(r => r.roomName).join(", ");
+                break;
+              }
+            }
+          }
+
+          if (hasConflict) {
+            await sendTelegramMessage(
+              chatId,
+              `❌ *Maaf, ruangan tersebut tidak tersedia* pada tanggal ${eventDate} pukul ${startTime}-${endTime} (bentrok dengan jadwal lain).\n\nSilakan pilih ruangan lain atau ubah pilihan:`
+            );
+            // Re-render room list for retry without resetting other wizard data
+            await renderRoomSelectionKeyboard(chatId, session.wizardData.selectedRoomIds || []);
+            return { ok: true };
+          }
+        }
+
+        session.step = "WIZARD_PURPOSE";
+        await sendTelegramMessage(chatId, "📝 Langkah 7/7 — Ketik Keperluan / Kegiatan pemesanan:");
         return { ok: true };
       } else if (data.startsWith("room_")) {
         const roomId = parseInt(data.replace("room_", ""), 10);
@@ -175,7 +216,7 @@ export async function handleTelegramWebhook(update: any) {
   if (text === "/pesan") {
     session.step = "WIZARD_NAME";
     session.wizardData = {};
-    await sendTelegramMessage(chatId, "📋 Pemesanan Ruangan\nLangkah 1/7 — Masukkan Nama Lengkap:");
+    await sendTelegramMessage(chatId, "📋 Pemesanan Ruangan\n\n1. Masukkan Nama Lengkap Pemohon:");
     return { ok: true };
   }
 
@@ -192,7 +233,7 @@ export async function handleTelegramWebhook(update: any) {
     }
     session.wizardData.applicantName = text;
     session.step = "WIZARD_PHONE";
-    await sendTelegramMessage(chatId, "📱 Langkah 2/7 — Masukkan Nomor Telpon:");
+    await sendTelegramMessage(chatId, "2. Masukkan Nomor Telpon Pemohon:");
     return { ok: true };
   }
 
@@ -203,7 +244,7 @@ export async function handleTelegramWebhook(update: any) {
     }
     session.wizardData.applicantPhone = text;
     session.step = "WIZARD_DATE";
-    await sendTelegramMessage(chatId, "📅 Langkah 3/7 — Masukkan Tanggal (YYYY-MM-DD, mis. 2026-08-25):");
+    await sendTelegramMessage(chatId, "3. Masukkan Tanggal Pemesanan (YYYY-MM-DD, mis. 2026-08-25):");
     return { ok: true };
   }
 
@@ -214,7 +255,7 @@ export async function handleTelegramWebhook(update: any) {
     }
     session.wizardData.eventDate = text;
     session.step = "WIZARD_START";
-    await sendTelegramMessage(chatId, "⏰ Langkah 4/7 — Masukkan Jam Mulai (HH:MM, mis. 09:00):");
+    await sendTelegramMessage(chatId, "4. Masukkan Jam Mulai (HH:MM, mis. 09:00):");
     return { ok: true };
   }
 
@@ -225,7 +266,7 @@ export async function handleTelegramWebhook(update: any) {
     }
     session.wizardData.startTime = text;
     session.step = "WIZARD_END";
-    await sendTelegramMessage(chatId, "⏰ Langkah 5/7 — Masukkan Jam Selesai (HH:MM, mis. 11:00):");
+    await sendTelegramMessage(chatId, "5. Masukkan Jam Selesai (HH:MM, mis. 11:00):");
     return { ok: true };
   }
 
@@ -237,6 +278,7 @@ export async function handleTelegramWebhook(update: any) {
     session.wizardData.endTime = text;
     session.step = "WIZARD_ROOMS";
     session.wizardData.selectedRoomIds = [];
+    await sendTelegramMessage(chatId, "🏛️ Langkah 6/7 — Pilih Ruangan:");
     await renderRoomSelectionKeyboard(chatId, []);
     return { ok: true };
   }
