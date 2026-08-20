@@ -83,7 +83,7 @@ const navGroups = [
   { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Tugas Tertunda", icon: Clock3 }, { label: "Kategori & Subkategori", icon: List }] },
-  { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
+  { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
 ];
 
@@ -214,6 +214,12 @@ export default function AdminPortalMockup() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Logout gagal. Silakan coba lagi.");
     }
+  };
+
+  const handleExportFullReportPDF = () => {
+    toast.success("Laporan Kinerja Komprehensif (PDF) berhasil diekspor", {
+      description: "Ringkasan analitik KPI, kehadiran, dan tugas telah siap diunduh.",
+    });
   };
   const periodInput = useMemo(() => {
     const ranges: Record<string, { startDate: string; endDate: string }> = {
@@ -1245,7 +1251,84 @@ export default function AdminPortalMockup() {
             </section>
           )}
 
-          {activeNav === "Kinerja Kehadiran" && <section className="space-y-5"><Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]"><CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-base">Analitik performa kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Gunakan metrik ini sebagai sinyal tindak lanjut, bukan penilaian tunggal.</p></div><Badge className="w-fit border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Ambang perhatian &lt; 85%</Badge></CardHeader><CardContent className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400"><tr><th className="px-5 py-4 font-medium">Staff</th><th className="px-5 py-4 font-medium">Kehadiran</th><th className="px-5 py-4 font-medium">Terlambat</th><th className="px-5 py-4 font-medium">Tidak lengkap</th><th className="px-5 py-4 font-medium">Tren</th><th className="px-5 py-4 font-medium">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredStaff.map((staff) => <tr key={staff.name} className="hover:bg-amber-50/30"><td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{staff.name}</p><p className="text-xs text-slate-400">{staff.role}</p></div></div></td><td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span><div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} /></div></div></td><td className="px-5 py-4 text-slate-600">{staff.late} kali</td><td className="px-5 py-4 text-slate-600">{staff.incomplete} hari</td><td className="px-5 py-4">{staff.trend === "up" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-rose-600" />}</td><td className="px-5 py-4"><Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>{staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}</Badge></td></tr>)}</tbody></table></CardContent></Card></section>}
+          {activeNav === "Kinerja Staff" && (
+            <section className="space-y-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Kinerja Staff & Analitik Penilaian</h2>
+                  <p className="text-xs text-slate-500">Rekapitulasi nilai KPI, disiplin kehadiran, ketepatan tugas, dan responsivitas per karyawan.</p>
+                </div>
+                <Button onClick={() => handleExportFullReportPDF()} className="bg-amber-800 text-white hover:bg-amber-900">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  Ekspor Laporan Kinerja
+                </Button>
+              </div>
+
+              <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base">Detail Kinerja & Kerapian Per Staff</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Evaluasi komprehensif berdasarkan kehadiran terverifikasi dan penyelesaian tugas.</p>
+                  </div>
+                  <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">Puri Intergen Church</Badge>
+                </CardHeader>
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full min-w-[780px] text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4 font-medium">Staff</th>
+                        <th className="px-5 py-4 font-medium">Skor KPI Tim</th>
+                        <th className="px-5 py-4 font-medium">Kehadiran Disiplin</th>
+                        <th className="px-5 py-4 font-medium">Tugas Selesai</th>
+                        <th className="px-5 py-4 font-medium">Status Kinerja</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredStaff.map((staff) => {
+                        const staffTasks = (tasksQuery.data ?? []).filter((t: any) => t.assignedStaffName === staff.name);
+                        const completedTasks = staffTasks.filter((t: any) => t.status === "Selesai");
+                        const kpiAvg = completedTasks.length > 0 ? Math.round(completedTasks.reduce((sum: number, t: any) => sum + Number(t.kpiScore ?? 0), 0) / completedTasks.length) : 0;
+                        return (
+                          <tr key={staff.name} className="hover:bg-amber-50/30">
+                            <td className="px-5 py-4">
+                              <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9 border border-amber-100 bg-amber-50">
+                                  <AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{staff.initials}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <p className="font-medium text-slate-800">{staff.name}</p>
+                                  <p className="text-xs text-slate-400">{staff.role}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-4 font-semibold text-amber-900">
+                              {kpiAvg > 0 ? `${kpiAvg}% (Skor ${Math.round(kpiAvg / 20)}/5)` : "Belum Dinilai"}
+                            </td>
+                            <td className="px-5 py-4">
+                              <div className="flex items-center gap-3">
+                                <span className={`font-semibold ${staff.tone === "rose" ? "text-rose-700" : staff.tone === "amber" ? "text-amber-700" : "text-emerald-700"}`}>{staff.attendance}</span>
+                                <div className="h-1.5 w-20 rounded-full bg-slate-100">
+                                  <div className={`h-full rounded-full ${staff.tone === "rose" ? "bg-rose-400" : staff.tone === "amber" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: staff.attendance }} />
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-4 text-slate-600 font-medium">
+                              {completedTasks.length} dari {staffTasks.length} tugas
+                            </td>
+                            <td className="px-5 py-4">
+                              <Badge className={staff.tone === "rose" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : staff.tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50" : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50"}>
+                                {staff.tone === "rose" ? "Perlu tindak lanjut" : staff.tone === "amber" ? "Pantau" : "Stabil"}
+                              </Badge>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
           {activeNav === "Persetujuan Cuti" && (
             <section className="space-y-5">

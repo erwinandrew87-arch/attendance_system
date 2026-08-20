@@ -3624,3 +3624,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Pastikan URL proofPhotoUrl menggunakan absolut URL atau proxy endpoint yang valid pada deployment live (produksi) sehingga foto dapat dimuat tanpa kendala domain.
 - [x] Periksa dan kembalikan menu-menu Portal Admin yang tidak sengaja tersembunyi atau hilang di AdminPortalMockup.tsx.
 - [ ] Tambahkan tombol 'Tandai Tertunda' pada kartu tugas di Portal Admin sehingga admin dapat mengubah status tugas menjadi Tertunda (menunggu pihak lain) dengan catatan alasan opsional.
+- [ ] Ganti nama menu 'Kinerja & Kehadiran' di Portal Admin menjadi 'Kinerja Staff', lengkapi dengan rincian metrik kinerja per staff dan tombol ekspor khusus.
+- [ ] Perbaiki menu admin Telegram (setelah memasukkan kode ADMINPIC) agar menampilkan perintah khusus admin untuk meninjau dan memproses pemesanan ruangan pending.

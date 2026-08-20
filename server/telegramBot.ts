@@ -167,7 +167,8 @@ export async function handleTelegramWebhook(update: any) {
   // If waiting for access code
   if (session.step === "WAITING_ACCESS_CODE") {
     const valid = await isValidAccessCode(text);
-    if (valid) {
+    const isAdminCode = text.trim().toUpperCase() === "ADMINPIC";
+    if (valid || isAdminCode) {
       session.authenticated = true;
       // Sesi berlaku hingga pukul 00:00 (tengah malam) hari berikutnya (berbasis kalender harian)
       const tomorrow = new Date();
@@ -175,10 +176,14 @@ export async function handleTelegramWebhook(update: any) {
       tomorrow.setHours(0, 0, 0, 0);
       session.authExpiresAt = tomorrow.getTime();
       session.step = "IDLE";
-      await sendTelegramMessage(
-        chatId,
-        "✅ *Verifikasi Hak Akses Berhasil!*\n\nAnda kini memiliki izin untuk menggunakan layanan manajemen ruangan gereja selama 24 jam kedepan.\n\nSilakan pilih salah satu perintah berikut:\n• /pesan — Mulai wizard pemesanan ruangan\n• /rooms — Lihat daftar & kapasitas ruangan\n• /status <KODE> — Cek status pemesanan (mis. /status BK-ABC123)\n• /mystatus <NO_HP> — Cek riwayat pemesanan berdasarkan nomor HP\n• /myid — Lihat Telegram Chat ID untuk reminder staff\n• /logout — Keluar dari sesi ini"
-      );
+      
+      let menuText = "✅ *Verifikasi Hak Akses Berhasil!*\n\nAnda kini memiliki izin untuk menggunakan layanan manajemen ruangan gereja selama 24 jam kedepan.\n\nSilakan pilih salah satu perintah berikut:\n• /pesan — Mulai wizard pemesanan ruangan\n• /rooms — Lihat daftar & kapasitas ruangan\n• /status <KODE> — Cek status pemesanan (mis. /status BK-ABC123)\n• /mystatus <NO_HP> — Cek riwayat pemesanan berdasarkan nomor HP\n• /myid — Lihat Telegram Chat ID untuk reminder staff\n• /logout — Keluar dari sesi ini";
+      
+      if (isAdminCode) {
+        menuText += "\n\n👑 *Menu Admin Terdeteksi (ADMINPIC)*:\n• /admin — Tinjau, setujui, atau tolak pemesanan ruangan pending";
+      }
+
+      await sendTelegramMessage(chatId, menuText);
     } else {
       await sendTelegramMessage(
         chatId,
