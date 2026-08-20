@@ -2487,9 +2487,15 @@ export const appRouter = router({
         adminNotes: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') throw new Error("Unauthorized");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+
+        if (ctx.user.role !== 'admin') {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!profile || profile.canManageRoomBooking !== true) {
+            throw new Error("Anda tidak memiliki hak akses untuk mengelola atau menyetujui pemesanan ruangan.");
+          }
+        }
 
         const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId));
         if (!targetBooking) throw new Error("Booking tidak ditemukan");

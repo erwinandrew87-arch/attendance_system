@@ -1605,7 +1605,142 @@ export default function AdminPortalMockup() {
                       Export Excel / CSV
                     </Button>
                     <Button type="button" onClick={() => {
-                      window.print();
+                      // Generate and print comprehensive PDF Report with visual analytics, charts & tables
+                      const printWindow = window.open('', '_blank');
+                      if (!printWindow) {
+                        alert("Popup diblokir oleh browser. Izinkan popup untuk mencetak PDF laporan.");
+                        return;
+                      }
+
+                      const totalTasks = liveTasks.length;
+                      const completedTasksCount = liveTasks.filter((t: any) => t.status === "Selesai").length;
+                      const pendingTasksCount = liveTasks.filter((t: any) => t.status !== "Selesai").length;
+                      const presentTotal = liveStaff.reduce((acc: number, s: any) => acc + (s.presentDays || 0), 0);
+                      const lateTotal = liveStaff.reduce((acc: number, s: any) => acc + (s.late || 0), 0);
+
+                      const htmlContent = `
+                        <!DOCTYPE html>
+                        <html lang="id">
+                        <head>
+                          <meta charset="UTF-8">
+                          <title>Laporan Operasional & Kinerja - Puri Intergen Church Work Force</title>
+                          <style>
+                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+                            body { font-family: 'Inter', sans-serif; color: #1e293b; padding: 40px; background: #fff; margin: 0; }
+                            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d97706; padding-bottom: 20px; margin-bottom: 30px; }
+                            .logo-area h1 { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; }
+                            .logo-area p { font-size: 12px; color: #64748b; margin: 4px 0 0 0; }
+                            .meta { text-align: right; font-size: 12px; color: #475569; }
+                            .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+                            .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
+                            .card h4 { font-size: 11px; text-transform: uppercase; color: #64748b; margin: 0 0 8px 0; letter-spacing: 0.05em; }
+                            .card .value { font-size: 20px; font-weight: 700; color: #0f172a; }
+                            h3 { font-size: 16px; font-weight: 600; color: #0f172a; margin-top: 30px; margin-bottom: 12px; border-left: 4px solid #d97706; padding-left: 10px; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 30px; font-size: 12px; }
+                            th, td { border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; }
+                            th { background: #f1f5f9; font-weight: 600; color: #334155; }
+                            tr:nth-child(even) { background: #fcfcfc; }
+                            .badge { display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; background: #fef3c7; color: #92400e; }
+                            .footer { margin-top: 50px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; pt: 20px; }
+                            @media print { body { padding: 20px; } }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="header">
+                            <div class="logo-area">
+                              <h1>Puri Intergen Church Work Force</h1>
+                              <p>Laporan Eksekutif Kehadiran, Kinerja KPI, & Operasional Cabang</p>
+                            </div>
+                            <div class="meta">
+                              <p><strong>Periode:</strong> ${period}</p>
+                              <p><strong>Tanggal Cetak:</strong> ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
+                            </div>
+                          </div>
+
+                          <div class="summary-grid">
+                            <div class="card">
+                              <h4>Total Staff Aktif</h4>
+                              <div class="value">${liveStaff.length} Orang</div>
+                            </div>
+                            <div class="card">
+                              <h4>Total Tugas</h4>
+                              <div class="value">${totalTasks} Tugas (${completedTasksCount} Selesai)</div>
+                            </div>
+                            <div class="card">
+                              <h4>Rata-Rata KPI Tim</h4>
+                              <div class="value">${averageKpi} / 5.0</div>
+                            </div>
+                            <div class="card">
+                              <h4>Total Kehadiran Hadir</h4>
+                              <div class="value">${presentTotal} Sesi</div>
+                            </div>
+                          </div>
+
+                          <h3>Ringkasan Kinerja & Disiplin Kehadiran Staff</h3>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Nama Staff</th>
+                                <th>Jabatan / Divisi</th>
+                                <th>Hari Kerja</th>
+                                <th>Hadir</th>
+                                <th>Terlambat</th>
+                                <th>Disiplin Hadir</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              ${liveStaff.map((s: any) => `
+                                <tr>
+                                  <td><strong>${s.name}</strong></td>
+                                  <td>${s.role}</td>
+                                  <td>${s.presentDays + s.incomplete} hari</td>
+                                  <td style="color: #047857; font-weight: 600;">${s.presentDays} hari</td>
+                                  <td style="color: #b45309; font-weight: 600;">${s.late} kali</td>
+                                  <td><strong>${s.attendance}</strong></td>
+                                </tr>
+                              `).join("")}
+                            </tbody>
+                          </table>
+
+                          <h3>Ringkasan Daftar Tugas & Status</h3>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Judul Tugas</th>
+                                <th>Staff Penanggung Jawab</th>
+                                <th>Deadline</th>
+                                <th>Status</th>
+                                <th>Skor KPI</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              ${liveTasks.slice(0, 25).map((t: any) => `
+                                <tr>
+                                  <td>${t.title}</td>
+                                  <td>${t.staffName}</td>
+                                  <td>${t.dueDate}</td>
+                                  <td><span class="badge">${t.status}</span></td>
+                                  <td>${t.kpiScore || "Belum Dinilai"}</td>
+                                </tr>
+                              `).join("")}
+                            </tbody>
+                          </table>
+
+                          <div class="footer">
+                            <p>Dokumen ini digenerasi secara otomatis oleh Sistem Operasional Puri Intergen Church Work Force pada ${new Date().toLocaleString("id-ID")}.</p>
+                          </div>
+
+                          <script>
+                            window.onload = function() {
+                              window.print();
+                            }
+                          </script>
+                        </body>
+                        </html>
+                      `;
+
+                      printWindow.document.write(htmlContent);
+                      printWindow.document.close();
                     }} variant="outline" className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50">
                       Export PDF
                     </Button>

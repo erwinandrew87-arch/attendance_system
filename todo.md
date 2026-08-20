@@ -3613,3 +3613,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaikan definitif otorisasi upload foto tugas untuk staff Erwin dan akun dengan variasi nama/email/staffId; listTasks dan submitTaskProof kini memakai satu predicate identitas yang sama, dengan regression tests.
 - [x] Perbaiki penyimpanan foto bukti tugas agar mengunggah data base64 ke S3 / object storage (menggunakan `storagePut`) dan hanya menyimpan URL ringkas ke database, mencegah error ukuran kolom `proofPhotoUrl`.
 - [x] Perbaiki pemeriksaan otorisasi .Akses ditolak. pada seluruh mutasi task di server/routers.ts (seperti updateTaskDetails, updateTaskStatus, addActivity) agar konsisten menggunakan `isTaskAssignedToStaff`.
+- [ ] Tingkatkan fitur Ekspor Laporan Admin ke PDF dengan grafik visual, pie chart distribusi kehadiran, ringkasan KPI, dan tabel detail per staff.
+- [x] Perbolehkan staff yang diberi wewenang (canManageRooms = 1) untuk menyetujui atau menolak pemesanan ruangan di server/routers.ts.
