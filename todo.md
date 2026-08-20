@@ -3612,3 +3612,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki state loading upload foto bukti tugas di StaffPortalMockup.tsx agar menggunakan variabel `uploadingTaskId` per tugas, sehingga upload pada satu tugas tidak memicu teks 'Mengunggah...' pada tugas lainnya.
 - [x] Perbaikan definitif otorisasi upload foto tugas untuk staff Erwin dan akun dengan variasi nama/email/staffId; listTasks dan submitTaskProof kini memakai satu predicate identitas yang sama, dengan regression tests.
 - [x] Perbaiki penyimpanan foto bukti tugas agar mengunggah data base64 ke S3 / object storage (menggunakan `storagePut`) dan hanya menyimpan URL ringkas ke database, mencegah error ukuran kolom `proofPhotoUrl`.
+- [x] Perbaiki pemeriksaan otorisasi .Akses ditolak. pada seluruh mutasi task di server/routers.ts (seperti updateTaskDetails, updateTaskStatus, addActivity) agar konsisten menggunakan `isTaskAssignedToStaff`.

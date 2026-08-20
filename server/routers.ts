@@ -1584,6 +1584,14 @@ export const appRouter = router({
 
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
+
+        if (ctx.user.role !== "admin") {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(existingTask, ctx.user, profile)) {
+            throw new Error("Akses ditolak");
+          }
+        }
+
         if ((existingTask.status === "Selesai" || existingTask.status === "Submit Done") && ctx.user.role !== "admin") {
           throw new Error("Tugas yang sudah selesai atau disubmit tidak dapat diubah kembali kecuali melalui review atasan/admin.");
         }
@@ -1630,8 +1638,11 @@ export const appRouter = router({
         if (!db) throw new Error("Database tidak tersedia");
         const [existing] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existing) throw new Error("Tugas tidak ditemukan");
-        if (ctx.user.role !== "admin" && existing.staffId !== String(ctx.user.id)) {
-          throw new Error("Tidak memiliki akses untuk mengubah tugas ini");
+        if (ctx.user.role !== "admin") {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(existing, ctx.user, profile)) {
+            throw new Error("Tidak memiliki akses untuk mengubah tugas ini");
+          }
         }
         await db.update(tasks).set({
           title: input.title,
@@ -1903,7 +1914,12 @@ export const appRouter = router({
         if (!db) throw new Error("Database tidak tersedia");
         const [task] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!task) throw new Error("Tugas tidak ditemukan");
-        if (ctx.user.role !== "admin" && task.staffId !== String(ctx.user.id)) throw new Error("Akses ditolak");
+        if (ctx.user.role !== "admin") {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(task, ctx.user, profile)) {
+            throw new Error("Akses ditolak");
+          }
+        }
         await db.update(tasks).set({
           title: input.title,
           description: input.description || null,
@@ -1933,6 +1949,15 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.taskId)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        if (ctx.user.role !== "admin") {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(task, ctx.user, profile)) {
+            throw new Error("Akses ditolak");
+          }
+        }
 
         await db.insert(taskActivities).values({
           taskId: input.taskId,
