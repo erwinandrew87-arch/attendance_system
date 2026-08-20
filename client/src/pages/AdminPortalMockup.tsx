@@ -8,6 +8,7 @@ import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
 import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
+import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ const navGroups = [
   { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
   { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Tugas Tertunda", icon: Clock3 }, { label: "Kategori & Subkategori", icon: List }] },
-  { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
+  { label: "Absensi & Kinerja", items: [{ label: "Upload CSV Absensi", icon: FileSpreadsheet }, { label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
 ];
 
@@ -1202,6 +1203,17 @@ export default function AdminPortalMockup() {
                   </table>
                 </CardContent>
               </Card>
+            </section>
+          )}
+
+          {activeNav === "Upload CSV Absensi" && (
+            <section className="space-y-5">
+              <div>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">Absensi & Kinerja</p>
+                <h2 className="text-lg font-bold text-slate-900">Upload & Proses CSV Absensi</h2>
+                <p className="mt-1 max-w-2xl text-xs text-slate-500">Unggah data mentah absensi untuk membuat laporan kehadiran per staff. Riwayat laporan dan dataset tersimpan tetap tersedia di halaman ini.</p>
+              </div>
+              <AttendanceUploader />
             </section>
           )}
 

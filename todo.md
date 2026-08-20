@@ -3636,3 +3636,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan regression test dan verifikasi tampilan laporan Kinerja Staff.
 - [x] Hilangkan akun/data Staff Demo (EMP-4N0W3N) dari seluruh filter staff, kalender tugas, dan ringkasan kinerja; staff aktif tetap ditampilkan.
 - [x] Tambahkan regression test dan verifikasi tampilan setelah data demo disaring.
+- [x] Kembalikan menu dan halaman Upload & Proses CSV Absensi di Portal Admin tanpa menghapus halaman Kinerja Staff.
+- [x] Tambahkan regression test dan verifikasi akses/render halaman upload CSV.
