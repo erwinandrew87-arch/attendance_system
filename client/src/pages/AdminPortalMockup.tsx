@@ -838,7 +838,7 @@ export default function AdminPortalMockup() {
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {activeStaff.map((employee: any) => {
                       const staffTasks = rawTasks.filter((t: any) => t.staffName === employee.name || t.assignee === employee.name);
-                      const evaluatedTasks = staffTasks.filter((t: any) => t.status === "Selesai" || t.status === "Submit Done");
+                      const evaluatedTasks = staffTasks.filter((t: any) => t.status === "Selesai");
                       const hasEvidence = evaluatedTasks.length > 0;
                       const qualityScore = hasEvidence ? Math.min(100, Math.round((evaluatedTasks.length / staffTasks.length) * 100 + 20)) : null;
                       const responsiveness = hasEvidence ? 90 : null;

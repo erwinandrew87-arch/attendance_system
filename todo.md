@@ -3584,3 +3584,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki agregasi ringkasan kehadiran admin agar nama CSV seperti 'Iwan' (untuk Setiawan) dan 'Zacharia'/'Zakarian' (untuk Zakaria Immanuel) terpetakan dengan benar dan tidak menampilkan nilai 0.
 - [x] Pisahkan rekapitulasi kehadiran admin menjadi Hadir, Terlambat (Check In > 09:00), dan Tidak Hadir (tidak ada absen), serta pastikan data staff seperti Setiawan dan Zakaria terbaca akurat.
 - [x] Fix Admin Portal `/mockup/admin` tRPC `Failed to fetch` error reported on 2027-08-20 and verify the affected analytics request end-to-end.
+- [x] Pastikan skor KPI (Responsivitas dan Kualitas Kerja) hanya dihitung setelah atasan menyelesaikan review/penyelesaian tugas (status 'selesai' atau 'done' yang disetujui atasan). Staff yang belum memiliki tugas yang diselesaikan atasan harus menampilkan skor 0% atau 'Belum Dinilai' (tidak ada dummy/fallback default 90-100%).
