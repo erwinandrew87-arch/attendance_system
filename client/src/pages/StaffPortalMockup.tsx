@@ -278,18 +278,10 @@ function StaffPortalDashboard() {
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [editDueDate, setEditDueDate] = useState("");
-  const [editPriority, setEditPriority] = useState<"Rendah" | "Sedang" | "Tinggi" | "Darurat">("Sedang");
 
   const updateTaskDetailsMutation = trpc.tasks.updateTaskDetails.useMutation({
     onSuccess: async () => {
       setEditingTaskId(null);
-      await utils.tasks.listTasks.invalidate();
-    },
-  });
-
-  const deleteTaskMutation = trpc.tasks.deleteTask.useMutation({
-    onSuccess: async () => {
       await utils.tasks.listTasks.invalidate();
     },
   });
@@ -647,15 +639,9 @@ function StaffPortalDashboard() {
                                 <div className="grid gap-3 sm:grid-cols-2">
                                   <div className="sm:col-span-2"><Label className="text-xs">Nama Tugas</Label><Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} /></div>
                                   <div className="sm:col-span-2"><Label className="text-xs">Deskripsi</Label><textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="min-h-20 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs" /></div>
-                                  <div><Label className="text-xs">Deadline</Label><Input type="date" value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} /></div>
-                                  <div>
-                                    <Label className="text-xs">Prioritas</Label>
-                                    <select value={editPriority} onChange={(e) => setEditPriority(e.target.value as any)} className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs">
-                                      <option value="Rendah">Rendah</option>
-                                      <option value="Sedang">Sedang</option>
-                                      <option value="Tinggi">Tinggi</option>
-                                      <option value="Darurat">Darurat</option>
-                                    </select>
+                                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 sm:col-span-2">
+                                    <span className="font-semibold text-slate-700">Estimasi selesai:</span> {task.dueDate || "Belum ditentukan"} · <span className="font-semibold text-slate-700">Prioritas:</span> {task.priority || "Sedang"}
+                                    <p className="mt-1 text-[11px] text-slate-500">Tanggal estimasi dan prioritas hanya dapat diubah melalui Portal Admin.</p>
                                   </div>
                                 </div>
                                 <div className="flex gap-2 pt-2">
@@ -664,8 +650,6 @@ function StaffPortalDashboard() {
                                       id: task.id,
                                       title: editTitle,
                                       description: editDescription,
-                                      dueDate: editDueDate,
-                                      priority: editPriority,
                                     });
                                   }}>Simpan</Button>
                                   <Button size="sm" variant="outline" onClick={() => setEditingTaskId(null)}>Batal</Button>
@@ -778,15 +762,8 @@ function StaffPortalDashboard() {
                                     setEditingTaskId(task.id);
                                     setEditTitle(task.title);
                                     setEditDescription(task.description || "");
-                                    setEditDueDate(task.dueDate || "2026-08-25");
-                                    setEditPriority((task.priority as any) || "Sedang");
                                   }}>Edit</Button>
 
-                                  <Button size="sm" variant="outline" className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100" onClick={() => {
-                                    if (confirm("Apakah Anda yakin ingin menghapus tugas ini?")) {
-                                      deleteTaskMutation.mutate({ id: task.id });
-                                    }
-                                  }}>Hapus</Button>
 
                                   <label className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 hover:bg-amber-100 text-xs">
                                     {(submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id) ? "Mengunggah..." : "Upload Foto"}

@@ -21,6 +21,7 @@ import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./g
 import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates, responsivenessScoreFromDates, documentationScoreFromEvidence, kpiMetricsFromTask, weightedKpiAverage } from "./kpiQuality";
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
 import { isTaskAssignedToStaff } from "./taskAuthorization";
+import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask } from "./taskMutationPolicy";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1638,7 +1639,7 @@ export const appRouter = router({
         id: z.number().int(),
         title: z.string().min(1),
         description: z.string().optional(),
-        dueDate: z.string().min(1),
+        dueDate: z.string().min(1).optional(),
         priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -1651,11 +1652,12 @@ export const appRouter = router({
           if (!isTaskAssignedToStaff(existing, ctx.user, profile)) {
             throw new Error("Tidak memiliki akses untuk mengubah tugas ini");
           }
+          await db.update(tasks).set(buildStaffTaskUpdate(input)).where(eq(tasks.id, input.id));
+          return { success: true };
         }
         await db.update(tasks).set({
-          title: input.title,
-          description: input.description || null,
-          dueDate: input.dueDate,
+          ...buildStaffTaskUpdate(input),
+          ...(input.dueDate ? { dueDate: input.dueDate } : {}),
           ...(input.priority ? { priority: input.priority } : {}),
         }).where(eq(tasks.id, input.id));
         return { success: true };
@@ -1664,6 +1666,7 @@ export const appRouter = router({
     deleteTask: protectedProcedure
       .input(z.object({ id: z.number().int() }))
       .mutation(async ({ input, ctx }) => {
+        if (!canDeleteTask(ctx.user.role)) throw new Error("Hanya admin yang dapat menghapus tugas");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
@@ -1932,8 +1935,8 @@ export const appRouter = router({
         id: z.number().int(),
         title: z.string().min(1),
         description: z.string().optional(),
-        dueDate: z.string().min(1),
-        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]),
+        dueDate: z.string().min(1).optional(),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).optional(),
         adminReviewNotes: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -1946,14 +1949,16 @@ export const appRouter = router({
           if (!isTaskAssignedToStaff(task, ctx.user, profile)) {
             throw new Error("Akses ditolak");
           }
+          await db.update(tasks).set(buildStaffTaskUpdate(input)).where(eq(tasks.id, input.id));
+          return { success: true };
         }
-        await db.update(tasks).set({
+        await db.update(tasks).set(buildAdminTaskUpdate({
           title: input.title,
-          description: input.description || null,
-          dueDate: input.dueDate,
-          priority: input.priority,
-          adminReviewNotes: input.adminReviewNotes || task.adminReviewNotes,
-        }).where(eq(tasks.id, input.id));
+          description: input.description,
+          dueDate: input.dueDate || task.dueDate,
+          priority: input.priority || task.priority,
+          adminReviewNotes: input.adminReviewNotes,
+        }, task.adminReviewNotes)).where(eq(tasks.id, input.id));
         return { success: true };
       }),
 
