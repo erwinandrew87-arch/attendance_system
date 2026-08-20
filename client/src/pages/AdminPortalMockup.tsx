@@ -858,9 +858,9 @@ export default function AdminPortalMockup() {
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  <MetricCard icon={Sparkles} label="KPI Rata-Rata Tim" value={isLiveAdmin ? (averageKpi === "—" ? "Belum ada" : `${averageKpi}/5`) : "—"} detail="Skor gabungan 6 indikator kinerja" tone="gold" />
-                  <MetricCard icon={TrendingUp} label="Tingkat Responsivitas Rata-Rata" value={isLiveAdmin && liveStaff.length ? `${Math.round(liveStaff.reduce((acc, s) => acc + (s.attendanceRate || 85), 0) / liveStaff.length)}%` : "92%"} detail="Kecepatan respon terhadap tugas baru" tone="green" />
-                  <MetricCard icon={ClipboardList} label="Kualitas Kerja Rata-Rata" value={isLiveAdmin && liveStaff.length ? `${Math.round((Number(averageKpi) / 5) * 100 || 88)}%` : "88%"} detail="Berdasarkan review hasil kerja atasan" tone="blue" />
+                  <MetricCard icon={Sparkles} label="KPI Rata-Rata Tim" value={isLiveAdmin && averageKpi !== "—" ? `${averageKpi}/5` : "0 / Belum Dinilai"} detail="Skor gabungan 6 indikator kinerja" tone="gold" />
+                  <MetricCard icon={TrendingUp} label="Tingkat Responsivitas Rata-Rata" value={isLiveAdmin && rawTasks.some((t: any) => t.status === "Selesai") ? `${Math.round(rawTasks.filter((t: any) => t.status === "Selesai").length / Math.max(1, rawTasks.length) * 100)}%` : "0% (Belum Dinilai)"} detail="Kecepatan respon terhadap tugas selesai" tone="green" />
+                  <MetricCard icon={ClipboardList} label="Kualitas Kerja Rata-Rata" value={isLiveAdmin && rawTasks.some((t: any) => t.status === "Selesai") ? `${Math.round(rawTasks.filter((t: any) => t.status === "Selesai").length / Math.max(1, rawTasks.length) * 100)}%` : "0% (Belum Dinilai)"} detail="Berdasarkan review hasil kerja atasan" tone="blue" />
                 </section>
 
                 <section className="rounded-2xl border border-amber-100/90 bg-white/90 p-5 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">

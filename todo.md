@@ -3588,3 +3588,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Reset all existing uploaded tasks to 'Belum Mulai' (not completed) so that all employee KPI scores start at 0%.
 - [x] Add Admin procedure and UI controls to edit/adjust task deadlines (tanggal estimasi selesai) so administrators can reschedule tasks as needed.
 - [x] Terapkan aturan ketat kehadiran: (1) Ada check-in tanpa check-out atau check-out tanpa check-in diberi status 'Perlu Diperhatikan' dan tidak dihitung hadir, (2) Check-in > 09:00 dihitung 'Terlambat', (3) Hanya check-in & check-out lengkap dan <= 09:00 yang dihitung 'Hadir' dan masuk perhitungan % disiplin hadir.
+- [x] Hapus semua nilai fallback / dummy default (90-100%) pada ringkasan kinerja staff sehingga staff yang belum memiliki tugas berstatus 'Selesai' (dan direview atasan) benar-benar menampilkan 0% atau 'Belum Dinilai'.
