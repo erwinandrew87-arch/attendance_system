@@ -22,6 +22,7 @@ import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromD
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
 import { isTaskAssignedToStaff } from "./taskAuthorization";
 import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask } from "./taskMutationPolicy";
+import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -2512,6 +2513,23 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    deleteBooking: protectedProcedure
+      .input(z.object({ bookingId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!canDeleteRoomBooking(ctx.user)) {
+          throw new Error(roomBookingDeleteDeniedMessage());
+        }
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [targetBooking] = await db.select().from(roomBookings).where(eq(roomBookings.id, input.bookingId)).limit(1);
+        if (!targetBooking) throw new Error("Booking tidak ditemukan");
+
+        await db.transaction(async (tx: any) => {
+          await tx.delete(bookingRooms).where(eq(bookingRooms.bookingId, targetBooking.id));
+          await tx.delete(roomBookings).where(eq(roomBookings.id, targetBooking.id));
+        });
+        return { success: true, bookingId: targetBooking.id, bookingCode: targetBooking.bookingCode };
+      }),
     updateBookingStatus: protectedProcedure
       .input(z.object({
         bookingId: z.number(),

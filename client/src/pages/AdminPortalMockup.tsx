@@ -341,6 +341,17 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 5000);
     },
   });
+  const deleteRoomBookingMutation = trpc.roomBooking.deleteBooking.useMutation({
+    onSuccess: async () => {
+      await utils.roomBooking.listBookings.invalidate();
+      setToastMsg("Pemesanan ruangan berhasil dihapus oleh owner.");
+      window.setTimeout(() => setToastMsg(""), 3500);
+    },
+    onError: (err) => {
+      setToastMsg("Gagal menghapus pemesanan: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 5000);
+    },
+  });
 
   const updateLeaveMutation = trpc.attendance.updateLeaveStatus.useMutation({
     onSuccess: async (_, variables) => {
@@ -2377,6 +2388,22 @@ export default function AdminPortalMockup() {
                                   className="border-slate-300 text-xs text-slate-700 hover:bg-slate-100"
                                 >
                                   Batal
+                                </Button>
+                              )}
+                              {isLiveAdmin && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={deleteRoomBookingMutation.isPending}
+                                  onClick={() => {
+                                    const confirmed = window.confirm(`Hapus booking ${b.bookingCode} milik ${b.applicantName}? Tindakan ini tidak dapat dibatalkan.`);
+                                    if (!confirmed) return;
+                                    deleteRoomBookingMutation.mutate({ bookingId: Number(b.id) });
+                                  }}
+                                  className="border-rose-200 text-xs text-rose-700 hover:bg-rose-50"
+                                >
+                                  {deleteRoomBookingMutation.isPending ? "Menghapus…" : "Hapus"}
                                 </Button>
                               )}
                             </div>

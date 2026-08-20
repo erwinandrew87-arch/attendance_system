@@ -3638,3 +3638,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan regression test dan verifikasi tampilan setelah data demo disaring.
 - [x] Kembalikan menu dan halaman Upload & Proses CSV Absensi di Portal Admin tanpa menghapus halaman Kinerja Staff.
 - [x] Tambahkan regression test dan verifikasi akses/render halaman upload CSV.
+- [x] Tambahkan menu Hapus pada daftar pemesanan ruangan hanya untuk owner/pemesan booking, termasuk agar booking test dapat dihapus.
+- [x] Tambahkan validasi backend owner-only, konfirmasi UI, regression test, dan verifikasi build untuk penghapusan booking.
