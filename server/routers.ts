@@ -1863,7 +1863,29 @@ export const appRouter = router({
             throw new Error("Anda tidak memiliki akses ke tugas ini");
           }
         }
-        await db.update(tasks).set({ proofPhotoUrl: input.proofPhotoUrl }).where(eq(tasks.id, input.id));
+
+        let photoUrl = input.proofPhotoUrl;
+        // If client passed raw base64 data, store it in S3 object storage to avoid database column size limits
+        if (photoUrl.startsWith("data:image/")) {
+          try {
+            const matches = photoUrl.match(/^data:(image\/[a-zA-Z+-]+);base64,(.+)$/);
+            if (matches && matches[1] && matches[2]) {
+              const mimeType = matches[1];
+              const base64Data = matches[2];
+              const buffer = Buffer.from(base64Data, "base64");
+              const ext = mimeType.split("/")[1] || "png";
+              const key = `task-proofs/task_${input.id}_${Date.now()}.${ext}`;
+              const stored = await storagePut(key, buffer, mimeType);
+              if (stored && stored.url) {
+                photoUrl = stored.url;
+              }
+            }
+          } catch (err) {
+            console.error("[Storage] Failed to upload proof photo to S3, falling back to direct string:", err);
+          }
+        }
+
+        await db.update(tasks).set({ proofPhotoUrl: photoUrl }).where(eq(tasks.id, input.id));
         return { success: true, message: "Bukti foto tugas berhasil disimpan" };
       }),
 
