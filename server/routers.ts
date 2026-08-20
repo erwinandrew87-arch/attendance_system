@@ -1631,6 +1631,31 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateTask: protectedProcedure
+      .input(z.object({
+        id: z.number().int(),
+        title: z.string().min(1),
+        description: z.string().optional(),
+        dueDate: z.string().min(1),
+        priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [existing] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!existing) throw new Error("Tugas tidak ditemukan");
+        if (ctx.user.role !== "admin" && existing.staffId !== String(ctx.user.id)) {
+          throw new Error("Tidak memiliki akses untuk mengubah tugas ini");
+        }
+        await db.update(tasks).set({
+          title: input.title,
+          description: input.description || null,
+          dueDate: input.dueDate,
+          ...(input.priority ? { priority: input.priority } : {}),
+        }).where(eq(tasks.id, input.id));
+        return { success: true };
+      }),
+
     deleteTask: protectedProcedure
       .input(z.object({ id: z.number().int() }))
       .mutation(async ({ input, ctx }) => {
