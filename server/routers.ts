@@ -1589,6 +1589,39 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateTaskDeadline: protectedProcedure
+      .input(z.object({ id: z.number().int(), dueDate: z.string().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(tasks).set({ dueDate: input.dueDate }).where(eq(tasks.id, input.id));
+        return { success: true, message: "Deadline tugas berhasil diperbarui." };
+      }),
+
+    resetAllTasksToPending: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.update(tasks).set({
+          status: "Belum Mulai",
+          startedAt: null,
+          completedAt: null,
+          kpiScore: null,
+          kpiQualityScore: 5,
+          kpiCommunicationScore: 0,
+          kpiCreativityScore: 0,
+          kpiTimelinessScore: 5,
+          kpiResponsivenessScore: 0,
+          kpiDocumentationScore: 0,
+          isDelayedForOther: 0,
+        });
+        return { success: true, message: "Seluruh tugas berhasil di-reset ke status Belum Mulai dan nilai KPI di-reset." };
+      }),
+
     adminAssignTask: protectedProcedure
       .input(z.object({
         title: z.string().min(1),

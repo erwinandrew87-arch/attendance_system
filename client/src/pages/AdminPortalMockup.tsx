@@ -425,6 +425,30 @@ export default function AdminPortalMockup() {
     },
   });
 
+  const resetAllTasksMutation = trpc.tasks.resetAllTasksToPending.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+      setToastMsg("Semua tugas berhasil di-reset ke Belum Mulai dan nilai KPI di-reset ke 0%.");
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+    onError: (error) => {
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+
+  const updateTaskDeadlineMutation = trpc.tasks.updateTaskDeadline.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+      setToastMsg("Deadline tugas berhasil diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (error) => {
+      setToastMsg(error.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
+
   const announcementsQuery = trpc.announcements.list.useQuery(undefined, { enabled: isLiveAdmin });
   const createAnnouncementMutation = trpc.announcements.create.useMutation({
     onSuccess: async () => {
@@ -2239,7 +2263,7 @@ export default function AdminPortalMockup() {
                       <div className="flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => setTaskViewMode("list")} className={`rounded-lg p-2 ${taskViewMode === "list" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan daftar"><List className="h-4 w-4" /></button><button type="button" onClick={() => setTaskViewMode("grid")} className={`rounded-lg p-2 ${taskViewMode === "grid" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan grid"><LayoutGrid className="h-4 w-4" /></button></div>
                     </div>
                   </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{isLiveAdmin ? `${filteredTasks.length} tugas ditemukan` : "Belum ada data"}</Badge><Badge className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">Rata-rata KPI: {isLiveAdmin ? `${averageKpi}/5` : "—"}</Badge><Badge className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review pending: {pendingReviewCount}</Badge></div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs"><div className="flex flex-wrap items-center gap-2"><Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{isLiveAdmin ? `${filteredTasks.length} tugas ditemukan` : "Belum ada data"}</Badge><Badge className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">Rata-rata KPI: {isLiveAdmin ? `${averageKpi}/5` : "—"}</Badge><Badge className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review pending: {pendingReviewCount}</Badge></div><Button type="button" size="sm" variant="outline" onClick={() => { if (window.confirm("Reset seluruh tugas menjadi 'Belum Mulai' dan kembalikan nilai KPI staff ke 0%?")) { resetAllTasksMutation.mutate(); } }} className="border-amber-300 bg-amber-50/50 text-amber-900 hover:bg-amber-100">Reset Semua Tugas ke 0%</Button></div>
                 </CardHeader>
                 <CardContent className="p-5">
                   <div className={taskViewMode === "grid" ? "grid gap-4 xl:grid-cols-2" : "space-y-4"}>
@@ -2257,7 +2281,7 @@ export default function AdminPortalMockup() {
                       return (
                         <article key={task.id} className="rounded-2xl border border-amber-200/75 bg-[#fffdf8] p-5 shadow-sm">
                           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge className="border-amber-200 bg-amber-100 text-amber-900 hover:bg-amber-100">{task.staffName}</Badge><Badge className={task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : task.status === "Submit Done" ? "border-amber-200 bg-amber-500 text-white hover:bg-amber-500" : isLate ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-50"}>{isLate && task.status !== "Selesai" ? "Terlambat" : task.status}</Badge><Badge className="border-slate-200 bg-white text-slate-600 hover:bg-white">Prioritas {task.priority ?? "Sedang"}</Badge></div><h3 className="mt-3 text-base font-semibold text-slate-950">{task.title}</h3><p className="mt-1 text-xs text-slate-500">Deadline: {task.dueDate ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("id-ID") : "Belum diatur"}{task.adminEstimatedDueDate ? ` · Estimasi Admin: ${new Date(`${task.adminEstimatedDueDate}T00:00:00`).toLocaleDateString("id-ID")}` : ""}</p><p className="mt-2 text-sm leading-6 text-slate-600">{task.description || "Tidak ada deskripsi pekerjaan."}</p></div>
+                            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge className="border-amber-200 bg-amber-100 text-amber-900 hover:bg-amber-100">{task.staffName}</Badge><Badge className={task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : task.status === "Submit Done" ? "border-amber-200 bg-amber-500 text-white hover:bg-amber-500" : isLate ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-50"}>{isLate && task.status !== "Selesai" ? "Terlambat" : task.status}</Badge><Badge className="border-slate-200 bg-white text-slate-600 hover:bg-white">Prioritas {task.priority ?? "Sedang"}</Badge></div><h3 className="mt-3 text-base font-semibold text-slate-950">{task.title}</h3><div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-550"><span>Deadline: {task.dueDate ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("id-ID") : "Belum diatur"}</span><input type="date" defaultValue={task.dueDate} onChange={(event) => { const newDate = event.target.value; if (newDate) { updateTaskDeadlineMutation.mutate({ id: task.id, dueDate: newDate }); } }} title="Ubah deadline tugas" className="h-7 rounded border border-amber-200 bg-white px-2 text-[11px] outline-none focus:border-amber-400" />{task.adminEstimatedDueDate ? ` · Estimasi Admin: ${new Date(`${task.adminEstimatedDueDate}T00:00:00`).toLocaleDateString("id-ID")}` : ""}</div><p className="mt-2 text-sm leading-6 text-slate-600">{task.description || "Tidak ada deskripsi pekerjaan."}</p></div>
                             <div className="flex items-center gap-3 lg:shrink-0"><div className="text-right"><p className="text-[10px] uppercase tracking-wider text-slate-400">Nilai KPI</p><p className="text-2xl font-bold text-amber-700">{task.kpiScore ?? `${score}/5`}</p></div>{task.proofPhotoUrl ? <img src={task.proofPhotoUrl} alt={`Bukti ${task.title}`} className="h-16 w-16 rounded-xl border border-amber-200 object-cover" /> : <div className="flex h-16 w-16 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-400"><ImageIcon className="h-5 w-5" /><span className="mt-1 text-[9px]">Tanpa foto</span></div>}</div>
                           </div>
                           <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.1fr]">
