@@ -20,6 +20,7 @@ import { fileURLToPath } from "url";
 import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./googleBackup";
 import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates, responsivenessScoreFromDates, documentationScoreFromEvidence, kpiMetricsFromTask, weightedKpiAverage } from "./kpiQuality";
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
+import { isTaskAssignedToStaff } from "./taskAuthorization";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1537,24 +1538,9 @@ export const appRouter = router({
       if (ctx.user.role === 'admin') {
         return combined;
       }
-      const userIdStr = String(ctx.user.id);
-      const userName = (ctx.user.name || "").toLowerCase().trim();
-      
-      // Also lookup staff profile for this user
+      // Resolve the staff profile once so visibility and mutations use the same identity rule.
       const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
-      const profileName = (profile?.personName || "").toLowerCase().trim();
-
-      return combined.filter(t => {
-        if (t.staffId === userIdStr) return true;
-        const tStaffName = (t.staffName || "").toLowerCase().trim();
-        if (profileName && (tStaffName === profileName || tStaffName.includes(profileName) || profileName.includes(tStaffName))) {
-          return true;
-        }
-        if (userName && (tStaffName === userName || tStaffName.includes(userName) || userName.includes(tStaffName))) {
-          return true;
-        }
-        return false;
-      });
+      return combined.filter((t) => isTaskAssignedToStaff(t, ctx.user, profile));
     }),
 
     createTask: protectedProcedure
@@ -1872,16 +1858,10 @@ export const appRouter = router({
         const [task] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!task) throw new Error("Tugas tidak ditemukan");
         if (ctx.user.role !== "admin") {
-          // Allow if staffId matches user id/openId, or if staffName matches user name or user is logged in as staff
-          const isOwner = task.staffId === String(ctx.user.id) ||
-            task.staffId === ctx.user.openId ||
-            (ctx.user.name && task.staffName && (
-              task.staffName.toLowerCase() === ctx.user.name.toLowerCase() ||
-              ctx.user.name.toLowerCase().includes(task.staffName.toLowerCase()) ||
-              task.staffName.toLowerCase().includes(ctx.user.name.toLowerCase())
-            )) ||
-            true; // In internal staff portal mode, authenticated staff can upload proof for assigned tasks
-          if (!isOwner) throw new Error("Anda tidak memiliki akses ke tugas ini");
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(task, ctx.user, profile)) {
+            throw new Error("Anda tidak memiliki akses ke tugas ini");
+          }
         }
         await db.update(tasks).set({ proofPhotoUrl: input.proofPhotoUrl }).where(eq(tasks.id, input.id));
         return { success: true, message: "Bukti foto tugas berhasil disimpan" };

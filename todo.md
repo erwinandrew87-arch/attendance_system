@@ -3610,3 +3610,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Cegah staff memulai ulang tugas yang sudah berstatus 'Selesai' atau 'Submit Done'. Batasi transisi ulang hanya melalui admin jika diperlukan.
 - [ ] Perbaiki bug penyimpanan pada form Edit Tugas di Portal Admin sehingga seluruh perubahan tersimpan dengan sukses dan daftar tugas otomatis diperbarui.
 - [x] Perbaiki state loading upload foto bukti tugas di StaffPortalMockup.tsx agar menggunakan variabel `uploadingTaskId` per tugas, sehingga upload pada satu tugas tidak memicu teks 'Mengunggah...' pada tugas lainnya.
+- [x] Perbaikan definitif otorisasi upload foto tugas untuk staff Erwin dan akun dengan variasi nama/email/staffId; listTasks dan submitTaskProof kini memakai satu predicate identitas yang sama, dengan regression tests.
