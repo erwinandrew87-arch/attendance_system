@@ -1,5 +1,7 @@
 # Sistem Absensi Karyawan - Project TODO
 
+- [x] Tambahkan menu dan tampilan khusus 'Tugas Tertunda' di Portal Admin untuk tugas yang tertunda akibat pihak lain, lengkap dengan pengecualian otomatis dari perhitungan KPI.
+
 ## Recent Fixes
 - [x] Perbaiki pemeriksaan kepemilikan tugas (staffId vs userId / kode karyawan) pada prosedur backend upload foto bukti tugas agar staff yang sah dapat mengunggah foto tanpa tertolak 'Anda tidak memiliki akses ke tugas ini'.
 - [x] Cegah staff memulai ulang tugas yang sudah berstatus 'Selesai' atau 'Submit Done'. Batasi transisi ulang hanya melalui admin jika diperlukan.

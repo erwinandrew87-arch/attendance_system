@@ -82,7 +82,7 @@ const navGroups = [
   { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
   { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
   { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
-  { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Kategori & Subkategori", icon: List }] },
+  { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Tugas Tertunda", icon: Clock3 }, { label: "Kategori & Subkategori", icon: List }] },
   { label: "Absensi & Kinerja", items: [{ label: "Absensi Detail", icon: Clock3 }, { label: "Laporan Kehadiran", icon: FileSpreadsheet }, { label: "Kinerja Kehadiran", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
   { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
 ];
@@ -2396,6 +2396,61 @@ export default function AdminPortalMockup() {
               </section>
             );
           })()}
+
+          {activeNav === "Tugas Tertunda" && (
+            <section className="space-y-5">
+              <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                <CardHeader className="border-b border-slate-100 pb-4">
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                    <div>
+                      <CardTitle className="text-lg">Tugas Tertunda (Terkait Pihak Lain)</CardTitle>
+                      <p className="mt-1 text-xs text-slate-500">Daftar tugas yang statusnya tertunda karena menunggu koordinasi dengan pihak luar atau instansi terkait. Tugas pada halaman ini secara otomatis dikecualikan dari perhitungan KPI.</p>
+                    </div>
+                    <Badge className="border-amber-200 bg-amber-50 text-amber-800">
+                      {isLiveAdmin ? `${(tasksQuery.data ?? []).filter((t: any) => t.status === "Tertunda" || t.isDelayedForOther).length} Tugas Tertunda` : "0 Tugas"}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-5">
+                  <div className="space-y-4">
+                    {(isLiveAdmin ? (tasksQuery.data ?? []).filter((t: any) => t.status === "Tertunda" || t.isDelayedForOther) : []).map((task: any) => (
+                      <article key={task.id} className="rounded-2xl border border-amber-200/75 bg-[#fffdf8] p-5 shadow-sm">
+                        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge className="border-amber-200 bg-amber-100 text-amber-900">{task.staffName}</Badge>
+                              <Badge className="border-amber-200 bg-amber-50 text-amber-700">Tertunda (Pihak Lain)</Badge>
+                              <Badge className="border-slate-200 bg-white text-slate-600">Prioritas {task.priority ?? "Sedang"}</Badge>
+                            </div>
+                            <h3 className="mt-3 text-base font-semibold text-slate-950">{task.title}</h3>
+                            <p className="mt-1 text-xs text-slate-500">Deadline: {task.dueDate ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("id-ID") : "Belum diatur"}</p>
+                            <p className="mt-2 text-sm leading-6 text-slate-600">{task.description || "Tidak ada deskripsi."}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => {
+                                delayTaskMutation.mutate({ id: task.id, estimatedDueDate: task.dueDate || new Date().toISOString().slice(0, 10), notes: "Dikembalikan ke status aktif" });
+                              }}
+                              className="bg-amber-700 text-white hover:bg-amber-800"
+                            >
+                              Kembalikan ke Aktif
+                            </Button>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                    {(isLiveAdmin ? (tasksQuery.data ?? []).filter((t: any) => t.status === "Tertunda" || t.isDelayedForOther) : []).length === 0 && (
+                      <div className="py-12 text-center text-sm text-slate-500">
+                        Tidak ada tugas yang berstatus tertunda saat ini. Seluruh tugas aktif berjalan normal.
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
           {activeNav === "Semua Tugas" && (
             <section className="space-y-5">
