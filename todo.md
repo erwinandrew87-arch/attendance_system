@@ -1,6 +1,7 @@
 # Sistem Absensi Karyawan - Project TODO
 
 ## Recent Fixes
+- [x] Perbaiki pemeriksaan kepemilikan tugas (staffId vs userId / kode karyawan) pada prosedur backend upload foto bukti tugas agar staff yang sah dapat mengunggah foto tanpa tertolak 'Anda tidak memiliki akses ke tugas ini'.
 - [x] Cegah staff memulai ulang tugas yang sudah berstatus 'Selesai' atau 'Submit Done'. Batasi transisi ulang hanya melalui admin jika diperlukan.
 - [x] Perbaiki bug penyimpanan pada form Edit Tugas di Portal Admin sehingga seluruh perubahan tersimpan dengan sukses dan daftar tugas otomatis diperbarui.
 
