@@ -3626,3 +3626,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan tombol 'Tandai Tertunda' pada kartu tugas di Portal Admin sehingga admin dapat mengubah status tugas menjadi Tertunda (menunggu pihak lain) dengan catatan alasan opsional.
 - [x] Ganti nama menu 'Kinerja & Kehadiran' di Portal Admin menjadi 'Kinerja Staff', lengkapi dengan rincian metrik kinerja per staff dan tombol ekspor khusus.
 - [x] Perbaiki menu admin Telegram (setelah memasukkan kode ADMINPIC) agar menampilkan perintah khusus admin untuk meninjau dan memproses pemesanan ruangan pending.
+- [x] Tambahkan tombol inline Telegram untuk langsung menyetujui atau menolak pemesanan ruangan pending tanpa membuka Portal Admin Web.
+- [x] Tambahkan otorisasi callback Telegram berbasis sesi ADMINPIC, pembaruan status booking, notifikasi pemohon, dan regression test untuk alur approve/reject langsung dari Telegram.

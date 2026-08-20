@@ -5,6 +5,7 @@ import { eq, and, or, inArray } from "drizzle-orm";
 // In-memory session store for Telegram chat sessions (persists 24 hours for valid access code)
 interface TelegramSession {
   authenticated: boolean;
+  adminAccess: boolean;
   authExpiresAt: number;
   step: "IDLE" | "WAITING_ACCESS_CODE" | "WIZARD_NAME" | "WIZARD_PHONE" | "WIZARD_ROOMS" | "WIZARD_DATE" | "WIZARD_START" | "WIZARD_END" | "WIZARD_PURPOSE" | "WIZARD_CONFIRM";
   wizardData: {
@@ -38,8 +39,12 @@ async function isValidAccessCode(code: string): Promise<boolean> {
   if (matches.length > 0) {
     return !!matches[0].isActive;
   }
-  // Fallback default codes if none seeded
-  return ["RUANGIC", "RUANGPIC", "ADMINIC", "PURIIC"].includes(normalized);
+  // Fallback default codes if none seeded. ADMINPIC is an admin-only code.
+  return ["RUANGIC", "RUANGPIC", "ADMINIC", "ADMINPIC", "PURIIC"].includes(normalized);
+}
+
+export function isAdminAccessCode(code: string): boolean {
+  return code.trim().toUpperCase() === "ADMINPIC";
 }
 
 function getSession(chatId: number): TelegramSession {
@@ -48,6 +53,7 @@ function getSession(chatId: number): TelegramSession {
   if (!session || (session.authenticated && session.authExpiresAt < now)) {
     session = {
       authenticated: false,
+      adminAccess: false,
       authExpiresAt: 0,
       step: "IDLE",
       wizardData: {},
@@ -66,10 +72,23 @@ export async function handleTelegramWebhook(update: any) {
   const text = update.message?.text?.trim() || "";
   const callbackData = update.callback_query?.data;
 
-  // Handle callback queries (inline keyboard room toggle or done)
+  // Handle callback queries (admin booking actions or room-selection controls)
   if (update.callback_query) {
     const queryId = update.callback_query.id;
-    const data = update.callback_query.data;
+    const data = update.callback_query.data || "";
+    const adminAction = parseAdminBookingAction(data);
+
+    if (adminAction) {
+      if (!session.authenticated || !session.adminAccess) {
+        await answerCallbackQuery(queryId, "Sesi admin tidak valid. Masukkan ADMINPIC melalui /start.", true);
+        return { ok: true };
+      }
+      const messageId = update.callback_query.message?.message_id;
+      const result = await processAdminBookingAction(chatId, adminAction, messageId);
+      await answerCallbackQuery(queryId, result.callbackText, result.isError);
+      return { ok: true };
+    }
+
     await answerCallbackQuery(queryId);
 
     if (session.step === "WIZARD_ROOMS") {
@@ -158,6 +177,7 @@ export async function handleTelegramWebhook(update: any) {
 
   if (text === "/logout") {
     session.authenticated = false;
+    session.adminAccess = false;
     session.step = "IDLE";
     session.authExpiresAt = 0;
     await sendTelegramMessage(chatId, "🔒 Anda telah keluar. Ketik /start untuk masuk kembali.");
@@ -167,9 +187,10 @@ export async function handleTelegramWebhook(update: any) {
   // If waiting for access code
   if (session.step === "WAITING_ACCESS_CODE") {
     const valid = await isValidAccessCode(text);
-    const isAdminCode = text.trim().toUpperCase() === "ADMINPIC";
-    if (valid || isAdminCode) {
+    const isAdminCode = isAdminAccessCode(text);
+    if (valid) {
       session.authenticated = true;
+      session.adminAccess = isAdminCode;
       // Sesi berlaku hingga pukul 00:00 (tengah malam) hari berikutnya (berbasis kalender harian)
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -226,6 +247,10 @@ export async function handleTelegramWebhook(update: any) {
   }
 
   if (text === "/admin" || text === "Admin") {
+    if (!session.adminAccess) {
+      await sendTelegramMessage(chatId, "⛔ Perintah /admin hanya tersedia untuk admin. Masukkan kode ADMINPIC melalui /start.");
+      return { ok: true };
+    }
     await sendAdminPendingBookings(chatId);
     return { ok: true };
   }
@@ -376,16 +401,116 @@ async function sendTelegramMessage(chatId: number, text: string, replyMarkup?: a
   }
 }
 
-async function answerCallbackQuery(callbackQueryId: string) {
+export type AdminBookingAction = {
+  action: "approve" | "reject";
+  bookingId: number;
+};
+
+export function parseAdminBookingAction(data: string): AdminBookingAction | null {
+  const match = /^booking_(approve|reject)_(\d+)$/.exec(data.trim());
+  if (!match) return null;
+  const bookingId = Number(match[2]);
+  if (!Number.isSafeInteger(bookingId) || bookingId <= 0) return null;
+  return { action: match[1] as AdminBookingAction["action"], bookingId };
+}
+
+export function buildAdminBookingActionKeyboard(bookingId: number) {
+  return {
+    inline_keyboard: [[
+      { text: "✅ Setujui", callback_data: `booking_approve_${bookingId}` },
+      { text: "❌ Tolak", callback_data: `booking_reject_${bookingId}` },
+    ]],
+  };
+}
+
+async function answerCallbackQuery(callbackQueryId: string, text?: string, showAlert = false) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return;
   try {
     await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ callback_query_id: callbackQueryId }),
+      body: JSON.stringify({
+        callback_query_id: callbackQueryId,
+        ...(text ? { text: stripTelegramFormatting(text), show_alert: showAlert } : {}),
+      }),
     });
-  } catch (err) {}
+  } catch (err) {
+    console.error("[Telegram] answerCallbackQuery failed:", err);
+  }
+}
+
+async function editTelegramMessage(chatId: number, messageId: number, text: string, replyMarkup?: any) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/editMessageText`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        message_id: messageId,
+        text: stripTelegramFormatting(text),
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+      }),
+    });
+  } catch (err) {
+    console.error("[Telegram] editMessageText failed:", err);
+  }
+}
+
+async function processAdminBookingAction(chatId: number, action: AdminBookingAction, messageId?: number) {
+  const db = await getDb();
+  if (!db) {
+    return { callbackText: "Database tidak tersedia.", isError: true };
+  }
+
+  const [booking] = await db.select().from(roomBookings).where(eq(roomBookings.id, action.bookingId));
+  if (!booking) {
+    return { callbackText: "Booking tidak ditemukan.", isError: true };
+  }
+  if (booking.status !== "Pending") {
+    return { callbackText: `Booking sudah berstatus ${booking.status}.`, isError: true };
+  }
+
+  const bookedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+  if (action.action === "approve") {
+    const existingBookings = await db.select().from(roomBookings).where(
+      and(
+        eq(roomBookings.eventDate, booking.eventDate),
+        or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui"))
+      )
+    );
+
+    for (const existing of existingBookings) {
+      if (existing.id === booking.id) continue;
+      const existingRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, existing.id));
+      const sharedRoom = bookedRooms.some((room) => existingRooms.some((otherRoom) => otherRoom.roomId === room.roomId));
+      if (sharedRoom && booking.startTime < existing.endTime && existing.startTime < booking.endTime) {
+        const conflictText = `❌ Tidak dapat menyetujui ${booking.bookingCode}. Ruangan bentrok dengan booking ${existing.bookingCode} pada ${existing.eventDate} ${existing.startTime}-${existing.endTime}.`;
+        if (messageId) await editTelegramMessage(chatId, messageId, conflictText, buildAdminBookingActionKeyboard(booking.id));
+        return { callbackText: "Bentrok. Booking tetap Pending.", isError: true };
+      }
+    }
+  }
+
+  const nextStatus = action.action === "approve" ? "Disetujui" : "Ditolak";
+  await db.update(roomBookings)
+    .set({ status: nextStatus, adminNotes: action.action === "approve" ? "Disetujui langsung melalui Telegram" : "Ditolak langsung melalui Telegram" })
+    .where(eq(roomBookings.id, booking.id));
+
+  const roomNames = bookedRooms.map((room) => room.roomName).join(", ") || "-";
+  const resultText = `${action.action === "approve" ? "✅" : "❌"} Booking ${booking.bookingCode} ${nextStatus.toUpperCase()} melalui Telegram.\\n\\nPemohon: ${booking.applicantName}\\nRuangan: ${roomNames}\\nTanggal: ${booking.eventDate} (${booking.startTime}-${booking.endTime})`;
+  if (messageId) await editTelegramMessage(chatId, messageId, resultText);
+
+  if (booking.telegramId && /^-?\\d+$/.test(booking.telegramId.trim())) {
+    await sendTelegramMessage(
+      Number(booking.telegramId),
+      `${action.action === "approve" ? "✅ Pemesanan ruangan Anda telah DISETUJUI." : "❌ Pemesanan ruangan Anda telah DITOLAK."}\\n\\nKode Booking: ${booking.bookingCode}\\nRuangan: ${roomNames}\\nTanggal: ${booking.eventDate}\\nPukul: ${booking.startTime}-${booking.endTime}`
+    );
+  }
+
+  return { callbackText: `Booking ${booking.bookingCode} ${nextStatus}.`, isError: false };
 }
 
 async function renderRoomSelectionKeyboard(chatId: number, selectedIds: number[], messageId?: number) {
@@ -452,12 +577,12 @@ async function sendAdminPendingBookings(chatId: number) {
     await sendTelegramMessage(chatId, "📋 *Admin — Tindak Lanjut*\n\nTidak ada pemesanan ruangan yang berstatus Pending saat ini.");
     return;
   }
-  let msg = `📋 *Daftar Pemesanan Menunggu Tindak Lanjut (${pending.length})*\n\n`;
   for (const b of pending) {
-    msg += `• *${b.bookingCode}* | ${b.applicantName} (${b.applicantPhone})\n  📅 ${b.eventDate} (${b.startTime}-${b.endTime})\n  📝 ${b.eventPurpose}\n\n`;
+    const bookedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, b.id));
+    const roomNames = bookedRooms.map((room) => room.roomName).join(", ") || "-";
+    const msg = `📋 Pemesanan Pending\n\n🆔 ${b.bookingCode}\n👤 ${b.applicantName} (${b.applicantPhone})\n🏛️ ${roomNames}\n📅 ${b.eventDate} (${b.startTime}-${b.endTime})\n📝 ${b.eventPurpose}\n\nPilih tindakan admin:`;
+    await sendTelegramMessage(chatId, msg, buildAdminBookingActionKeyboard(b.id));
   }
-  msg += "Gunakan Portal Admin Web untuk menyetujui atau menolak pemesanan.";
-  await sendTelegramMessage(chatId, msg);
 }
 
 async function sendRoomList(chatId: number) {
