@@ -3598,3 +3598,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki sumber data backend/frontend KPI agar tugas yang belum disetujui atasan dipastikan bernilai 0 / null secara mutlak dan tidak menampilkan angka persentase default.
 - [x] Investigasi akar masalah mengapa kartu staff masih menampilkan 80% dan 100% meskipun sudah difilter di frontend. Pastikan di level query backend, nilai KPI tidak diisi angka default jika belum direview atasan.
 - [x] Hapus dan bersihkan total semua nilai default/fallback hardcoded di frontend maupun backend yang menyebabkan persentase 80% / 100% tetap tampil pada staff tanpa tugas selesai yang direview atasan.
+- [ ] Rancang dan lengkapi modul backup penuh yang menyertakan catatan/note tugas, aktivitas tambahan (progress), riwayat review admin, serta metadata lengkap ke Google Sheets / JSON.
+- [ ] Siapkan export source code lengkap ke GitHub tanpa menyertakan secret (.env, kredensial).
+- [ ] Buat repository GitHub dan unggah seluruh file project (frontend, backend, schema, dsb).
+- [x] Tambahkan ekspor laporan profesional ke Excel dan PDF lengkap dengan ringkasan KPI, grafik visual, dan tabel detail absensi serta tugas.
