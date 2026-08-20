@@ -2463,7 +2463,7 @@ export const appRouter = router({
           selectedRooms.push(room);
         }
 
-        await db.transaction(async (tx) => {
+        await db.transaction(async (tx: any) => {
           await tx.update(roomBookings)
             .set({
               eventDate: input.eventDate,
