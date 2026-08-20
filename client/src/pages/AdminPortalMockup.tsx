@@ -606,12 +606,18 @@ export default function AdminPortalMockup() {
       }
       const entry = statsMap[matchedKey] || (statsMap[matchedKey] = { present: 0, total: 0, late: 0 });
       entry.total += 1;
+      const checkIn = rec.checkIn ?? "-";
+      const checkOut = rec.checkOut ?? "-";
       const st = (rec.status ?? "").toLowerCase();
-      if (st.includes("hadir") || st.includes("present") || (rec.checkIn && rec.checkIn !== "-")) {
+      
+      const isCompletePresent = checkIn !== "-" && checkOut !== "-";
+      const isLate = checkIn !== "-" && checkIn > "09:00:00";
+
+      if (isCompletePresent) {
         entry.present += 1;
-      }
-      if (st.includes("terlambat") || st.includes("late") || (rec.checkIn && rec.checkIn !== "-" && rec.checkIn > "09:00")) {
-        entry.late += 1;
+        if (isLate || st.includes("terlambat")) {
+          entry.late += 1;
+        }
       }
     });
 

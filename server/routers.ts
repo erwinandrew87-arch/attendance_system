@@ -1025,7 +1025,14 @@ export const appRouter = router({
                   if (!d) continue;
                   const checkIn = reportCellText(row.getCell(2).value) || "-";
                   const checkOut = reportCellText(row.getCell(3).value) || "-";
-                  const status = (checkIn && checkIn !== "-") ? (checkIn > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir";
+                  let status = "Tidak Hadir";
+                  if (checkIn !== "-" && checkOut !== "-") {
+                    status = checkIn > "09:00:00" ? "Terlambat" : "Hadir";
+                  } else if (checkIn !== "-" && checkOut === "-") {
+                    status = "Perlu Diperhatikan";
+                  } else if (checkIn === "-" && checkOut !== "-") {
+                    status = "Perlu Diperhatikan";
+                  }
                   attendanceRecords.push({
                     date: isoDateToDisplay(d),
                     staff: sheetName,
@@ -1119,8 +1126,7 @@ export const appRouter = router({
       const staffList = combinedNames.map(name => {
         const records = employeesMap[name] || [];
         const totalDays = records.length > 0 ? records.length : 5; // default benchmark if no rows in date range
-        const presentDays = records.filter((r: any) => r.check_in !== '-').length;
-        // If profile exists and no CSV match, check if there are any records across all dates
+        const presentDays = records.filter((r: any) => r.check_in !== '-' && r.check_out !== '-').length;
         const effectivePresent = presentDays > 0 ? presentDays : (records.length === 0 && csvProfileNames.has(name) ? 0 : presentDays);
         return {
           name,
@@ -1134,12 +1140,22 @@ export const appRouter = router({
       for (const name of combinedNames) {
         const records = employeesMap[name] || [];
         for (const rec of records) {
+          const checkIn = rec.check_in !== "-" ? rec.check_in : "-";
+          const checkOut = rec.check_out !== "-" ? rec.check_out : "-";
+          let status = "Tidak Hadir";
+          if (checkIn !== "-" && checkOut !== "-") {
+            status = checkIn > "09:00:00" ? "Terlambat" : "Hadir";
+          } else if (checkIn !== "-" && checkOut === "-") {
+            status = "Perlu Diperhatikan";
+          } else if (checkIn === "-" && checkOut !== "-") {
+            status = "Perlu Diperhatikan";
+          }
           attendanceRecords.push({
             date: isoDateToDisplay(rec.date),
             staff: name,
-            checkIn: rec.check_in !== "-" ? rec.check_in : "-",
-            checkOut: rec.check_out !== "-" ? rec.check_out : "-",
-                  status: rec.check_in && rec.check_in !== "-" ? (rec.check_in > "09:00:00" ? "Terlambat" : "Hadir") : "Tidak hadir",
+            checkIn,
+            checkOut,
+            status,
           });
         }
       }
