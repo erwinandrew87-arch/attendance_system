@@ -2431,7 +2431,7 @@ export default function AdminPortalMockup() {
                               type="button"
                               size="sm"
                               onClick={() => {
-                                delayTaskMutation.mutate({ id: task.id, estimatedDueDate: task.dueDate || new Date().toISOString().slice(0, 10), notes: "Dikembalikan ke status aktif" });
+                                delayTaskMutation.mutate({ id: task.id, delayed: false, notes: "Dipulihkan kembali ke status aktif" });
                               }}
                               className="bg-amber-700 text-white hover:bg-amber-800"
                             >
@@ -2551,6 +2551,11 @@ export default function AdminPortalMockup() {
                                   <div className="flex flex-wrap gap-2">
                                     <Button type="button" size="sm" variant="outline" onClick={() => returnForRevisionMutation.mutate({ id: task.id, adminReviewNotes: draft.notes || "Mohon lakukan revisi dan perbaikan sesuai catatan atasan." })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">Kembalikan untuk Revisi</Button>
                                     <Button type="button" size="sm" onClick={() => reviewTaskMutation.mutate({ id: task.id, kpiAccuracyScore: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), kpiCommunicationScore: draft.communication, kpiCreativityScore: draft.creativity, adminReviewNotes: draft.notes || undefined })} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]">Setujui & Selesaikan</Button>
+                                    {task.status === "Tertunda" || task.isDelayedForOther ? (
+                                      <Button type="button" size="sm" variant="outline" onClick={() => delayTaskMutation.mutate({ id: task.id, delayed: false, notes: draft.notes || "Dipulihkan ke status aktif" })} className="border-emerald-300 text-xs text-emerald-800 hover:bg-emerald-50">Pulihkan ke Aktif</Button>
+                                    ) : (
+                                      <Button type="button" size="sm" variant="outline" onClick={() => delayTaskMutation.mutate({ id: task.id, delayed: true, notes: draft.notes || "Ditunda karena pihak/orang lain" })} className="border-amber-300 text-xs text-amber-800 hover:bg-amber-50">⏰ Tandai Tertunda</Button>
+                                    )}
                                   </div>
                                   <Button type="button" size="sm" variant="destructive" onClick={() => {
                                     if (window.confirm("Apakah Anda yakin ingin menghapus tugas ini?")) {

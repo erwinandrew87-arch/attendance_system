@@ -1853,18 +1853,27 @@ export const appRouter = router({
       }),
 
     setTaskDelayed: protectedProcedure
-      .input(z.object({ id: z.number().int(), notes: z.string().optional(), estimatedDueDate: z.string().optional() }))
+      .input(z.object({ id: z.number().int(), delayed: z.boolean(), notes: z.string().optional(), estimatedDueDate: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        await db.update(tasks).set({
-          status: "Tertunda",
-          isDelayedForOther: 1,
-          adminReviewNotes: input.notes || "Ditunda karena pihak/orang lain",
-          adminEstimatedDueDate: input.estimatedDueDate || null,
-        }).where(eq(tasks.id, input.id));
+        if (input.delayed) {
+          await db.update(tasks).set({
+            status: "Tertunda",
+            isDelayedForOther: 1,
+            adminReviewNotes: input.notes || "Ditunda karena pihak/orang lain",
+            adminEstimatedDueDate: input.estimatedDueDate || null,
+          }).where(eq(tasks.id, input.id));
+        } else {
+          await db.update(tasks).set({
+            status: "Sedang Dikerjakan",
+            isDelayedForOther: 0,
+            adminReviewNotes: input.notes || null,
+            adminEstimatedDueDate: null,
+          }).where(eq(tasks.id, input.id));
+        }
 
         return { success: true };
       }),
