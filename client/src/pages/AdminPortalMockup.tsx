@@ -6,6 +6,7 @@ import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roo
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
+import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -585,13 +586,13 @@ export default function AdminPortalMockup() {
     onSuccess: async (res) => { await tasksQuery.refetch(); setToastMsg(res.message); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
+  const visibleStaffProfiles = useMemo(() => filterRealStaffRecords(staffProfilesQuery.data ?? []), [staffProfilesQuery.data]);
   const registeredStaffNames = useMemo(() => {
-    const profiles = staffProfilesQuery.data ?? [];
-    return new Set(profiles.map((p: any) => (p.personName ?? p.name ?? "").trim().toLowerCase()));
-  }, [staffProfilesQuery.data]);
+    return new Set(visibleStaffProfiles.map((p: any) => (p.personName ?? p.name ?? "").trim().toLowerCase()));
+  }, [visibleStaffProfiles]);
 
   const liveStaff = useMemo(() => {
-    const profiles = staffProfilesQuery.data ?? [];
+    const profiles = visibleStaffProfiles;
     const rawRecords = (analyticsQuery.data as any)?.attendanceRecords ?? [];
     
     // Build per-staff stats from actual attendanceRowsForView / rawRecords
@@ -650,10 +651,10 @@ export default function AdminPortalMockup() {
         tone: rate < 80 ? "rose" : rate < 85 ? "amber" : "emerald",
       };
     });
-  }, [staffProfilesQuery.data, (analyticsQuery.data as any)?.attendanceRecords]);
+  }, [visibleStaffProfiles, (analyticsQuery.data as any)?.attendanceRecords]);
 
   const activeStaff = useMemo(() => {
-    const profiles = staffProfilesQuery.data ?? [];
+    const profiles = visibleStaffProfiles;
     return profiles.map((p: any) => ({
       name: p.personName ?? p.name,
       role: p.jabatan || p.divisi || "Staff",
@@ -666,11 +667,11 @@ export default function AdminPortalMockup() {
       trend: "up",
       tone: "emerald",
     }));
-  }, [staffProfilesQuery.data]);
-  const visibleStaffProfiles = useMemo(() => staffProfilesQuery.data ?? [], [staffProfilesQuery.data]);
+  }, [visibleStaffProfiles]);
   const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
   const liveTasks = tasksQuery.data ?? [];
-  const adminChatStaff = staffProfilesQuery.data ?? [];
+  const liveTasksForStaffViews = useMemo(() => liveTasks.filter((task: any) => !isDemoTask(task)), [liveTasks]);
+  const adminChatStaff = visibleStaffProfiles;
   const sendAdminChatMessage = () => {
     const message = adminChatInput.trim();
     if (!message) return;
@@ -684,9 +685,9 @@ export default function AdminPortalMockup() {
       receiverId: adminChatTab === "private" ? adminChatRecipientId : undefined,
     });
   };
-  const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasks.map((task) => task.staffName))), [liveTasks]);
-  const filteredTasks = useMemo(() => liveTasks.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasks, taskStatusFilter, taskStaffFilter]);
-  const reviewedTasks = useMemo(() => liveTasks.filter(isAdminReviewedTask), [liveTasks]);
+  const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasksForStaffViews.map((task) => task.staffName))), [liveTasksForStaffViews]);
+  const filteredTasks = useMemo(() => liveTasksForStaffViews.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasksForStaffViews, taskStatusFilter, taskStaffFilter]);
+  const reviewedTasks = useMemo(() => liveTasksForStaffViews.filter(isAdminReviewedTask), [liveTasksForStaffViews]);
   const averageKpi = useMemo(() => {
     const scores = reviewedTasks.map((task: any) => Number.parseFloat(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score));
     return scores.length ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) : "—";
@@ -727,7 +728,7 @@ export default function AdminPortalMockup() {
   const activeItemRequests = liveItemRequests;
   const pendingLeaveCount = liveRequests.filter((request) => request.backendStatus === "pending").length;
   const pendingItemCount = activeItemRequests.filter((request) => request.backendStatus === "pending").length;
-  const pendingReviewCount = liveTasks.filter((task) => task.status === "Submit Done").length;
+  const pendingReviewCount = liveTasksForStaffViews.filter((task) => task.status === "Submit Done").length;
   const pendingCount = pendingLeaveCount;
   const filteredStaff = useMemo(() => activeStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [activeStaff, query]);
   const liveAverage = liveStaff.length ? Math.round(liveStaff.reduce((sum, staff) => sum + staff.attendanceRate, 0) / liveStaff.length) : 0;
@@ -767,7 +768,7 @@ export default function AdminPortalMockup() {
       return values.length ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) / 5 * 100) : null;
     };
     return kinerjaStaff.map((staff) => {
-      const staffTasks = liveTasks.filter((task: any) => {
+      const staffTasks = liveTasksForStaffViews.filter((task: any) => {
         const assignee = String(task.staffName ?? task.assignedStaffName ?? task.assignee ?? "").trim().toLowerCase();
         const name = staff.name.trim().toLowerCase();
         return assignee === name || assignee.includes(name) || name.includes(assignee);
@@ -796,7 +797,7 @@ export default function AdminPortalMockup() {
         status,
       };
     });
-  }, [kinerjaStaff, liveTasks]);
+  }, [kinerjaStaff, liveTasksForStaffViews]);
   const handleExportKinerjaStaff = () => {
     const blob = new Blob([`\\ufeff${buildKinerjaStaffCsv(kinerjaReportRows, displayedPeriod)}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);

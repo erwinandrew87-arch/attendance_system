@@ -3634,3 +3634,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Ubah halaman Laporan Kehadiran menjadi Kinerja Staff dengan detail kinerja seluruh staff tampil dalam satu halaman.
 - [x] Tambahkan tombol Export dan Cetak untuk laporan Kinerja Staff, termasuk detail per staff.
 - [x] Tambahkan regression test dan verifikasi tampilan laporan Kinerja Staff.
+- [x] Hilangkan akun/data Staff Demo (EMP-4N0W3N) dari seluruh filter staff, kalender tugas, dan ringkasan kinerja; staff aktif tetap ditampilkan.
+- [x] Tambahkan regression test dan verifikasi tampilan setelah data demo disaring.
