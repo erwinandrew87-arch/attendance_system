@@ -3619,3 +3619,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Perbaiki rendering foto bukti tugas di StaffPortalMockup.tsx agar gambar dari object storage / base64 dapat tampil dengan benar dan tidak mengalami broken image.
 - [x] Pastikan URL proofPhotoUrl yang disimpan dari storagePut dapat diakses dengan benar oleh browser tanpa mengalami 403 atau blocked URL dengan menambahkan kompresi canvas di sisi client pada StaffPortalMockup.tsx.
 - [x] Tambahkan tautan klik dan tampilan ukuran penuh (lightbox/new tab) untuk foto bukti tugas di AdminPortalMockup.tsx agar admin dapat memeriksa dokumentasi pekerjaan secara detail.
+- [x] Pastikan URL proofPhotoUrl menggunakan absolut URL atau proxy endpoint yang valid pada deployment live (produksi) sehingga foto dapat dimuat tanpa kendala domain.

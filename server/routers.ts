@@ -1895,8 +1895,18 @@ export const appRouter = router({
               const ext = mimeType.split("/")[1] || "png";
               const key = `task-proofs/task_${input.id}_${Date.now()}.${ext}`;
               const stored = await storagePut(key, buffer, mimeType);
-              if (stored && stored.url) {
-                photoUrl = stored.url;
+              if (stored && stored.key) {
+                try {
+                  const { storageGetSignedUrl } = await import("./storage");
+                  const signed = await storageGetSignedUrl(stored.key);
+                  if (signed) {
+                    photoUrl = signed;
+                  } else {
+                    photoUrl = stored.url;
+                  }
+                } catch {
+                  photoUrl = stored.url;
+                }
               }
             }
           } catch (err) {
