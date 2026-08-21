@@ -7,6 +7,7 @@ import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskF
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
 import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
+import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -418,8 +419,10 @@ export default function AdminPortalMockup() {
   });
   const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const departmentsQuery = trpc.tasks.listDepartments.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const [categoryNameInput, setCategoryNameInput] = useState("");
   const [subCategoryNameInput, setSubCategoryNameInput] = useState("");
+  const [departmentNameInput, setDepartmentNameInput] = useState("");
   const [subCategoryParent, setSubCategoryParent] = useState("");
   const [selectedTaskAdminCategory, setSelectedTaskAdminCategory] = useState("");
   const [selectedTaskAdminSubCategory, setSelectedTaskAdminSubCategory] = useState("");
@@ -433,6 +436,14 @@ export default function AdminPortalMockup() {
   });
   const deleteTaskCategoryMutation = trpc.tasks.deleteCategory.useMutation({
     onSuccess: async () => { await utils.tasks.listCategories.invalidate(); setToastMsg("Kategori berhasil dihapus."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
+  });
+  const addDepartmentMutation = trpc.tasks.addDepartment.useMutation({
+    onSuccess: async () => { setDepartmentNameInput(""); await utils.tasks.listDepartments.invalidate(); setToastMsg("Bagian berhasil ditambahkan."); window.setTimeout(() => setToastMsg(""), 3000); },
+    onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
+  });
+  const deleteDepartmentMutation = trpc.tasks.deleteDepartment.useMutation({
+    onSuccess: async () => { await utils.tasks.listDepartments.invalidate(); await utils.attendance.listStaffProfiles.invalidate(); await utils.tasks.listTasks.invalidate(); setToastMsg("Bagian berhasil dihapus."); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const deleteTaskMutation = trpc.tasks.deleteTask.useMutation({
@@ -1163,6 +1174,7 @@ export default function AdminPortalMockup() {
                       <tr>
                         <th className="px-5 py-4 font-medium">Nama</th>
                         <th className="px-5 py-4 font-medium">Divisi</th>
+                        <th className="px-5 py-4 font-medium">Bagian</th>
                         <th className="px-5 py-4 font-medium">Jabatan</th>
                         <th className="px-5 py-4 font-medium">Kode Akses</th>
                         <th className="px-5 py-4 font-medium">Hak Akses Ruangan</th>
@@ -1177,6 +1189,7 @@ export default function AdminPortalMockup() {
                         <tr key={st.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4 font-medium text-slate-900">{st.personName ?? st.name}</td>
                           <td className="px-5 py-4 text-slate-600">{st.divisi}</td>
+                          <td className="px-5 py-4"><Badge className="border-violet-200 bg-violet-50 text-violet-700">{(departmentsQuery.data ?? []).find((department: any) => department.id === st.departmentId)?.name ?? "Belum ditentukan"}</Badge></td>
                           <td className="px-5 py-4 text-slate-600">{st.jabatan}</td>
                           <td className="px-5 py-4 font-mono text-xs text-amber-800">{st.accessCode}</td>
                           <td className="px-5 py-4">
@@ -1200,7 +1213,7 @@ export default function AdminPortalMockup() {
                               </Button>
                               <Button type="button" size="sm" variant="outline" onClick={() => {
                                 const nextStatus = st.status === "Aktif" ? "Terminate" : "Aktif";
-                                if (isLiveAdmin) updateStaffMutation.mutate({ staffId: st.id, personName: st.personName, divisi: st.divisi, jabatan: st.jabatan, canManageRoomBooking: Boolean(st.canManageRoomBooking), canManageInventory: Boolean(st.canManageInventory), status: nextStatus });
+                                if (isLiveAdmin) updateStaffMutation.mutate({ staffId: st.id, personName: st.personName, divisi: st.divisi, departmentId: st.departmentId ?? null, jabatan: st.jabatan, canManageRoomBooking: Boolean(st.canManageRoomBooking), canManageInventory: Boolean(st.canManageInventory), status: nextStatus });
                                 else setDemoStaffList((current) => current.map((item) => item.id === st.id ? { ...item, status: nextStatus } : item));
                               }} className={st.status === "Aktif" ? "border-rose-200 text-xs text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50"}>
                                 {st.status === "Aktif" ? "Terminate" : "Aktifkan"}
@@ -2429,7 +2442,7 @@ export default function AdminPortalMockup() {
                     <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Kategori & Subkategori</h2>
                     <p className="mt-2 text-sm text-slate-500">Kelola struktur pilihan tugas dari satu halaman yang ringkas.</p>
                   </div>
-                  <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{mainCategories.length} kategori · {subCategories.length} subkategori</Badge>
+                  <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{mainCategories.length} kategori · {subCategories.length} subkategori · {(departmentsQuery.data ?? []).length} bagian</Badge>
                 </div>
                 <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
                   <Card className="border-amber-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
@@ -2458,6 +2471,21 @@ export default function AdminPortalMockup() {
                     </CardContent>
                   </Card>
                 </div>
+                <Card className="border-violet-100/95 bg-white/95 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
+                  <CardHeader className="border-b border-slate-100 pb-4">
+                    <CardTitle className="text-base">Bagian / Bidang</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Tambahkan Bagian untuk mengarahkan tugas dan review kepada atasan sesuai bidangnya.</p>
+                  </CardHeader>
+                  <CardContent className="space-y-4 pt-5">
+                    <form onSubmit={(event) => { event.preventDefault(); if (departmentNameInput.trim()) addDepartmentMutation.mutate({ name: departmentNameInput.trim() }); }} className="flex flex-col gap-3 sm:flex-row">
+                      <Input value={departmentNameInput} onChange={(event) => setDepartmentNameInput(event.target.value)} placeholder="Contoh: Finance, Multimedia, Sekretariat" required />
+                      <Button type="submit" disabled={addDepartmentMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{addDepartmentMutation.isPending ? "Menyimpan..." : "Tambah Bagian"}</Button>
+                    </form>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {(departmentsQuery.data ?? []).length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500 sm:col-span-2 lg:col-span-3">Belum ada Bagian. Tambahkan Bagian pertama untuk mulai mengatur reviewer.</p> : (departmentsQuery.data ?? []).map((department: any) => <div key={department.id} className="flex items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/50 px-3 py-3"><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-500">Bagian</p><p className="truncate text-sm font-semibold text-slate-800">{department.name}</p></div><Button type="button" size="sm" variant="outline" onClick={() => { if (window.confirm(`Hapus Bagian ${department.name}?`)) deleteDepartmentMutation.mutate({ id: department.id }); }} disabled={deleteDepartmentMutation.isPending} className="shrink-0 border-rose-200 text-rose-700 hover:bg-rose-50">Hapus</Button></div>)}
+                    </div>
+                  </CardContent>
+                </Card>
               </section>
             );
           })()}
@@ -2468,6 +2496,8 @@ export default function AdminPortalMockup() {
             const isRoutine = taskKind === "Rutin";
             const selectedCategory = categoriesList.find((category: any) => category.categoryName === selectedTaskAdminCategory && !category.subCategoryName)
               ?? categoriesList.find((category: any) => category.categoryName === selectedTaskAdminCategory);
+            const selectedAssignee = visibleStaffProfiles.find((staff: any) => String(staff.userId ?? staff.id) === taskForm.staffId);
+            const selectedAssigneeDepartment = getDepartmentName(selectedAssignee, departmentsQuery.data ?? []);
             const setTaskMode = (routine: boolean) => {
               setTaskKind(routine ? "Rutin" : "Sekali jalan");
               setTaskForm((current) => ({ ...current, isRoutine: routine }));
@@ -2523,8 +2553,9 @@ export default function AdminPortalMockup() {
                             setTaskForm((current) => ({ ...current, staffId: event.target.value, staffName: staff?.personName ?? "" }));
                           }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" required>
                             <option value="">Pilih karyawan</option>
-                            {visibleStaffProfiles.map((staff: any) => <option key={staff.userId ?? staff.id} value={String(staff.userId ?? staff.id)}>{staff.personName} {staff.divisi ? `(${staff.divisi})` : ""}</option>)}
+                            {visibleStaffProfiles.map((staff: any) => <option key={staff.userId ?? staff.id} value={String(staff.userId ?? staff.id)}>{formatDepartmentOption(staff, staff.personName, departmentsQuery.data ?? [], staff.divisi)}</option>)}
                           </select>
+                          {selectedAssignee && <div className="rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2 text-xs text-violet-900"><span className="font-semibold">Bagian:</span> {selectedAssigneeDepartment}</div>}
                         </div>
                         <div className="space-y-2">
                           <Label>Tingkat prioritas</Label>
@@ -2878,6 +2909,7 @@ export default function AdminPortalMockup() {
               const fd = new FormData(e.currentTarget);
               const personName = String(fd.get("personName") || "Staff Baru");
               const divisi = String(fd.get("divisi") || "General");
+              const departmentId = fd.get("departmentId") ? Number(fd.get("departmentId")) : null;
               const jabatan = String(fd.get("jabatan") || "Staff");
               const accessCode = String(fd.get("accessCode") || `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
               const telegramChatId = String(fd.get("telegramChatId") || "").trim();
@@ -2885,9 +2917,9 @@ export default function AdminPortalMockup() {
               const canManageInventory = fd.get("canManageInventory") === "on";
               const annualLeaveBalance = Number(fd.get("annualLeaveBalance") || 12);
               if (isLiveAdmin) {
-                addStaffMutation.mutate({ personName, divisi, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
+                addStaffMutation.mutate({ personName, divisi, departmentId, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
               } else {
-                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
+                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, departmentId, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
                 setShowAddStaffModal(false);
                 setToastMsg(`Karyawan ${personName} berhasil ditambahkan.`);
                 window.setTimeout(() => setToastMsg(""), 3000);
@@ -2900,6 +2932,13 @@ export default function AdminPortalMockup() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
                 <input required name="divisi" placeholder="Contoh: Pastoral, Multimedia, Operation" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Bagian / Bidang</label>
+                <select name="departmentId" defaultValue="" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                  <option value="">Belum ditentukan</option>
+                  {(departmentsQuery.data ?? []).map((department: any) => <option key={department.id} value={String(department.id)}>{department.name}</option>)}
+                </select>
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
@@ -3037,6 +3076,7 @@ export default function AdminPortalMockup() {
               const fd = new FormData(e.currentTarget);
               const personName = String(fd.get("personName") || "");
               const divisi = String(fd.get("divisi") || "");
+              const departmentId = fd.get("departmentId") ? Number(fd.get("departmentId")) : null;
               const jabatan = String(fd.get("jabatan") || "");
               const accessCode = String(fd.get("accessCode") || editingStaff.accessCode || "");
               const telegramChatId = String(fd.get("telegramChatId") || "").trim();
@@ -3045,9 +3085,9 @@ export default function AdminPortalMockup() {
               const status = String(fd.get("status") || "Aktif") as "Aktif" | "Terminate";
 
               if (isLiveAdmin) {
-                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, status });
+                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, departmentId, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, status });
               } else {
-                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, status } : st));
+                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, departmentId, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, status } : st));
                 setShowEditModal(false);
                 setEditingStaff(null);
                 setToastMsg("Data karyawan berhasil diperbarui.");
@@ -3061,6 +3101,13 @@ export default function AdminPortalMockup() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
                 <input required name="divisi" defaultValue={editingStaff.divisi} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Bagian / Bidang</label>
+                <select name="departmentId" defaultValue={editingStaff.departmentId ? String(editingStaff.departmentId) : ""} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                  <option value="">Belum ditentukan</option>
+                  {(departmentsQuery.data ?? []).map((department: any) => <option key={department.id} value={String(department.id)}>{department.name}</option>)}
+                </select>
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kode Akses</label>

@@ -11,7 +11,7 @@ import ExcelJS from "exceljs";
 import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, taskDepartments, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
 import { and, asc, desc, eq, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -43,6 +43,24 @@ async function getAttendanceStaffDirectory(database: any) {
     .select({ personId: staffProfiles.personId, personName: staffProfiles.personName })
     .from(staffProfiles)
     .where(eq(staffProfiles.status, "Aktif"));
+}
+
+async function getAdminDepartmentScope(database: any, user: any): Promise<number | null> {
+  if (user?.role !== "admin" || !user?.email) return null;
+  const [reviewer] = await database
+    .select({ departmentId: adminWhitelist.departmentId })
+    .from(adminWhitelist)
+    .where(eq(adminWhitelist.email, user.email))
+    .limit(1);
+  return reviewer?.departmentId ?? null;
+}
+
+async function assertAdminCanReviewTask(database: any, user: any, task: any) {
+  if (user?.role !== "admin") throw new Error("Akses khusus admin");
+  const departmentId = await getAdminDepartmentScope(database, user);
+  if (departmentId !== null && Number(task.departmentId) !== Number(departmentId)) {
+    throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
+  }
 }
 
 function reportCellText(value: unknown): string {
@@ -850,6 +868,7 @@ export const appRouter = router({
       .input(z.object({
         personName: z.string().trim().min(2).max(255),
         divisi: z.string().trim().min(2).max(255),
+        departmentId: z.number().int().positive().nullable().optional(),
         jabatan: z.string().trim().min(2).max(128).default("Staff"),
         accessCode: z.string().trim().min(3).max(64),
         telegramChatId: z.string().trim().max(128).optional(),
@@ -878,6 +897,7 @@ export const appRouter = router({
           accessCode: input.accessCode,
           telegramChatId: input.telegramChatId || null,
           divisi: input.divisi,
+          departmentId: input.departmentId ?? null,
           jabatan: input.jabatan,
           canManageRoomBooking: input.canManageRoomBooking,
           canManageInventory: input.canManageInventory,
@@ -893,6 +913,7 @@ export const appRouter = router({
         staffId: z.number().int().positive(),
         personName: z.string().trim().min(2).max(255),
         divisi: z.string().trim().min(2).max(255),
+        departmentId: z.number().int().positive().nullable().optional(),
         jabatan: z.string().trim().min(2).max(128),
         accessCode: z.string().trim().min(3).max(64).optional(),
         telegramChatId: z.string().trim().max(128).optional(),
@@ -909,6 +930,7 @@ export const appRouter = router({
           .set({
             personName: input.personName,
             divisi: input.divisi,
+            departmentId: input.departmentId ?? null,
             jabatan: input.jabatan,
             ...(input.accessCode ? { accessCode: input.accessCode } : {}),
             telegramChatId: input.telegramChatId || null,
@@ -1475,6 +1497,37 @@ export const appRouter = router({
       return await db.select().from(taskCategories).orderBy(desc(taskCategories.createdAt));
     }),
 
+    listDepartments: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      return await db.select().from(taskDepartments).orderBy(asc(taskDepartments.name));
+    }),
+
+    addDepartment: protectedProcedure
+      .input(z.object({ name: z.string().trim().min(1).max(128) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [existing] = await db.select().from(taskDepartments).where(eq(taskDepartments.name, input.name)).limit(1);
+        if (existing) throw new Error("Bagian sudah ada");
+        await db.insert(taskDepartments).values({ name: input.name });
+        return { success: true };
+      }),
+
+    deleteDepartment: protectedProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [usedByStaff] = await db.select({ id: staffProfiles.id }).from(staffProfiles).where(eq(staffProfiles.departmentId, input.id)).limit(1);
+        const [usedByTask] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.departmentId, input.id)).limit(1);
+        if (usedByStaff || usedByTask) throw new Error("Bagian masih digunakan oleh staff atau tugas dan tidak dapat dihapus");
+        await db.delete(taskDepartments).where(eq(taskDepartments.id, input.id));
+        return { success: true };
+      }),
+
     addMainCategory: protectedProcedure
       .input(z.object({ categoryName: z.string().trim().min(1).max(128) }))
       .mutation(async ({ input, ctx }) => {
@@ -1560,10 +1613,12 @@ export const appRouter = router({
         categoryId: z.number().int(),
         dueDate: z.string().min(1),
         priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
+        departmentId: z.number().int().positive().nullable().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+        const [creatorProfile] = await db.select({ departmentId: staffProfiles.departmentId }).from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
 
         await db.insert(tasks).values({
           staffId: String(ctx.user.id),
@@ -1571,6 +1626,7 @@ export const appRouter = router({
           title: input.title,
           description: input.description || null,
           categoryId: input.categoryId,
+          departmentId: input.departmentId ?? creatorProfile?.departmentId ?? null,
           dueDate: input.dueDate,
           priority: input.priority,
           status: "Belum Mulai",
@@ -1717,20 +1773,25 @@ export const appRouter = router({
         dueDate: z.string().min(1),
         priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
         staffId: z.string().min(1),
-        staffName: z.string().min(1),
+                staffName: z.string().min(1),
         isRecurring: z.number().int().optional(),
+        departmentId: z.number().int().positive().nullable().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-
+        const staffIdNumber = Number(input.staffId);
+        const staffConditions = [eq(staffProfiles.personId, input.staffId)];
+        if (Number.isInteger(staffIdNumber) && staffIdNumber > 0) staffConditions.push(eq(staffProfiles.userId, staffIdNumber));
+        const [assignedProfile] = await db.select({ departmentId: staffProfiles.departmentId }).from(staffProfiles).where(or(...staffConditions)).limit(1);
         await db.insert(tasks).values({
           staffId: input.staffId,
           staffName: input.staffName,
           title: input.title,
           description: input.description || null,
           categoryId: input.categoryId,
+          departmentId: input.departmentId ?? assignedProfile?.departmentId ?? null,
           dueDate: input.dueDate,
           priority: input.priority,
           status: "Belum Mulai",

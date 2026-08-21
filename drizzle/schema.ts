@@ -54,6 +54,15 @@ export const attendanceReports = mysqlTable("attendance_reports", {
 export type AttendanceReport = typeof attendanceReports.$inferSelect;
 export type InsertAttendanceReport = typeof attendanceReports.$inferInsert;
 
+export const taskDepartments = mysqlTable("task_departments", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 128 }).notNull().unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type TaskDepartment = typeof taskDepartments.$inferSelect;
+export type InsertTaskDepartment = typeof taskDepartments.$inferInsert;
+
 export const staffProfiles = mysqlTable("staff_profiles", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
@@ -62,6 +71,7 @@ export const staffProfiles = mysqlTable("staff_profiles", {
   accessCode: varchar("accessCode", { length: 64 }).notNull().unique(),
   telegramChatId: varchar("telegramChatId", { length: 128 }),
   divisi: text("divisi"),
+  departmentId: int("departmentId"),
   jabatan: varchar("jabatan", { length: 128 }).default("Staff"),
   canManageRoomBooking: boolean("canManageRoomBooking").default(false).notNull(),
   canManageInventory: boolean("canManageInventory").default(false).notNull(),
@@ -114,6 +124,7 @@ export const adminWhitelist = mysqlTable("admin_whitelist", {
   id: int("id").primaryKey().autoincrement(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   permissions: text("permissions").default('["*"]').notNull(), // JSON array of allowed menu names or "*" for full access
+  departmentId: int("departmentId"), // Bagian yang menjadi tanggung jawab reviewer admin
   addedBy: varchar("addedBy", { length: 255 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
@@ -154,6 +165,7 @@ export const tasks = mysqlTable("tasks", {
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
   categoryId: int("categoryId").notNull(), // references taskCategories.id
+  departmentId: int("departmentId"), // Bagian staff/reviewer untuk alur review
   dueDate: varchar("dueDate", { length: 64 }).notNull(), // Estimated completion date
   priority: mysqlEnum("priority", ["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang").notNull(),
   status: mysqlEnum("status", ["Belum Mulai", "Sedang Dikerjakan", "Tertunda", "Selesai", "Draft", "Dalam Proses", "Submit Done"]).default("Belum Mulai").notNull(),

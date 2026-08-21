@@ -3647,3 +3647,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Kaitkan Bagian dengan profil staff dan tugas sehingga tugas staff otomatis terarah ke admin/reviewer Bagian tersebut.
 - [x] Sediakan filter review admin sesuai Bagian masing-masing.
 - [x] Tambahkan regression test dan verifikasi build produksi.
+- [x] Tampilkan panel Bagian/Bidang secara nyata di halaman Kategori & Subkategori, lengkap dengan tambah dan hapus.
+- [x] Pastikan Bagian muncul pada form tugas, profil staff, dan antrean review admin.
+- [x] Tambahkan regression test, verifikasi screenshot, dan build setelah perbaikan tampilan Bagian.
