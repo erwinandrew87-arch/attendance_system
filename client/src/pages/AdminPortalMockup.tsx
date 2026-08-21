@@ -2831,6 +2831,53 @@ export default function AdminPortalMockup() {
                             <td className="px-5 py-4 font-medium text-slate-900">
                               <div>{admin.email}</div>
                               <div className="text-xs text-slate-400">Dibuat: {new Date(admin.createdAt).toLocaleDateString("id-ID")}</div>
+                              <div className="mt-2 text-xs text-slate-500">
+                                <p className="font-semibold text-slate-700">Lingkup Bagian / Bidang Review:</p>
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {departmentsQuery.data && Array.isArray(departmentsQuery.data)
+                                    ? departmentsQuery.data.map((dept: any) => {
+                                        const parsedDeptIds = (() => {
+                                          try {
+                                            const arr = JSON.parse(admin.departmentIds || "[]");
+                                            if (Array.isArray(arr)) return arr.map(Number);
+                                          } catch {}
+                                          return admin.departmentId ? [Number(admin.departmentId)] : [];
+                                        })();
+                                        const isDeptChecked = parsedDeptIds.includes(Number(dept.id));
+                                        return (
+                                          <label key={dept.id} className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] cursor-pointer border ${isDeptChecked ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                            <input
+                                              type="checkbox"
+                                              checked={isDeptChecked}
+                                              onChange={(e) => {
+                                                const checked = e.target.checked;
+                                                let nextIds = [...parsedDeptIds];
+                                                if (checked) {
+                                                  if (!nextIds.includes(Number(dept.id))) nextIds.push(Number(dept.id));
+                                                } else {
+                                                  nextIds = nextIds.filter((id) => id !== Number(dept.id));
+                                                }
+                                                if (isLiveAdmin) {
+                                                  fetch("/api/trpc/updateAdminDepartments", {
+                                                    method: "POST",
+                                                    headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify({ id: admin.id, departmentIds: nextIds })
+                                                  }).then(() => {
+                                                    setToastMsg("Lingkup Bagian admin diperbarui.");
+                                                    window.setTimeout(() => setToastMsg(""), 3000);
+                                                    adminsQuery.refetch();
+                                                  });
+                                                }
+                                              }}
+                                              className="rounded border-slate-300 text-amber-600"
+                                            />
+                                            <span>{dept.name}</span>
+                                          </label>
+                                        );
+                                      })
+                                    : null}
+                                </div>
+                              </div>
                             </td>
                             <td className="px-5 py-4">
                               <div className="flex flex-wrap gap-1.5 max-w-xs">
@@ -2848,7 +2895,6 @@ export default function AdminPortalMockup() {
                                           updated = updated.filter(m => m !== menu);
                                         }
                                         if (isLiveAdmin) {
-                                          // Call mutation or save
                                           fetch("/api/trpc/updateAdminPermissions", {
                                             method: "POST",
                                             headers: { "Content-Type": "application/json" },

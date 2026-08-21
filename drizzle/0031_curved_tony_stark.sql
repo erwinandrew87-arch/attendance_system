@@ -1,0 +1,1 @@
+ALTER TABLE `staff_profiles` ADD `departmentIds` varchar(2048) DEFAULT '[]' NOT NULL;

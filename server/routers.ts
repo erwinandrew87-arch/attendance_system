@@ -45,21 +45,47 @@ async function getAttendanceStaffDirectory(database: any) {
     .where(eq(staffProfiles.status, "Aktif"));
 }
 
-async function getAdminDepartmentScope(database: any, user: any): Promise<number | null> {
-  if (user?.role !== "admin" || !user?.email) return null;
+async function getAdminAllowedDepartmentIds(database: any, user: any): Promise<number[] | null> {
+  if (!user || user.role !== "admin") return null;
+  // Owner always has full access (returns null to bypass restriction)
+  const isOwner = Boolean(user.openId && user.openId === process.env.OWNER_OPEN_ID) ||
+                  Boolean(user.email && process.env.OWNER_EMAIL && user.email.toLowerCase() === process.env.OWNER_EMAIL.toLowerCase());
+  if (isOwner) return null;
+
   const [reviewer] = await database
-    .select({ departmentId: adminWhitelist.departmentId })
+    .select({ departmentId: adminWhitelist.departmentId, departmentIds: adminWhitelist.departmentIds, permissions: adminWhitelist.permissions })
     .from(adminWhitelist)
     .where(eq(adminWhitelist.email, user.email))
     .limit(1);
-  return reviewer?.departmentId ?? null;
+
+  if (!reviewer) return []; // Not whitelisted
+
+  try {
+    const parsed = JSON.parse(reviewer.departmentIds || "[]");
+    const list: number[] = Array.isArray(parsed) ? parsed.map((id: any) => Number(id)).filter((id: any) => Number.isInteger(id) && id > 0) : [];
+    if (reviewer.departmentId && !list.includes(Number(reviewer.departmentId))) {
+      list.push(Number(reviewer.departmentId));
+    }
+    // If permissions include "*" and no explicit restriction is set, or list is empty, let them see all or none depending on design.
+    // Here, if list is empty but permissions have "*", allow all.
+    const permissions = JSON.parse(reviewer.permissions || '["*"]');
+    if (permissions.includes("*") && list.length === 0) {
+      return null; // Full access
+    }
+    return list;
+  } catch {
+    return reviewer.departmentId ? [Number(reviewer.departmentId)] : [];
+  }
 }
 
 async function assertAdminCanReviewTask(database: any, user: any, task: any) {
   if (user?.role !== "admin") throw new Error("Akses khusus admin");
-  const departmentId = await getAdminDepartmentScope(database, user);
-  if (departmentId !== null && Number(task.departmentId) !== Number(departmentId)) {
-    throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
+  const allowedIds = await getAdminAllowedDepartmentIds(database, user);
+  if (allowedIds !== null) {
+    const taskDeptId = Number(task.departmentId);
+    if (!taskDeptId || !allowedIds.includes(taskDeptId)) {
+      throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
+    }
   }
 }
 
@@ -869,6 +895,7 @@ export const appRouter = router({
         personName: z.string().trim().min(2).max(255),
         divisi: z.string().trim().min(2).max(255),
         departmentId: z.number().int().positive().nullable().optional(),
+        departmentIds: z.array(z.number()).optional(),
         jabatan: z.string().trim().min(2).max(128).default("Staff"),
         accessCode: z.string().trim().min(3).max(64),
         telegramChatId: z.string().trim().max(128).optional(),
@@ -882,7 +909,9 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        // Buat juga user record placeholder jika belum ada, atau simpan langsung di staffProfiles
+        const deptIds = input.departmentIds && input.departmentIds.length > 0 ? input.departmentIds : (input.departmentId ? [input.departmentId] : []);
+        const primaryDeptId = input.departmentId ?? deptIds[0] ?? null;
+
         const [newUser] = await db.insert(users).values({
           openId: `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           name: input.personName,
@@ -897,7 +926,8 @@ export const appRouter = router({
           accessCode: input.accessCode,
           telegramChatId: input.telegramChatId || null,
           divisi: input.divisi,
-          departmentId: input.departmentId ?? null,
+          departmentId: primaryDeptId,
+          departmentIds: JSON.stringify(deptIds),
           jabatan: input.jabatan,
           canManageRoomBooking: input.canManageRoomBooking,
           canManageInventory: input.canManageInventory,
@@ -914,6 +944,7 @@ export const appRouter = router({
         personName: z.string().trim().min(2).max(255),
         divisi: z.string().trim().min(2).max(255),
         departmentId: z.number().int().positive().nullable().optional(),
+        departmentIds: z.array(z.number()).optional(),
         jabatan: z.string().trim().min(2).max(128),
         accessCode: z.string().trim().min(3).max(64).optional(),
         telegramChatId: z.string().trim().max(128).optional(),
@@ -926,11 +957,15 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const deptIds = input.departmentIds && input.departmentIds.length > 0 ? input.departmentIds : (input.departmentId ? [input.departmentId] : []);
+        const primaryDeptId = input.departmentId ?? deptIds[0] ?? null;
+
         await db.update(staffProfiles)
           .set({
             personName: input.personName,
             divisi: input.divisi,
-            departmentId: input.departmentId ?? null,
+            departmentId: primaryDeptId,
+            departmentIds: JSON.stringify(deptIds),
             jabatan: input.jabatan,
             ...(input.accessCode ? { accessCode: input.accessCode } : {}),
             telegramChatId: input.telegramChatId || null,
@@ -1288,6 +1323,23 @@ export const appRouter = router({
           .where(eq(adminWhitelist.id, input.id));
 
         return { success: true, message: "Izin menu admin berhasil diperbarui" };
+      }),
+
+    updateAdminDepartments: protectedProcedure
+      .input(z.object({ id: z.number().int(), departmentIds: z.array(z.number()) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new Error("Akses khusus admin");
+        }
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const primaryId = input.departmentIds[0] ?? null;
+        await db.update(adminWhitelist)
+          .set({ departmentId: primaryId, departmentIds: JSON.stringify(input.departmentIds) })
+          .where(eq(adminWhitelist.id, input.id));
+
+        return { success: true, message: "Lingkup Bagian admin berhasil diperbarui" };
       }),
 
     listInventory: protectedProcedure
@@ -1740,6 +1792,21 @@ export const appRouter = router({
 
         await db.update(tasks).set({ dueDate: input.dueDate }).where(eq(tasks.id, input.id));
         return { success: true, message: "Deadline tugas berhasil diperbarui." };
+      }),
+
+    reassignTaskDepartment: protectedProcedure
+      .input(z.object({ taskId: z.number().int(), departmentId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.taskId)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        await assertAdminCanReviewTask(db, ctx.user, task);
+
+        await db.update(tasks).set({ departmentId: input.departmentId }).where(eq(tasks.id, input.taskId));
+        return { success: true, message: "Bagian / Bidang tugas berhasil dialihkan." };
       }),
 
     resetAllTasksToPending: protectedProcedure

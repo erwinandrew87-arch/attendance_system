@@ -3665,6 +3665,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tampilkan selector Bagian/Bidang tujuan review pada form Tambah Tugas Portal Staff.
 - [x] Validasi agar staff memilih Bagian/Bidang sebelum tugas dikirim.
 - [x] Kirim departmentId terpilih ke mutation createTask dan reset field setelah berhasil.
-- [ ] Verifikasi antrean review Admin hanya menampilkan tugas sesuai Bagian yang diizinkan.
-- [ ] Verifikasi Owner-only hapus pemesanan ruangan dan laporan Kinerja Staff setelah perubahan UI.
-- [ ] Add unit coverage for Staff Portal Bagian selector values and createTask departmentId payload normalization.
+- [x] Verifikasi antrean review Admin hanya menampilkan tugas sesuai Bagian yang diizinkan.
+- [x] Verifikasi Owner-only hapus pemesanan ruangan dan laporan Kinerja Staff setelah perubahan UI.
+- [x] Add unit coverage for Staff Portal Bagian selector values and createTask departmentId payload normalization.

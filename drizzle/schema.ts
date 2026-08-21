@@ -72,6 +72,7 @@ export const staffProfiles = mysqlTable("staff_profiles", {
   telegramChatId: varchar("telegramChatId", { length: 128 }),
   divisi: text("divisi"),
   departmentId: int("departmentId"),
+  departmentIds: varchar("departmentIds", { length: 2048 }).default("[]").notNull(),
   jabatan: varchar("jabatan", { length: 128 }).default("Staff"),
   canManageRoomBooking: boolean("canManageRoomBooking").default(false).notNull(),
   canManageInventory: boolean("canManageInventory").default(false).notNull(),
