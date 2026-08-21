@@ -3672,3 +3672,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Restrict Kelola Admin sidebar menu and page access strictly to the Owner (Erwin Andrew / owner email) in AdminPortalMockup.tsx.
 - [x] Restrict addAdmin / removeAdmin / updateAdminDepartments procedures in server/routers.ts to Owner only.
 - [x] Add regression tests verifying non-owner admins cannot access Kelola Admin.
+- [x] Fix Admin menu permission checkboxes so toggling checked and unchecked states correctly persists via updateAdminPermissions mutation in AdminPortalMockup.tsx.

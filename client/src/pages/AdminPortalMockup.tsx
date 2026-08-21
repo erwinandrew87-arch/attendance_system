@@ -581,6 +581,17 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 4000);
     }
   });
+  const updateAdminPermissionsMutation = trpc.attendance.updateAdminPermissions.useMutation({
+    onSuccess: () => {
+      adminsQuery.refetch();
+      setToastMsg("Izin menu admin diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (err) => {
+      setToastMsg("Gagal memperbarui izin: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    }
+  });
   const addStaffMutation = trpc.attendance.addStaff.useMutation({
     onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
@@ -2895,20 +2906,7 @@ export default function AdminPortalMockup() {
                                         } else {
                                           updated = updated.filter(m => m !== menu);
                                         }
-                                        if (isLiveAdmin) {
-                                          fetch("/api/trpc/updateAdminPermissions", {
-                                            method: "POST",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ id: admin.id, permissions: updated })
-                                          }).then(() => {
-                                            setToastMsg("Izin menu admin diperbarui.");
-                                            window.setTimeout(() => setToastMsg(""), 3000);
-                                            adminsQuery.refetch();
-                                          });
-                                        } else {
-                                          setToastMsg(`Izin menu ${menu} diubah (demo).`);
-                                          window.setTimeout(() => setToastMsg(""), 3000);
-                                        }
+                                        updateAdminPermissionsMutation.mutate({ id: admin.id, permissions: updated });
                                       }} className="rounded border-slate-300 text-amber-600" />
                                       <span>{menu}</span>
                                     </label>
