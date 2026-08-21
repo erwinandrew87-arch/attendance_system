@@ -1,0 +1,1 @@
+ALTER TABLE `admin_whitelist` MODIFY COLUMN `departmentIds` varchar(2048) NOT NULL DEFAULT '[]';

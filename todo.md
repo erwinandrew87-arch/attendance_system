@@ -3650,3 +3650,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tampilkan panel Bagian/Bidang secara nyata di halaman Kategori & Subkategori, lengkap dengan tambah dan hapus.
 - [x] Pastikan Bagian muncul pada form tugas, profil staff, dan antrean review admin.
 - [x] Tambahkan regression test, verifikasi screenshot, dan build setelah perbaikan tampilan Bagian.
+- [ ] Tambahkan pilihan Bagian tujuan review pada form tambah tugas Portal Staff dan tugas yang dibuat Admin.
+- [ ] Owner dapat mengelola izin Admin per halaman dan multi-Bagian melalui centang; Owner tetap memiliki akses penuh.
+- [ ] Saring daftar tugas review dan aksi Admin berdasarkan halaman serta Bagian yang diizinkan, dengan authorization backend dan regression test.
+- [x] Tambahkan pilihan Bagian/Bidang tujuan review pada form pembuatan tugas di Portal Staff.
+- [x] Berikan kemampuan kepada Owner untuk mengelola izin akses halaman demi halaman serta mencentang multi-Bagian per Admin.
+- [x] Saring daftar review tugas dan aksi admin di Portal Admin sehingga setiap Admin hanya melihat tugas dari Bagian yang dicentang.
+- [x] Tambahkan regression test dan pastikan seluruh test Vitest lulus serta build produksi sukses.

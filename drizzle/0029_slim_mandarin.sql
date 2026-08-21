@@ -1,0 +1,1 @@
+ALTER TABLE `admin_whitelist` ADD `departmentIds` varchar(2048) NOT NULL;
