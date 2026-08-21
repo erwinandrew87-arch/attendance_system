@@ -3640,3 +3640,10 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan regression test dan verifikasi akses/render halaman upload CSV.
 - [x] Tambahkan menu Hapus pada daftar pemesanan ruangan hanya untuk owner/pemesan booking, termasuk agar booking test dapat dihapus.
 - [x] Tambahkan validasi backend owner-only, konfirmasi UI, regression test, dan verifikasi build untuk penghapusan booking.
+- [ ] Tambahkan menu Bagian pada halaman Kategori & Subkategori dengan fitur tambah dan hapus.
+- [ ] Kaitkan staff dengan Bagian dan tampilkan pilihan Bagian pada form tugas staff/admin.
+- [ ] Arahkan tugas yang disubmit ke daftar review admin sesuai Bagian staff, dengan authorization backend dan regression test.
+- [x] Tambahkan menu Bagian pada kategori/subkategori (bisa tambah & hapus).
+- [x] Kaitkan Bagian dengan profil staff dan tugas sehingga tugas staff otomatis terarah ke admin/reviewer Bagian tersebut.
+- [x] Sediakan filter review admin sesuai Bagian masing-masing.
+- [x] Tambahkan regression test dan verifikasi build produksi.
