@@ -14,6 +14,7 @@ import {
   type StaffRoomCalendarBooking,
 } from "@/lib/staffRoomCalendar";
 import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTaskCalendar";
+import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Users,
@@ -243,9 +244,11 @@ function StaffPortalDashboard() {
     setSelectedTaskCalendarDate(null);
   }, [calendarMonth]);
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLive, retry: false });
+  const taskDepartmentsQuery = trpc.tasks.listDepartments.useQuery(undefined, { enabled: isLive, retry: false });
   const taskListQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLive, retry: false, refetchOnWindowFocus: true });
   const [selectedTaskCategory, setSelectedTaskCategory] = useState("");
   const [selectedTaskSubCategory, setSelectedTaskSubCategory] = useState("");
+  const [selectedTaskDepartment, setSelectedTaskDepartment] = useState("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskDueDate, setNewTaskDueDate] = useState("2026-08-25");
   const [newTaskPriority, setNewTaskPriority] = useState<"Rendah" | "Sedang" | "Tinggi" | "Darurat">("Sedang");
@@ -261,6 +264,7 @@ function StaffPortalDashboard() {
       setNewTaskDescription("");
       setSelectedTaskCategory("");
       setSelectedTaskSubCategory("");
+      setSelectedTaskDepartment("");
       await utils.tasks.listTasks.invalidate();
     },
     onError: (err) => {
@@ -420,6 +424,7 @@ function StaffPortalDashboard() {
   const pendingLeaveCount = liveRequests.filter((request: any) => request.status === "pending").length;
   const itemRequests = itemRequestsQuery.data ?? [];
   const taskCategories = taskCategoriesQuery.data ?? [];
+  const taskDepartments = getStaffTaskDepartmentOptions(taskDepartmentsQuery.data);
   const taskCalendarByDate = useMemo(() => groupStaffTasksByDate(staffTasks), [staffTasks]);
   const selectedTaskCalendarTasks = selectedTaskCalendarDate ? taskCalendarByDate.get(selectedTaskCalendarDate) ?? [] : [];
   const taskCategoryNames = Array.from(new Set(taskCategories.map((category: any) => category.categoryName)));
@@ -572,6 +577,14 @@ function StaffPortalDashboard() {
                     </div>
                     <div className="space-y-2"><Label>Estimasi Tanggal Selesai</Label><Input type="date" value={newTaskDueDate} onChange={(e) => setNewTaskDueDate(e.target.value)} className="h-11 border-slate-200" /></div>
                     <div className="space-y-2">
+                      <Label htmlFor="staff-task-department">Bagian / Bidang Tujuan Review</Label>
+                      <select id="staff-task-department" value={selectedTaskDepartment} onChange={(event) => setSelectedTaskDepartment(event.target.value)} className="h-11 w-full rounded-xl border border-amber-200 bg-amber-50/40 px-3 text-sm text-slate-700 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200">
+                        <option value="">Pilih Bagian/Bidang reviewer</option>
+                        {taskDepartments.map((department: any) => <option key={department.id} value={String(department.id)}>{department.name}</option>)}
+                      </select>
+                      <p className="text-[11px] text-slate-500">Tugas yang dikirim akan masuk ke antrean review Admin yang memiliki akses Bagian ini.</p>
+                    </div>
+                    <div className="space-y-2">
                       <Label>Tingkat Prioritas</Label>
                       <select value={newTaskPriority} onChange={(e) => setNewTaskPriority(e.target.value as any)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none">
                         <option value="Tinggi">Tinggi</option>
@@ -591,6 +604,12 @@ function StaffPortalDashboard() {
                       setTaskErrorMessage("Pilih kategori terlebih dahulu.");
                       return;
                     }
+                    const departmentValidationMessage = getStaffTaskDepartmentValidationMessage(selectedTaskDepartment);
+                    const departmentId = parseStaffTaskDepartmentId(selectedTaskDepartment);
+                    if (departmentValidationMessage || departmentId === null) {
+                      setTaskErrorMessage(departmentValidationMessage || "Bagian/Bidang tujuan review tidak valid.");
+                      return;
+                    }
                     const matchedCat = taskCategories.find((c: any) => c.categoryName === selectedTaskCategory && (selectedTaskSubCategory ? c.subCategoryName === selectedTaskSubCategory : !c.subCategoryName));
                     const categoryId = matchedCat ? matchedCat.id : taskCategories[0]?.id || 1;
                     const fullDesc = selectedTaskSubCategory ? `[Sub: ${selectedTaskSubCategory}] ${newTaskDescription}` : newTaskDescription;
@@ -598,6 +617,7 @@ function StaffPortalDashboard() {
                       title: newTaskTitle.trim(),
                       description: fullDesc,
                       categoryId,
+                      departmentId,
                       dueDate: newTaskDueDate || "2026-08-25",
                       priority: newTaskPriority,
                     });

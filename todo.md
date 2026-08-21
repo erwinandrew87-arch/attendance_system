@@ -3657,3 +3657,14 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Berikan kemampuan kepada Owner untuk mengelola izin akses halaman demi halaman serta mencentang multi-Bagian per Admin.
 - [x] Saring daftar review tugas dan aksi admin di Portal Admin sehingga setiap Admin hanya melihat tugas dari Bagian yang dicentang.
 - [x] Tambahkan regression test dan pastikan seluruh test Vitest lulus serta build produksi sukses.
+- [ ] Perbaiki form Tambah Tugas Baru Portal Staff agar field Bagian/Bidang tujuan review terlihat.
+- [ ] Pastikan departmentId pilihan staff tersimpan saat createTask dan antrean review admin tetap tersaring.
+- [ ] Tambahkan regression test serta verifikasi visual/build untuk perbaikan form Bagian.
+
+## Department Routing Refinement — 2026-08-21
+- [x] Tampilkan selector Bagian/Bidang tujuan review pada form Tambah Tugas Portal Staff.
+- [x] Validasi agar staff memilih Bagian/Bidang sebelum tugas dikirim.
+- [x] Kirim departmentId terpilih ke mutation createTask dan reset field setelah berhasil.
+- [ ] Verifikasi antrean review Admin hanya menampilkan tugas sesuai Bagian yang diizinkan.
+- [ ] Verifikasi Owner-only hapus pemesanan ruangan dan laporan Kinerja Staff setelah perubahan UI.
+- [ ] Add unit coverage for Staff Portal Bagian selector values and createTask departmentId payload normalization.
