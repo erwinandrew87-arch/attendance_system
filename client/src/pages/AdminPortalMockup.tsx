@@ -83,14 +83,6 @@ const emptyAdminTaskForm: AdminTaskFormState = {
   isRoutine: false,
 };
 
-const navGroups = [
-  { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
-  { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
-  { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, { label: "Kelola Admin", icon: ShieldCheck }] },
-  { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Tugas Tertunda", icon: Clock3 }, { label: "Kategori & Subkategori", icon: List }] },
-  { label: "Absensi & Kinerja", items: [{ label: "Upload CSV Absensi", icon: FileSpreadsheet }, { label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
-  { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
-];
 
 function SacredMark() {
   return (
@@ -147,6 +139,15 @@ export default function AdminPortalMockup() {
   const [showBookingReminder, setShowBookingReminder] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Tugas: true, "Absensi & Kinerja": true, Operasional: true });
+  const isOwner = Boolean(user && (user.email === "erwin.andrew87@gmail.com" || user.openId === "Uv387dGjt2qD8ZUcMZfLF5"));
+  const navGroups = useMemo(() => [
+    { label: "Utama", items: [{ label: "Ringkasan", icon: LayoutDashboard }] },
+    { label: "Komunikasi", items: [{ label: "Chat", icon: MessageSquare }, { label: "Pengumuman", icon: BellRing }] },
+    { label: "Manajemen", items: [{ label: "Kelola Karyawan", icon: UsersRound }, ...(isOwner ? [{ label: "Kelola Admin", icon: ShieldCheck }] : [])] },
+    { label: "Tugas", items: [{ label: "Semua Tugas", icon: ClipboardList }, { label: "Buat Tugas", icon: ClipboardList }, { label: "Tugas Tertunda", icon: Clock3 }, { label: "Kategori & Subkategori", icon: List }] },
+    { label: "Absensi & Kinerja", items: [{ label: "Upload CSV Absensi", icon: FileSpreadsheet }, { label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
+    { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
+  ], [isOwner]);
   const [period, setPeriod] = useState("11–15 Agustus 2026");
   const [query, setQuery] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
@@ -2781,7 +2782,7 @@ export default function AdminPortalMockup() {
               </Card>
             </section>
           )}
-          {activeNav === "Kelola Admin" && (
+          {activeNav === "Kelola Admin" && isOwner && (
             <section className="space-y-5">
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">

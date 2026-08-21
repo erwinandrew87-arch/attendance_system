@@ -3668,3 +3668,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Verifikasi antrean review Admin hanya menampilkan tugas sesuai Bagian yang diizinkan.
 - [x] Verifikasi Owner-only hapus pemesanan ruangan dan laporan Kinerja Staff setelah perubahan UI.
 - [x] Add unit coverage for Staff Portal Bagian selector values and createTask departmentId payload normalization.
+
+- [x] Restrict Kelola Admin sidebar menu and page access strictly to the Owner (Erwin Andrew / owner email) in AdminPortalMockup.tsx.
+- [x] Restrict addAdmin / removeAdmin / updateAdminDepartments procedures in server/routers.ts to Owner only.
+- [x] Add regression tests verifying non-owner admins cannot access Kelola Admin.

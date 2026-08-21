@@ -1256,8 +1256,8 @@ export const appRouter = router({
     }),
 
     listAdmins: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role !== 'admin') {
-        throw new Error("Akses khusus admin");
+      if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
+        throw new Error("Akses khusus Owner");
       }
       const db = await getDb();
       if (!db) return [];
@@ -1268,8 +1268,8 @@ export const appRouter = router({
     addAdminEmail: protectedProcedure
       .input(z.object({ email: z.string().email().trim() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error("Akses khusus admin");
+        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
+          throw new Error("Akses khusus Owner");
         }
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
@@ -1293,8 +1293,8 @@ export const appRouter = router({
     removeAdminEmail: protectedProcedure
       .input(z.object({ id: z.number().int() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error("Akses khusus admin");
+        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
+          throw new Error("Akses khusus Owner");
         }
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
@@ -1312,8 +1312,8 @@ export const appRouter = router({
     updateAdminPermissions: protectedProcedure
       .input(z.object({ id: z.number().int(), permissions: z.array(z.string()) }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error("Akses khusus admin");
+        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
+          throw new Error("Akses khusus Owner");
         }
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
@@ -1328,8 +1328,8 @@ export const appRouter = router({
     updateAdminDepartments: protectedProcedure
       .input(z.object({ id: z.number().int(), departmentIds: z.array(z.number()) }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin') {
-          throw new Error("Akses khusus admin");
+        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
+          throw new Error("Akses khusus Owner");
         }
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
