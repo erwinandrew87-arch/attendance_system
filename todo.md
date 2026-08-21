@@ -3673,3 +3673,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Restrict addAdmin / removeAdmin / updateAdminDepartments procedures in server/routers.ts to Owner only.
 - [x] Add regression tests verifying non-owner admins cannot access Kelola Admin.
 - [x] Fix Admin menu permission checkboxes so toggling checked and unchecked states correctly persists via updateAdminPermissions mutation in AdminPortalMockup.tsx.
+- [x] Convert staff Bagian selection in Kelola Karyawan modal from single-select dropdown to multi-select checkboxes matching Admin table style.

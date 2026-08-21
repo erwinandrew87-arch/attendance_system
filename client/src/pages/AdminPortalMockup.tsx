@@ -2954,7 +2954,9 @@ export default function AdminPortalMockup() {
               const fd = new FormData(e.currentTarget);
               const personName = String(fd.get("personName") || "Staff Baru");
               const divisi = String(fd.get("divisi") || "General");
-              const departmentId = fd.get("departmentId") ? Number(fd.get("departmentId")) : null;
+              const selectedDeptIds = fd.getAll("departmentIds").map(v => Number(v)).filter(n => !isNaN(n) && n > 0);
+              const departmentId = selectedDeptIds[0] ?? null;
+              const departmentIds = selectedDeptIds;
               const jabatan = String(fd.get("jabatan") || "Staff");
               const accessCode = String(fd.get("accessCode") || `EMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
               const telegramChatId = String(fd.get("telegramChatId") || "").trim();
@@ -2962,9 +2964,9 @@ export default function AdminPortalMockup() {
               const canManageInventory = fd.get("canManageInventory") === "on";
               const annualLeaveBalance = Number(fd.get("annualLeaveBalance") || 12);
               if (isLiveAdmin) {
-                addStaffMutation.mutate({ personName, divisi, departmentId, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
+                addStaffMutation.mutate({ personName, divisi, departmentId, departmentIds, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" });
               } else {
-                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, departmentId, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
+                setDemoStaffList([{ id: demoStaffList.length + 1, name: personName, divisi, departmentId, departmentIds: JSON.stringify(departmentIds), jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, annualLeaveBalance, status: "Aktif" }, ...demoStaffList]);
                 setShowAddStaffModal(false);
                 setToastMsg(`Karyawan ${personName} berhasil ditambahkan.`);
                 window.setTimeout(() => setToastMsg(""), 3000);
@@ -2979,11 +2981,19 @@ export default function AdminPortalMockup() {
                 <input required name="divisi" placeholder="Contoh: Pastoral, Multimedia, Operation" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Bagian / Bidang</label>
-                <select name="departmentId" defaultValue="" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                  <option value="">Belum ditentukan</option>
-                  {(departmentsQuery.data ?? []).map((department: any) => <option key={department.id} value={String(department.id)}>{department.name}</option>)}
-                </select>
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Bagian / Bidang (Pilih satu atau lebih)</label>
+                <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                  {(departmentsQuery.data ?? []).length === 0 ? (
+                    <p className="text-xs text-slate-400">Belum ada Bagian/Bidang yang dibuat.</p>
+                  ) : (
+                    (departmentsQuery.data ?? []).map((department: any) => (
+                      <label key={department.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer hover:bg-amber-50 p-1 rounded">
+                        <input type="checkbox" name="departmentIds" value={department.id} className="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                        <span>{department.name}</span>
+                      </label>
+                    ))
+                  )}
+                </div>
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Jabatan</label>
@@ -3121,7 +3131,9 @@ export default function AdminPortalMockup() {
               const fd = new FormData(e.currentTarget);
               const personName = String(fd.get("personName") || "");
               const divisi = String(fd.get("divisi") || "");
-              const departmentId = fd.get("departmentId") ? Number(fd.get("departmentId")) : null;
+              const selectedDeptIds = fd.getAll("departmentIds").map(v => Number(v)).filter(n => !isNaN(n) && n > 0);
+              const departmentId = selectedDeptIds[0] ?? null;
+              const departmentIds = selectedDeptIds;
               const jabatan = String(fd.get("jabatan") || "");
               const accessCode = String(fd.get("accessCode") || editingStaff.accessCode || "");
               const telegramChatId = String(fd.get("telegramChatId") || "").trim();
@@ -3130,30 +3142,55 @@ export default function AdminPortalMockup() {
               const status = String(fd.get("status") || "Aktif") as "Aktif" | "Terminate";
 
               if (isLiveAdmin) {
-                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, departmentId, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, status });
+                updateStaffMutation.mutate({ staffId: editingStaff.id, personName, divisi, departmentId, departmentIds, jabatan, accessCode, telegramChatId: telegramChatId || undefined, canManageRoomBooking, canManageInventory, status });
               } else {
-                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, departmentId, jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, status } : st));
+                setDemoStaffList((current) => current.map((st) => st.id === editingStaff.id ? { ...st, name: personName, divisi, departmentId, departmentIds: JSON.stringify(departmentIds), jabatan, accessCode, telegramChatId, canManageRoomBooking, canManageInventory, status } : st));
                 setShowEditModal(false);
                 setEditingStaff(null);
                 setToastMsg("Data karyawan berhasil diperbarui.");
                 window.setTimeout(() => setToastMsg(""), 3000);
               }
             }} className="mt-5 space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama</label>
-                <input required name="personName" defaultValue={editingStaff.personName ?? editingStaff.name} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
-                <input required name="divisi" defaultValue={editingStaff.divisi} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Bagian / Bidang</label>
-                <select name="departmentId" defaultValue={editingStaff.departmentId ? String(editingStaff.departmentId) : ""} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
-                  <option value="">Belum ditentukan</option>
-                  {(departmentsQuery.data ?? []).map((department: any) => <option key={department.id} value={String(department.id)}>{department.name}</option>)}
-                </select>
-              </div>
+              {(() => {
+                const existingDeptIdsParsed = (() => {
+                  try {
+                    const parsed = JSON.parse(editingStaff.departmentIds || "[]");
+                    return Array.isArray(parsed) ? parsed : [];
+                  } catch {
+                    return editingStaff.departmentId ? [editingStaff.departmentId] : [];
+                  }
+                })();
+                return (
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Nama</label>
+                      <input required name="personName" defaultValue={editingStaff.personName ?? editingStaff.name} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Divisi</label>
+                      <input required name="divisi" defaultValue={editingStaff.divisi} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-amber-400" />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Bagian / Bidang (Pilih satu atau lebih)</label>
+                      <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                        {(departmentsQuery.data ?? []).length === 0 ? (
+                          <p className="text-xs text-slate-400">Belum ada Bagian/Bidang yang dibuat.</p>
+                        ) : (
+                          (departmentsQuery.data ?? []).map((department: any) => {
+                            const isChecked = existingDeptIdsParsed.includes(department.id);
+                            return (
+                              <label key={department.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer hover:bg-amber-50 p-1 rounded">
+                                <input type="checkbox" name="departmentIds" value={department.id} defaultChecked={isChecked} className="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                                <span>{department.name}</span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Kode Akses</label>
                 <input required name="accessCode" defaultValue={editingStaff.accessCode} className="h-11 w-full rounded-xl border border-slate-200 px-3 font-mono text-sm uppercase outline-none focus:border-amber-400" />
