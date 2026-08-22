@@ -3680,3 +3680,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Define hierarchical main-menu and sub-menu permission registry in shared/types or server/routers.ts.
 - [x] Update Owner permission editor UI in AdminPortalMockup.tsx to render accordion/grouped sub-menu checkboxes per main menu category.
 - [x] Add backend validation and frontend navigation guards for hierarchical admin sub-permissions.
+- [x] Fix admin department-scope checkboxes in AdminPortalMockup.tsx to use tRPC updateAdminDepartments mutation and correctly parse/persist departmentIds.

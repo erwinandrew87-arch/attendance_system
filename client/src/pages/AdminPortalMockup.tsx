@@ -593,6 +593,17 @@ export default function AdminPortalMockup() {
       window.setTimeout(() => setToastMsg(""), 4000);
     }
   });
+  const updateAdminDepartmentsMutation = trpc.attendance.updateAdminDepartments.useMutation({
+    onSuccess: () => {
+      adminsQuery.refetch();
+      setToastMsg("Lingkup Bagian admin diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (err) => {
+      setToastMsg("Gagal memperbarui Bagian admin: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    }
+  });
   const addStaffMutation = trpc.attendance.addStaff.useMutation({
     onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
@@ -2870,17 +2881,7 @@ export default function AdminPortalMockup() {
                                                 } else {
                                                   nextIds = nextIds.filter((id) => id !== Number(dept.id));
                                                 }
-                                                if (isLiveAdmin) {
-                                                  fetch("/api/trpc/updateAdminDepartments", {
-                                                    method: "POST",
-                                                    headers: { "Content-Type": "application/json" },
-                                                    body: JSON.stringify({ id: admin.id, departmentIds: nextIds })
-                                                  }).then(() => {
-                                                    setToastMsg("Lingkup Bagian admin diperbarui.");
-                                                    window.setTimeout(() => setToastMsg(""), 3000);
-                                                    adminsQuery.refetch();
-                                                  });
-                                                }
+                                                updateAdminDepartmentsMutation.mutate({ id: admin.id, departmentIds: nextIds });
                                               }}
                                               className="rounded border-slate-300 text-amber-600"
                                             />
