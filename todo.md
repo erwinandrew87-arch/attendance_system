@@ -3683,3 +3683,4 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Fix admin department-scope checkboxes in AdminPortalMockup.tsx to use tRPC updateAdminDepartments mutation and correctly parse/persist departmentIds.
 - [ ] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
 - [x] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
+- [x] Implement dashboard-style Kinerja Staff export report with visual summary cards, task distribution charts, attendance statistics, and per-staff detailed breakdown tables.
