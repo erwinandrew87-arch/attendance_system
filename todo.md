@@ -3677,3 +3677,6 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Fix Portal Admin container and table responsiveness so wide tables scroll horizontally inside constrained cards instead of overflowing the viewport.
 - [x] Allow 0 in KPI score Zod validation schema (kpiAccuracyScore, kpiCommunicationScore, kpiCreativityScore, kpiResponsivenessScore, kpiDocumentationScore) in server/routers.ts.
 - [x] Fix reviewAndCompleteTask mutation onSuccess callback in AdminPortalMockup.tsx to fully invalidate tasks list and analytics cache so completed tasks instantly reflect Selesai.
+- [x] Define hierarchical main-menu and sub-menu permission registry in shared/types or server/routers.ts.
+- [x] Update Owner permission editor UI in AdminPortalMockup.tsx to render accordion/grouped sub-menu checkboxes per main menu category.
+- [x] Add backend validation and frontend navigation guards for hierarchical admin sub-permissions.

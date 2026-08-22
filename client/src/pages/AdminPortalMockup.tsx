@@ -8,6 +8,7 @@ import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
 import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
+import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -2892,24 +2893,67 @@ export default function AdminPortalMockup() {
                               </div>
                             </td>
                             <td className="px-5 py-4">
-                              <div className="flex flex-wrap gap-1.5 max-w-xs">
-                                {["Upload CSV Absensi", "Persetujuan Barang", "Persetujuan Cuti", "Performa Karyawan", "Riwayat Laporan", "Manajemen Karyawan", "Kelola Admin", "Inventaris"].map(menu => {
-                                  const isChecked = parsedPerms.includes("*") || parsedPerms.includes(menu);
+                              <div className="space-y-2 max-w-sm">
+                                {ADMIN_MENU_HIERARCHY.map(main => {
+                                  const allSubIds = main.subMenus.map(s => s.id);
+                                  const isMainFullyChecked = parsedPerms.includes("*") || allSubIds.every(id => parsedPerms.includes(id));
+                                  const isMainPartiallyChecked = !isMainFullyChecked && allSubIds.some(id => parsedPerms.includes(id));
                                   return (
-                                    <label key={menu} className="flex items-center gap-1 text-xs bg-slate-100 px-2 py-1 rounded-md text-slate-700 cursor-pointer hover:bg-amber-100">
-                                      <input type="checkbox" checked={isChecked} onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        let updated = [...parsedPerms];
-                                        if (updated.includes("*")) updated = ["Upload CSV Absensi", "Persetujuan Barang", "Persetujuan Cuti", "Performa Karyawan", "Riwayat Laporan", "Manajemen Karyawan", "Kelola Admin", "Inventaris"];
-                                        if (checked) {
-                                          if (!updated.includes(menu)) updated.push(menu);
-                                        } else {
-                                          updated = updated.filter(m => m !== menu);
-                                        }
-                                        updateAdminPermissionsMutation.mutate({ id: admin.id, permissions: updated });
-                                      }} className="rounded border-slate-300 text-amber-600" />
-                                      <span>{menu}</span>
-                                    </label>
+                                    <div key={main.id} className="rounded-lg border border-slate-200 bg-slate-50/50 p-2">
+                                      <label className="flex items-center gap-2 font-semibold text-xs text-slate-900 cursor-pointer select-none">
+                                        <input
+                                          type="checkbox"
+                                          checked={isMainFullyChecked}
+                                          ref={el => { if (el) el.indeterminate = isMainPartiallyChecked; }}
+                                          onChange={(e) => {
+                                            const checked = e.target.checked;
+                                            let updated = [...parsedPerms];
+                                            if (updated.includes("*")) {
+                                              // expand * into all default subs first
+                                              updated = [];
+                                              ADMIN_MENU_HIERARCHY.forEach(m => m.subMenus.forEach(s => updated.push(s.id)));
+                                            }
+                                            if (checked) {
+                                              allSubIds.forEach(id => { if (!updated.includes(id)) updated.push(id); });
+                                            } else {
+                                              updated = updated.filter(id => !allSubIds.includes(id));
+                                            }
+                                            updateAdminPermissionsMutation.mutate({ id: admin.id, permissions: updated });
+                                          }}
+                                          className="rounded border-slate-300 text-amber-600"
+                                        />
+                                        <span>📁 {main.label}</span>
+                                      </label>
+                                      <div className="mt-1.5 ml-5 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                                        {main.subMenus.map(sub => {
+                                          const isSubChecked = parsedPerms.includes("*") || parsedPerms.includes(sub.id);
+                                          return (
+                                            <label key={sub.id} className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11px] cursor-pointer border ${isSubChecked ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                              <input
+                                                type="checkbox"
+                                                checked={isSubChecked}
+                                                onChange={(e) => {
+                                                  const checked = e.target.checked;
+                                                  let updated = [...parsedPerms];
+                                                  if (updated.includes("*")) {
+                                                    updated = [];
+                                                    ADMIN_MENU_HIERARCHY.forEach(m => m.subMenus.forEach(s => updated.push(s.id)));
+                                                  }
+                                                  if (checked) {
+                                                    if (!updated.includes(sub.id)) updated.push(sub.id);
+                                                  } else {
+                                                    updated = updated.filter(id => id !== sub.id);
+                                                  }
+                                                  updateAdminPermissionsMutation.mutate({ id: admin.id, permissions: updated });
+                                                }}
+                                                className="rounded border-slate-300 text-amber-600"
+                                              />
+                                              <span>{sub.label}</span>
+                                            </label>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
                                   );
                                 })}
                               </div>
