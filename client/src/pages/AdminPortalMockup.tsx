@@ -159,7 +159,7 @@ export default function AdminPortalMockup() {
   const [taskReviewState, setTaskReviewState] = useState<Record<number, { accuracy: number; communication: number; creativity: number; notes: string }>>({});
   const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
     onSuccess: async () => {
-      await tasksQuery.refetch();
+      await Promise.all([tasksQuery.refetch(), utils.tasks.listTasks.invalidate(), analyticsQuery.refetch()]);
       setToastMsg("Tugas diselesaikan dan penilaian KPI tersimpan.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
@@ -618,7 +618,7 @@ export default function AdminPortalMockup() {
     onError: (err) => { setToastMsg("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const returnForRevisionMutation = trpc.tasks.returnTaskForRevision.useMutation({
-    onSuccess: async (res) => { await tasksQuery.refetch(); setToastMsg(res.message); window.setTimeout(() => setToastMsg(""), 3000); },
+    onSuccess: async (res) => { await Promise.all([tasksQuery.refetch(), utils.tasks.listTasks.invalidate(), analyticsQuery.refetch()]); setToastMsg(res.message); window.setTimeout(() => setToastMsg(""), 3000); },
     onError: (err) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const visibleStaffProfiles = useMemo(() => filterRealStaffRecords(staffProfilesQuery.data ?? []), [staffProfilesQuery.data]);
