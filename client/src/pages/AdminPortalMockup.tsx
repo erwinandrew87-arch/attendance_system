@@ -164,7 +164,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Tugas diselesaikan dan penilaian KPI tersimpan.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal menyimpan review tugas: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     },
@@ -248,7 +248,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Kode akses Telegram berhasil dibuat.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal membuat kode: " + err.message);
       window.setTimeout(() => setToastMsg(""), 3000);
     }
@@ -271,6 +271,24 @@ export default function AdminPortalMockup() {
   const [roomFormOpen, setRoomFormOpen] = useState(false);
   const [roomCatalogOpen, setRoomCatalogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [selectedInvHistoryItem, setSelectedInvHistoryItem] = useState<any>(null);
+  const [newInvNoteText, setNewInvNoteText] = useState("");
+  const inventoryHistoryQuery = trpc.attendance.listInventoryHistory.useQuery(
+    { inventoryId: selectedInvHistoryItem?.id ?? 0 },
+    { enabled: Boolean(selectedInvHistoryItem && isLiveAdmin) }
+  );
+  const addInventoryHistoryMutation = trpc.attendance.addInventoryHistory.useMutation({
+    onSuccess: () => {
+      inventoryHistoryQuery.refetch();
+      setNewInvNoteText("");
+      setToastMsg("Catatan riwayat/perbaikan berhasil ditambahkan.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (err: any) => {
+      setToastMsg("Gagal menambah catatan: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
+  });
   const [editingBooking, setEditingBooking] = useState<any>(null);
   const [bookingEditForm, setBookingEditForm] = useState({
     roomReplacements: [] as Array<{ originalRoomId: number; originalRoomName: string; branch: string; newRoomId: number }>,
@@ -327,7 +345,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Status peminjaman ruangan berhasil diperbarui.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal memperbarui status: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     },
@@ -339,7 +357,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Ruangan dan jadwal booking berhasil diperbarui.");
       window.setTimeout(() => setToastMsg(""), 3500);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal mengubah booking: " + err.message);
       window.setTimeout(() => setToastMsg(""), 5000);
     },
@@ -350,7 +368,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Pemesanan ruangan berhasil dihapus oleh owner.");
       window.setTimeout(() => setToastMsg(""), 3500);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal menghapus pemesanan: " + err.message);
       window.setTimeout(() => setToastMsg(""), 5000);
     },
@@ -566,7 +584,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Email admin berhasil ditambahkan.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal menambah admin: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     }
@@ -577,7 +595,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Akses admin berhasil dicabut.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal mencabut akses: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     }
@@ -588,7 +606,7 @@ export default function AdminPortalMockup() {
       setToastMsg("Izin menu admin diperbarui.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal memperbarui izin: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     }
@@ -599,39 +617,39 @@ export default function AdminPortalMockup() {
       setToastMsg("Lingkup Bagian admin diperbarui.");
       window.setTimeout(() => setToastMsg(""), 3000);
     },
-    onError: (err) => {
+    onError: (err: any) => {
       setToastMsg("Gagal memperbarui Bagian admin: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     }
   });
   const addStaffMutation = trpc.attendance.addStaff.useMutation({
     onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowAddStaffModal(false); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal menambah karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const updateStaffMutation = trpc.attendance.updateStaffDetails.useMutation({
     onSuccess: async (result) => { await staffProfilesQuery.refetch(); setShowEditModal(false); setEditingStaff(null); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal memperbarui karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal memperbarui karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const deleteStaffMutation = trpc.attendance.deleteStaff.useMutation({
     onSuccess: async (result) => { await staffProfilesQuery.refetch(); setToastMsg(result.message); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal menghapus karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal menghapus karyawan: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const inventoryAccessMutation = trpc.attendance.setInventoryAccess.useMutation({
     onSuccess: async () => { await staffProfilesQuery.refetch(); setToastMsg("Akses inventaris karyawan diperbarui."); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal memperbarui akses inventaris: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal memperbarui akses inventaris: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const annualLeaveMutation = trpc.attendance.setAnnualLeaveBalance.useMutation({
     onSuccess: async () => { await staffProfilesQuery.refetch(); setToastMsg("Saldo cuti tahunan diperbarui."); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal memperbarui saldo cuti: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal memperbarui saldo cuti: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
 
   const delayTaskMutation = trpc.tasks.setTaskDelayed.useMutation({
     onSuccess: async () => { await tasksQuery.refetch(); setToastMsg("Tugas dikembalikan kepada staff dengan estimasi baru."); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal mengembalikan tugas: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const returnForRevisionMutation = trpc.tasks.returnTaskForRevision.useMutation({
     onSuccess: async (res) => { await Promise.all([tasksQuery.refetch(), utils.tasks.listTasks.invalidate(), analyticsQuery.refetch()]); setToastMsg(res.message); window.setTimeout(() => setToastMsg(""), 3000); },
-    onError: (err) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
+    onError: (err: any) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const visibleStaffProfiles = useMemo(() => filterRealStaffRecords(staffProfilesQuery.data ?? []), [staffProfilesQuery.data]);
   const registeredStaffNames = useMemo(() => {
@@ -1975,8 +1993,9 @@ export default function AdminPortalMockup() {
                           <td className="px-5 py-4"><Badge className="border-amber-200 bg-amber-50 text-amber-800">{item.branch}</Badge></td>
                           <td className="px-5 py-4 text-slate-700">{item.room}</td>
                           <td className="px-5 py-4 text-xs text-slate-500">{item.serialNumber ? `S/N: ${item.serialNumber} · ` : ""}{item.description || "—"}</td>
-                          <td className="px-5 py-4 text-right">
+                              <td className="px-5 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
+                              <Button type="button" size="sm" variant="outline" onClick={() => setSelectedInvHistoryItem(item)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Catatan & Riwayat</Button>
                               <Button type="button" size="sm" variant="outline" onClick={() => setEditingInv(item)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50">Edit</Button>
                               <Button type="button" size="sm" variant="outline" onClick={() => {
                                 if (isLiveAdmin) deleteInventoryMutation.mutate({ id: item.id });
@@ -3360,6 +3379,87 @@ export default function AdminPortalMockup() {
                 <Button type="submit" disabled={updateBookingScheduleMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252]">{updateBookingScheduleMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {selectedInvHistoryItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-3xl border border-amber-200 bg-[#fffdf8] p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-amber-100 pb-4">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Catatan & Riwayat Inventaris</h2>
+                <p className="text-xs text-slate-500 mt-0.5">{selectedInvHistoryItem.inventoryCode} · {selectedInvHistoryItem.itemName} ({selectedInvHistoryItem.branch} - {selectedInvHistoryItem.room})</p>
+              </div>
+              <button type="button" onClick={() => setSelectedInvHistoryItem(null)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+
+            <div className="mt-5 space-y-5">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+                <h3 className="text-sm font-semibold text-slate-800">Tambah Catatan / Riwayat Baru</h3>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const fd = new FormData(e.currentTarget);
+                  const eventType = String(fd.get("eventType") || "Catatan Umum") as any;
+                  const note = String(fd.get("note") || "").trim();
+                  if (!note) return;
+                  if (isLiveAdmin) {
+                    addInventoryHistoryMutation.mutate({ inventoryId: selectedInvHistoryItem.id, eventType, note });
+                  } else {
+                    setToastMsg("Catatan ditambahkan (Demo).");
+                    window.setTimeout(() => setToastMsg(""), 3000);
+                    setNewInvNoteText("");
+                  }
+                }} className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-slate-600 mb-1 block">Jenis Kegiatan / Status</label>
+                      <select name="eventType" className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400 font-medium">
+                        <option value="Pemakaian">Pemakaian</option>
+                        <option value="Perbaikan">Perbaikan</option>
+                        <option value="Kerusakan">Kerusakan</option>
+                        <option value="Pemindahan">Pemindahan</option>
+                        <option value="Catatan Umum">Catatan Umum</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-slate-600 mb-1 block">Detail Riwayat & Keterangan</label>
+                    <textarea name="note" rows={3} required placeholder="Contoh: Diganti kabel power baru / Dipinjam untuk ibadah raya / Ditemukan kendala tombol power longgar..." className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-amber-400 bg-white" />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit" disabled={addInventoryHistoryMutation.isPending} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs">
+                      {addInventoryHistoryMutation.isPending ? "Menyimpan..." : "Tambah Catatan"}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-slate-800">Riwayat & Log Sebelumnya</h3>
+                <div className="space-y-2.5">
+                  {isLiveAdmin && inventoryHistoryQuery.isLoading ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">Memuat riwayat...</p>
+                  ) : isLiveAdmin && (!inventoryHistoryQuery.data || inventoryHistoryQuery.data.length === 0) ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">Belum ada catatan riwayat untuk barang ini.</p>
+                  ) : (
+                    (isLiveAdmin ? (inventoryHistoryQuery.data ?? []) : []).map((h: any) => (
+                      <div key={h.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-amber-800 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200">{h.eventType}</span>
+                          <span className="text-slate-400">{new Date(h.createdAt).toLocaleString("id-ID")} · Oleh: {h.recordedBy}</span>
+                        </div>
+                        <p className="text-sm text-slate-700 mt-1 whitespace-pre-line">{h.note}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-4 border-t border-amber-100 mt-6">
+              <Button type="button" variant="outline" onClick={() => setSelectedInvHistoryItem(null)}>Tutup</Button>
+            </div>
           </div>
         </div>
       )}

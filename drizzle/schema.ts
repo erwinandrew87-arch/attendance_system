@@ -298,3 +298,15 @@ export const announcements = mysqlTable("announcements", {
 
 export type Announcement = typeof announcements.$inferSelect;
 export type InsertAnnouncement = typeof announcements.$inferInsert;
+
+export const inventoryHistory = mysqlTable("inventory_history", {
+  id: int("id").primaryKey().autoincrement(),
+  inventoryId: int("inventoryId").notNull(), // references inventory.id
+  eventType: mysqlEnum("eventType", ["Pemakaian", "Perbaikan", "Kerusakan", "Pemindahan", "Catatan Umum"]).default("Catatan Umum").notNull(),
+  note: text("note").notNull(),
+  recordedBy: varchar("recordedBy", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type InventoryHistory = typeof inventoryHistory.$inferSelect;
+export type InsertInventoryHistory = typeof inventoryHistory.$inferInsert;

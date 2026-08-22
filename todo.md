@@ -3681,3 +3681,5 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Update Owner permission editor UI in AdminPortalMockup.tsx to render accordion/grouped sub-menu checkboxes per main menu category.
 - [x] Add backend validation and frontend navigation guards for hierarchical admin sub-permissions.
 - [x] Fix admin department-scope checkboxes in AdminPortalMockup.tsx to use tRPC updateAdminDepartments mutation and correctly parse/persist departmentIds.
+- [ ] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
+- [x] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.

@@ -11,7 +11,7 @@ import ExcelJS from "exceljs";
 import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, taskCategories, taskDepartments, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, inventoryHistory, taskCategories, taskDepartments, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
 import { and, asc, desc, eq, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -1431,7 +1431,40 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        await db.delete(inventoryHistory).where(eq(inventoryHistory.inventoryId, input.id));
         await db.delete(inventory).where(eq(inventory.id, input.id));
+        return { success: true };
+      }),
+
+    listInventoryHistory: protectedProcedure
+      .input(z.object({ inventoryId: z.number().int() }))
+      .query(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) return [];
+        return await db.select().from(inventoryHistory)
+          .where(eq(inventoryHistory.inventoryId, input.inventoryId))
+          .orderBy(desc(inventoryHistory.createdAt));
+      }),
+
+    addInventoryHistory: protectedProcedure
+      .input(z.object({
+        inventoryId: z.number().int(),
+        eventType: z.enum(["Pemakaian", "Perbaikan", "Kerusakan", "Pemindahan", "Catatan Umum"]),
+        note: z.string().min(1),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        await db.insert(inventoryHistory).values({
+          inventoryId: input.inventoryId,
+          eventType: input.eventType,
+          note: input.note,
+          recordedBy: ctx.user.name || ctx.user.email || "Admin",
+        });
+
         return { success: true };
       }),
   }),
