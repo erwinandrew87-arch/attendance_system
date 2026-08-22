@@ -1935,9 +1935,9 @@ export const appRouter = router({
     reviewAndCompleteTask: protectedProcedure
       .input(z.object({
         id: z.number().int(),
-        kpiAccuracyScore: z.number().int().min(1).max(5),
-        kpiCommunicationScore: z.number().int().min(1).max(5),
-        kpiCreativityScore: z.number().int().min(1).max(5),
+        kpiAccuracyScore: z.number().int().min(0).max(5),
+        kpiCommunicationScore: z.number().int().min(0).max(5),
+        kpiCreativityScore: z.number().int().min(0).max(5),
         adminReviewNotes: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
