@@ -3727,10 +3727,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Preserve existing room-management permissions and add regression coverage for overlap, available-room results, and responsive controls.
 
 ## Per-Staff KPI PDF Dashboard
-- [ ] Add a per-staff KPI PDF report styled as a visual dashboard with attendance, quality, timeliness, responsiveness, documentation, and creativity metrics.
-- [ ] Include charts and clear KPI score/percentage summaries while preserving the existing KPI rules for unreviewed and Tertunda tasks.
-- [ ] Add a detailed review section listing low-scoring or incomplete work with the relevant reviewer notes and return/revision context.
-- [ ] Add regression tests and verify the generated PDF/report output before checkpointing.
+- [x] Add a per-staff KPI PDF report styled as a visual dashboard with attendance, quality, timeliness, responsiveness, documentation, and creativity metrics.
+- [x] Include charts and clear KPI score/percentage summaries while preserving the existing KPI rules for unreviewed and Tertunda tasks.
+- [x] Add a detailed review section listing low-scoring or incomplete work with the relevant reviewer notes and return/revision context.
+- [x] Add regression tests and verify the generated PDF/report output before checkpointing.
 
 ## Admin Portal Layout Cleanup
 - [x] Fix clipped text and controls in Kelola Karyawan by expanding the usable content area and preserving internal horizontal scrolling for wide tables.

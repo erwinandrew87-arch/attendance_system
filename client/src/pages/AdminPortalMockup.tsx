@@ -6,7 +6,7 @@ import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roo
 import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
-import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
+import { buildIndividualKinerjaStaffPrintHtml, buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow, type KinerjaStaffTaskReportItem } from "@/lib/kinerjaStaffReport";
 import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
@@ -900,6 +900,31 @@ export default function AdminPortalMockup() {
     printWindow.focus();
     window.setTimeout(() => printWindow.print(), 250);
   };
+  const handlePrintIndividualKinerjaStaff = (row: KinerjaStaffReportRow) => {
+    const staffTasks: KinerjaStaffTaskReportItem[] = liveTasksForStaffViews.filter((task: any) => {
+      const assignee = String(task.staffName ?? task.assignedStaffName ?? task.assignee ?? "").trim().toLowerCase();
+      const name = row.name.trim().toLowerCase();
+      return assignee === name || assignee.includes(name) || name.includes(assignee);
+    }).map((task: any) => ({
+      title: String(task.title ?? task.name ?? "Tugas tanpa judul"),
+      status: String(task.status ?? "Belum Dinilai"),
+      dueDate: task.dueDate ?? task.deadline ?? null,
+      completedAt: task.completedAt ?? task.finishedAt ?? null,
+      kpiScore: task.kpiScore ?? null,
+      reviewNotes: task.reviewNotes ?? task.adminReviewNotes ?? task.notes ?? null,
+      revisionCount: task.revisionCount ?? task.returnCount ?? 0,
+      isDelayedForOther: task.isDelayedForOther ?? false,
+    }));
+    const printWindow = window.open("", "_blank", "noopener,noreferrer");
+    if (!printWindow) {
+      toast.error("Popup diblokir browser", { description: "Izinkan popup untuk mencetak laporan staff." });
+      return;
+    }
+    printWindow.document.write(buildIndividualKinerjaStaffPrintHtml(row, staffTasks, displayedPeriod, new Date().toLocaleString("id-ID")));
+    printWindow.document.close();
+    printWindow.focus();
+    window.setTimeout(() => printWindow.print(), 250);
+  };
 
   const roomBookingRecords = roomBookingsQuery.data ?? [];
   const roomBookingCounts = getRoomBookingQueueCounts(roomBookingRecords);
@@ -1460,11 +1485,12 @@ export default function AdminPortalMockup() {
                         <th className="px-5 py-4 font-medium">Kehadiran</th>
                         <th className="px-5 py-4 font-medium">Tugas</th>
                         <th className="px-5 py-4 font-medium">Status</th>
+                        <th className="px-5 py-4 font-medium">Laporan</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {kinerjaReportRows.length === 0 ? (
-                        <tr><td colSpan={11} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
+                        <tr><td colSpan={12} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
                       ) : kinerjaReportRows.map((row) => (
                         <tr key={row.name} className="align-top hover:bg-amber-50/30">
                           <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p></div></div></td>
@@ -1478,6 +1504,7 @@ export default function AdminPortalMockup() {
                           <td className="px-5 py-4"><span className="font-semibold text-emerald-700">{row.attendance}</span><p className="mt-1 text-xs text-slate-400">{row.presentDays} hadir · {row.lateDays} terlambat</p></td>
                           <td className="px-5 py-4 text-slate-600"><span className="font-medium text-slate-800">{row.completedTasks}/{row.totalTasks}</span><p className="mt-1 text-xs text-slate-400">{row.reviewedTasks} direview</p></td>
                           <td className="px-5 py-4"><Badge className={row.status === "Baik" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge></td>
+                          <td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} className="whitespace-nowrap border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> PDF Staff</Button></td>
                         </tr>
                       ))}
                     </tbody>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "./kinerjaStaffReport";
+import { buildIndividualKinerjaStaffPrintHtml, buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow, type KinerjaStaffTaskReportItem } from "./kinerjaStaffReport";
 
 const rows: KinerjaStaffReportRow[] = [
   {
@@ -44,5 +44,31 @@ describe("Kinerja Staff report helpers", () => {
     expect(html).toContain("Laporan Kinerja Staff");
     expect(html).toContain("Tugas berstatus Tertunda tidak masuk penilaian");
     expect(html).toContain("Ketepatan Waktu");
+  });
+});
+
+
+describe("Individual KPI staff dashboard report", () => {
+  it("renders attendance and all KPI indicators as dashboard content", () => {
+    const html = buildIndividualKinerjaStaffPrintHtml({ ...rows[0], name: "Zakaria Immanuel" }, [], "01–31 Agustus 2026", "24/08/2026 10.00");
+    expect(html).toContain("Laporan KPI Staff");
+    expect(html).toContain("Ketepatan Waktu");
+    expect(html).toContain("Kualitas Hasil Kerja");
+    expect(html).toContain("Responsivitas");
+    expect(html).toContain("Dokumentasi");
+    expect(html).toContain("Komunikasi");
+    expect(html).toContain("Kreativitas");
+    expect(html).toContain("92%");
+  });
+
+  it("includes review notes while excluding delayed work", () => {
+    const tasks: KinerjaStaffTaskReportItem[] = [
+      { title: "Laporan Mingguan", status: "Selesai", dueDate: "2026-08-20", completedAt: "2026-08-19", kpiScore: "2/5", reviewNotes: "Mohon lengkapi lampiran.", revisionCount: 1 },
+      { title: "Koordinasi Eksternal", status: "Tertunda", isDelayedForOther: true, reviewNotes: "Menunggu pihak luar." },
+    ];
+    const html = buildIndividualKinerjaStaffPrintHtml(rows[0], tasks, "01–31 Agustus 2026", "24/08/2026 10.00");
+    expect(html).toContain("Mohon lengkapi lampiran.");
+    expect(html).toContain("Laporan Mingguan");
+    expect(html).not.toContain("Koordinasi Eksternal");
   });
 });
