@@ -3725,3 +3725,17 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Add date-calendar and start/end time dropdown controls on the room-booking page for Admin and authorized Staff Room Managers.
 - [x] Add availability search that returns only rooms without overlapping bookings for the selected date and time.
 - [x] Preserve existing room-management permissions and add regression coverage for overlap, available-room results, and responsive controls.
+
+## Per-Staff KPI PDF Dashboard
+- [ ] Add a per-staff KPI PDF report styled as a visual dashboard with attendance, quality, timeliness, responsiveness, documentation, and creativity metrics.
+- [ ] Include charts and clear KPI score/percentage summaries while preserving the existing KPI rules for unreviewed and Tertunda tasks.
+- [ ] Add a detailed review section listing low-scoring or incomplete work with the relevant reviewer notes and return/revision context.
+- [ ] Add regression tests and verify the generated PDF/report output before checkpointing.
+
+## Admin Portal Layout Cleanup
+- [x] Fix clipped text and controls in Kelola Karyawan by expanding the usable content area and preserving internal horizontal scrolling for wide tables.
+- [x] Reduce unnecessary whitespace and align cards, headings, tables, and actions consistently across Admin Portal sections.
+- [x] Sweep related Admin and Staff management layouts for the same clipping pattern, then add responsive regression coverage and visual verification.
+
+## Regression Discovered During Layout Work
+- [x] Fix the existing Google backup TypeScript/esbuild syntax error reported at server/googleBackup.ts lines 183–184, then rerun validation before checkpointing the layout change.
