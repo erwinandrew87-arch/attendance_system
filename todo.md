@@ -3744,3 +3744,11 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Make the KPI page use the full mobile viewport width instead of a fixed or clipped content canvas.
 - [x] Keep the wide KPI table accessible through internal horizontal scrolling without cropping the page or hiding primary controls.
 - [x] Add responsive verification for the KPI page and rerun validation before checkpointing.
+
+## KPI PDF Export Corrections
+- [x] Fix individual staff KPI PDF export so the generated document contains the selected staff's real KPI data, charts, work details, and review notes instead of being empty.
+- [x] Add an overall staff KPI export covering every staff member with readable summaries and charts.
+- [x] Add regression tests and verify both individual and overall PDF report output.
+
+## Blocking Regression — KPI Export
+- [x] Repair the malformed escape sequence in server/googleBackup.ts line 184 so the Admin Portal KPI PDF export can type-check and build reliably.

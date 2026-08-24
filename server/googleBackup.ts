@@ -164,9 +164,9 @@ export function formatBackupDate(value: unknown): string {
 
 function embeddedDivision(description: unknown): string {
   const value = typeof description === "string" ? description.trim() : "";
-  if (!/^Divisi\\s*:/i.test(value)) return "";
-  const afterLabel = value.replace(/^Divisi\\s*:\\s*/i, "");
-  return afterLabel.split(/(?:\\.|,)?\\s*Kategori\\s*:/i)[0].trim();
+  if (!/^Divisi\s*:/i.test(value)) return "";
+  const afterLabel = value.replace(/^Divisi\s*:\s*/i, "");
+  return afterLabel.split(/(?:\.|,)?\s*Kategori\s*:/i)[0].trim();
 }
 
 function taskDivision(task: Record<string, unknown>): string {

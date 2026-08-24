@@ -238,10 +238,43 @@ export default function AdminPortalMockup() {
     }
   };
 
+  const openKinerjaPrintPreview = (html: string, popupDescription: string) => {
+    if (!html.trim() || !html.includes("<body")) {
+      toast.error("Data laporan belum tersedia", { description: "Laporan tidak dapat dibuat karena isi HTML kosong." });
+      return false;
+    }
+    const blobUrl = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const printWindow = window.open(blobUrl, "_blank");
+    if (!printWindow) {
+      URL.revokeObjectURL(blobUrl);
+      toast.error("Popup diblokir browser", { description: popupDescription });
+      return false;
+    }
+    let printed = false;
+    const printWhenReady = () => {
+      if (printed || printWindow.closed) return;
+      printed = true;
+      printWindow.focus();
+      window.setTimeout(() => {
+        if (!printWindow.closed) printWindow.print();
+        URL.revokeObjectURL(blobUrl);
+      }, 350);
+    };
+    printWindow.addEventListener("load", printWhenReady, { once: true });
+    window.setTimeout(printWhenReady, 1200);
+    return true;
+  };
+
   const handleExportFullReportPDF = () => {
-    toast.success("Laporan Kinerja Komprehensif (PDF) berhasil diekspor", {
-      description: "Ringkasan analitik KPI, kehadiran, dan tugas telah siap diunduh.",
-    });
+    const opened = openKinerjaPrintPreview(
+      buildKinerjaStaffPrintHtml(kinerjaReportRows, displayedPeriod, new Date().toLocaleString("id-ID")),
+      "Izinkan popup untuk mencetak laporan seluruh staff.",
+    );
+    if (opened) {
+      toast.success("Laporan seluruh staff siap dicetak", {
+        description: `${kinerjaReportRows.length} staff dimuat dalam dashboard KPI. Pilih Save as PDF pada dialog cetak.`,
+      });
+    }
   };
   const periodInput = useMemo(() => {
     const ranges: Record<string, { startDate: string; endDate: string }> = {
@@ -890,15 +923,10 @@ export default function AdminPortalMockup() {
     toast.success("Export Kinerja Staff berhasil", { description: `${kinerjaReportRows.length} staff masuk dalam laporan.` });
   };
   const handlePrintKinerjaStaff = () => {
-    const printWindow = window.open("", "_blank", "noopener,noreferrer");
-    if (!printWindow) {
-      toast.error("Popup diblokir browser", { description: "Izinkan popup untuk mencetak laporan Kinerja Staff." });
-      return;
-    }
-    printWindow.document.write(buildKinerjaStaffPrintHtml(kinerjaReportRows, displayedPeriod, new Date().toLocaleString("id-ID")));
-    printWindow.document.close();
-    printWindow.focus();
-    window.setTimeout(() => printWindow.print(), 250);
+    openKinerjaPrintPreview(
+      buildKinerjaStaffPrintHtml(kinerjaReportRows, displayedPeriod, new Date().toLocaleString("id-ID")),
+      "Izinkan popup untuk mencetak laporan Kinerja Staff.",
+    );
   };
   const handlePrintIndividualKinerjaStaff = (row: KinerjaStaffReportRow) => {
     const staffTasks: KinerjaStaffTaskReportItem[] = liveTasksForStaffViews.filter((task: any) => {
@@ -915,15 +943,10 @@ export default function AdminPortalMockup() {
       revisionCount: task.revisionCount ?? task.returnCount ?? 0,
       isDelayedForOther: task.isDelayedForOther ?? false,
     }));
-    const printWindow = window.open("", "_blank", "noopener,noreferrer");
-    if (!printWindow) {
-      toast.error("Popup diblokir browser", { description: "Izinkan popup untuk mencetak laporan staff." });
-      return;
-    }
-    printWindow.document.write(buildIndividualKinerjaStaffPrintHtml(row, staffTasks, displayedPeriod, new Date().toLocaleString("id-ID")));
-    printWindow.document.close();
-    printWindow.focus();
-    window.setTimeout(() => printWindow.print(), 250);
+    openKinerjaPrintPreview(
+      buildIndividualKinerjaStaffPrintHtml(row, staffTasks, displayedPeriod, new Date().toLocaleString("id-ID")),
+      "Izinkan popup untuk mencetak laporan KPI staff.",
+    );
   };
 
   const roomBookingRecords = roomBookingsQuery.data ?? [];
