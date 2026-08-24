@@ -3640,9 +3640,9 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tambahkan regression test dan verifikasi akses/render halaman upload CSV.
 - [x] Tambahkan menu Hapus pada daftar pemesanan ruangan hanya untuk owner/pemesan booking, termasuk agar booking test dapat dihapus.
 - [x] Tambahkan validasi backend owner-only, konfirmasi UI, regression test, dan verifikasi build untuk penghapusan booking.
-- [ ] Tambahkan menu Bagian pada halaman Kategori & Subkategori dengan fitur tambah dan hapus.
-- [ ] Kaitkan staff dengan Bagian dan tampilkan pilihan Bagian pada form tugas staff/admin.
-- [ ] Arahkan tugas yang disubmit ke daftar review admin sesuai Bagian staff, dengan authorization backend dan regression test.
+- [x] Tambahkan menu Bagian pada halaman Kategori & Subkategori dengan fitur tambah dan hapus.
+- [x] Kaitkan staff dengan Bagian dan tampilkan pilihan Bagian pada form tugas staff/admin.
+- [x] Arahkan tugas yang disubmit ke daftar review admin sesuai Bagian staff, dengan authorization backend dan regression test.
 - [x] Tambahkan menu Bagian pada kategori/subkategori (bisa tambah & hapus).
 - [x] Kaitkan Bagian dengan profil staff dan tugas sehingga tugas staff otomatis terarah ke admin/reviewer Bagian tersebut.
 - [x] Sediakan filter review admin sesuai Bagian masing-masing.
@@ -3650,16 +3650,16 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Tampilkan panel Bagian/Bidang secara nyata di halaman Kategori & Subkategori, lengkap dengan tambah dan hapus.
 - [x] Pastikan Bagian muncul pada form tugas, profil staff, dan antrean review admin.
 - [x] Tambahkan regression test, verifikasi screenshot, dan build setelah perbaikan tampilan Bagian.
-- [ ] Tambahkan pilihan Bagian tujuan review pada form tambah tugas Portal Staff dan tugas yang dibuat Admin.
-- [ ] Owner dapat mengelola izin Admin per halaman dan multi-Bagian melalui centang; Owner tetap memiliki akses penuh.
-- [ ] Saring daftar tugas review dan aksi Admin berdasarkan halaman serta Bagian yang diizinkan, dengan authorization backend dan regression test.
+- [x] Tambahkan pilihan Bagian tujuan review pada form tambah tugas Portal Staff dan tugas yang dibuat Admin.
+- [x] Owner dapat mengelola izin Admin per halaman dan multi-Bagian melalui centang; Owner tetap memiliki akses penuh.
+- [x] Saring daftar tugas review dan aksi Admin berdasarkan halaman serta Bagian yang diizinkan, dengan authorization backend dan regression test.
 - [x] Tambahkan pilihan Bagian/Bidang tujuan review pada form pembuatan tugas di Portal Staff.
 - [x] Berikan kemampuan kepada Owner untuk mengelola izin akses halaman demi halaman serta mencentang multi-Bagian per Admin.
 - [x] Saring daftar review tugas dan aksi admin di Portal Admin sehingga setiap Admin hanya melihat tugas dari Bagian yang dicentang.
 - [x] Tambahkan regression test dan pastikan seluruh test Vitest lulus serta build produksi sukses.
-- [ ] Perbaiki form Tambah Tugas Baru Portal Staff agar field Bagian/Bidang tujuan review terlihat.
-- [ ] Pastikan departmentId pilihan staff tersimpan saat createTask dan antrean review admin tetap tersaring.
-- [ ] Tambahkan regression test serta verifikasi visual/build untuk perbaikan form Bagian.
+- [x] Perbaiki form Tambah Tugas Baru Portal Staff agar field Bagian/Bidang tujuan review terlihat.
+- [x] Pastikan departmentId pilihan staff tersimpan saat createTask dan antrean review admin tetap tersaring.
+- [x] Tambahkan regression test serta verifikasi visual/build untuk perbaikan form Bagian.
 
 ## Department Routing Refinement — 2026-08-21
 - [x] Tampilkan selector Bagian/Bidang tujuan review pada form Tambah Tugas Portal Staff.
@@ -3681,11 +3681,11 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Update Owner permission editor UI in AdminPortalMockup.tsx to render accordion/grouped sub-menu checkboxes per main menu category.
 - [x] Add backend validation and frontend navigation guards for hierarchical admin sub-permissions.
 - [x] Fix admin department-scope checkboxes in AdminPortalMockup.tsx to use tRPC updateAdminDepartments mutation and correctly parse/persist departmentIds.
-- [ ] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
+- [x] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
 - [x] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
 - [x] Implement dashboard-style Kinerja Staff export report with visual summary cards, task distribution charts, attendance statistics, and per-staff detailed breakdown tables.
 
-- [ ] Fix Kelola Karyawan table width and overflow so the first columns are not clipped and horizontal scrolling stays inside the content card.
+- [x] Fix Kelola Karyawan table width and overflow so the first columns are not clipped and horizontal scrolling stays inside the content card.
 
 ## Final Responsive Polish
 - [x] Perbaiki tabel Kelola Karyawan agar seluruh kolom tetap dapat diakses melalui scroll horizontal internal pada layar sempit, dengan posisi scroll awal di kolom pertama.
