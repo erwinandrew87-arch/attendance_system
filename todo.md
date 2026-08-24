@@ -3739,3 +3739,8 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 
 ## Regression Discovered During Layout Work
 - [x] Fix the existing Google backup TypeScript/esbuild syntax error reported at server/googleBackup.ts lines 183–184, then rerun validation before checkpointing the layout change.
+
+## KPI Mobile Full-Screen Clipping
+- [x] Make the KPI page use the full mobile viewport width instead of a fixed or clipped content canvas.
+- [x] Keep the wide KPI table accessible through internal horizontal scrolling without cropping the page or hiding primary controls.
+- [x] Add responsive verification for the KPI page and rerun validation before checkpointing.

@@ -981,7 +981,7 @@ export default function AdminPortalMockup() {
         {mobileMenuOpen && <button type="button" aria-label="Tutup menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-900/20 lg:hidden" />}
 
         <main className="min-w-0 flex-1 px-1 pb-8 sm:px-3 lg:px-5">
-          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex min-w-0 items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div className="flex min-w-0 items-center gap-3"><div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/80 p-1.5"><img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" /></div><div className="min-w-0"><p className="truncate text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">Puri Intergen Church Work Force</p><h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Portal Admin & HR</h1></div></div></div><div className="flex shrink-0 items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Belum ada sesi Admin aktif"}</div><Button type="button" variant="outline" onClick={() => { void handleAdminLogout(); }} disabled={authLoading} className="hidden border-amber-200 bg-white/70 text-slate-700 hover:bg-amber-50 sm:inline-flex"><LogOut className="mr-2 h-4 w-4" />{authLoading ? "Keluar..." : "Keluar"}</Button><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
+          <header className="flex items-center justify-between border-b border-amber-100/80 py-5 lg:py-7"><div className="flex min-w-0 items-center gap-3"><Button type="button" variant="outline" size="icon" onClick={() => setMobileMenuOpen(true)} className="border-amber-200 bg-white/70 lg:hidden"><Menu className="h-4 w-4" /></Button><div className="flex min-w-0 items-center gap-3"><div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/80 p-1.5"><img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" /></div><div className="min-w-0 flex-1"><p className="break-words text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-amber-700 sm:text-xs sm:tracking-[0.14em]">Puri Intergen Church Work Force</p><h1 className="mt-1 whitespace-normal text-xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-2xl">Portal Admin & HR</h1></div></div></div><div className="flex shrink-0 items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-amber-100 bg-white/70 px-3 py-2 text-xs text-slate-500 sm:flex"><Activity className={`h-3.5 w-3.5 ${isLiveAdmin ? "text-emerald-600" : "text-slate-400"}`} />{isLiveAdmin ? "Data live dari CSV terbaru" : "Belum ada sesi Admin aktif"}</div><Button type="button" variant="outline" onClick={() => { void handleAdminLogout(); }} disabled={authLoading} className="hidden border-amber-200 bg-white/70 text-slate-700 hover:bg-amber-50 sm:inline-flex"><LogOut className="mr-2 h-4 w-4" />{authLoading ? "Keluar..." : "Keluar"}</Button><Button type="button" variant="outline" size="icon" className="border-amber-200 bg-white/70"><MoreHorizontal className="h-4 w-4" /></Button><Avatar className="h-10 w-10 border border-amber-200 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : "AD"}</AvatarFallback></Avatar></div></header>
 
           {(authLoading || accessDenied || (isLiveAdmin && (analyticsQuery.isError || leaveQuery.isError))) && <div className={`rounded-2xl border px-4 py-3 text-sm ${authLoading ? "border-slate-200 bg-white/80 text-slate-600" : accessDenied || analyticsQuery.isError || leaveQuery.isError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{authLoading ? "Memeriksa akses admin…" : accessDenied ? "Akun ini tidak memiliki akses ke Portal Admin. Silakan gunakan akun Admin yang terdaftar." : `Data admin belum dapat dimuat: ${analyticsQuery.error?.message ?? leaveQuery.error?.message ?? "periksa konfigurasi dataset terbaru."}`}</div>}
 
@@ -1470,45 +1470,73 @@ export default function AdminPortalMockup() {
                   </div>
                   <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{kinerjaReportRows.length} staff</Badge>
                 </CardHeader>
-                <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full min-w-[1500px] text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
-                      <tr>
-                        <th className="px-5 py-4 font-medium">Staff</th>
-                        <th className="px-5 py-4 font-medium">KPI</th>
-                        <th className="px-5 py-4 font-medium">Ketepatan Waktu</th>
-                        <th className="px-5 py-4 font-medium">Kualitas</th>
-                        <th className="px-5 py-4 font-medium">Responsivitas</th>
-                        <th className="px-5 py-4 font-medium">Dokumentasi</th>
-                        <th className="px-5 py-4 font-medium">Komunikasi</th>
-                        <th className="px-5 py-4 font-medium">Kreativitas</th>
-                        <th className="px-5 py-4 font-medium">Kehadiran</th>
-                        <th className="px-5 py-4 font-medium">Tugas</th>
-                        <th className="px-5 py-4 font-medium">Status</th>
-                        <th className="px-5 py-4 font-medium">Laporan</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {kinerjaReportRows.length === 0 ? (
-                        <tr><td colSpan={12} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
-                      ) : kinerjaReportRows.map((row) => (
-                        <tr key={row.name} className="align-top hover:bg-amber-50/30">
-                          <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p></div></div></td>
-                          <td className="px-5 py-4 font-semibold text-amber-900">{formatReportPercent(row.kpiPercent)}</td>
-                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.timelinessPercent)}</td>
-                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.qualityPercent)}</td>
-                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.responsivenessPercent)}</td>
-                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.documentationPercent)}</td>
-                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.communicationPercent)}</td>
-                          <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.creativityPercent)}</td>
-                          <td className="px-5 py-4"><span className="font-semibold text-emerald-700">{row.attendance}</span><p className="mt-1 text-xs text-slate-400">{row.presentDays} hadir · {row.lateDays} terlambat</p></td>
-                          <td className="px-5 py-4 text-slate-600"><span className="font-medium text-slate-800">{row.completedTasks}/{row.totalTasks}</span><p className="mt-1 text-xs text-slate-400">{row.reviewedTasks} direview</p></td>
-                          <td className="px-5 py-4"><Badge className={row.status === "Baik" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge></td>
-                          <td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} className="whitespace-nowrap border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> PDF Staff</Button></td>
+                <CardContent className="p-0">
+                  <div className="hidden overflow-x-auto lg:block">
+                    <table className="w-full min-w-[1500px] text-sm">
+                      <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
+                        <tr>
+                          <th className="px-5 py-4 font-medium">Staff</th>
+                          <th className="px-5 py-4 font-medium">KPI</th>
+                          <th className="px-5 py-4 font-medium">Ketepatan Waktu</th>
+                          <th className="px-5 py-4 font-medium">Kualitas</th>
+                          <th className="px-5 py-4 font-medium">Responsivitas</th>
+                          <th className="px-5 py-4 font-medium">Dokumentasi</th>
+                          <th className="px-5 py-4 font-medium">Komunikasi</th>
+                          <th className="px-5 py-4 font-medium">Kreativitas</th>
+                          <th className="px-5 py-4 font-medium">Kehadiran</th>
+                          <th className="px-5 py-4 font-medium">Tugas</th>
+                          <th className="px-5 py-4 font-medium">Status</th>
+                          <th className="px-5 py-4 font-medium">Laporan</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {kinerjaReportRows.length === 0 ? (
+                          <tr><td colSpan={12} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
+                        ) : kinerjaReportRows.map((row) => (
+                          <tr key={row.name} className="align-top hover:bg-amber-50/30">
+                            <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p></div></div></td>
+                            <td className="px-5 py-4 font-semibold text-amber-900">{formatReportPercent(row.kpiPercent)}</td>
+                            <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.timelinessPercent)}</td>
+                            <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.qualityPercent)}</td>
+                            <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.responsivenessPercent)}</td>
+                            <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.documentationPercent)}</td>
+                            <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.communicationPercent)}</td>
+                            <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.creativityPercent)}</td>
+                            <td className="px-5 py-4"><span className="font-semibold text-emerald-700">{row.attendance}</span><p className="mt-1 text-xs text-slate-400">{row.presentDays} hadir · {row.lateDays} terlambat</p></td>
+                            <td className="px-5 py-4 text-slate-600"><span className="font-medium text-slate-800">{row.completedTasks}/{row.totalTasks}</span><p className="mt-1 text-xs text-slate-400">{row.reviewedTasks} direview</p></td>
+                            <td className="px-5 py-4"><Badge className={row.status === "Baik" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge></td>
+                            <td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} className="whitespace-nowrap border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> PDF Staff</Button></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="space-y-3 p-3 sm:p-4 lg:hidden">
+                    {kinerjaReportRows.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</div>
+                    ) : kinerjaReportRows.map((row) => (
+                      <article key={row.name} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <Avatar className="h-10 w-10 shrink-0 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+                            <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{row.name}</p><p className="truncate text-xs text-slate-500">{row.role}</p></div>
+                          </div>
+                          <Badge className={row.status === "Baik" ? "shrink-0 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "shrink-0 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "shrink-0 border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge>
+                        </div>
+                        <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                          <div className="col-span-2 rounded-xl bg-amber-50 p-3"><p className="text-slate-500">KPI gabungan</p><p className="mt-1 text-lg font-bold text-amber-900">{formatReportPercent(row.kpiPercent)}</p></div>
+                          <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Ketepatan</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.timelinessPercent)}</p></div>
+                          <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Kualitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.qualityPercent)}</p></div>
+                          <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Responsivitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.responsivenessPercent)}</p></div>
+                          <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Dokumentasi</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.documentationPercent)}</p></div>
+                          <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Komunikasi</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.communicationPercent)}</p></div>
+                          <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Kreativitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.creativityPercent)}</p></div>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs"><div><p className="font-semibold text-emerald-700">Kehadiran {row.attendance}</p><p className="mt-1 text-slate-500">{row.presentDays} hadir · {row.lateDays} terlambat</p></div><div className="text-right"><p className="font-semibold text-slate-800">Tugas {row.completedTasks}/{row.totalTasks}</p><p className="mt-1 text-slate-500">{row.reviewedTasks} direview</p></div></div>
+                        <Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} className="mt-3 w-full border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> Cetak PDF Staff</Button>
+                      </article>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </section>
