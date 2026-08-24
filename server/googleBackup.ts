@@ -160,6 +160,50 @@ export function snapshotToRows(snapshot: BackupSnapshot) {
   return rows;
 }
 
+export function buildReadableSheetRows(sheetTitle: string, rows: Array<Array<string | number | boolean>>, snapshot: BackupSnapshot) {
+  const [headers = [], ...dataRows] = rows;
+  return [
+    ["PURI INTERGEN CHURCH — BACKUP DATA"],
+    [`Laporan: ${sheetTitle}`],
+    ["Dibuat pada", snapshot.generatedAt],
+    ["Dibuat oleh", snapshot.generatedBy],
+    [],
+    headers,
+    ...dataRows,
+  ];
+}
+
+function getColumnWidths(sheetTitle: string, columnCount: number) {
+  const defaults = sheetTitle === "Tugas"
+    ? [240, 150, 130, 130, 130, 95, 125, 110, 110, 110, 80, 280, 280, 220]
+    : sheetTitle === "Riwayat & Foto"
+      ? [240, 150, 150, 90, 320, 240, 150]
+      : sheetTitle === "Pemesanan Ruangan"
+        ? [150, 150, 120, 140, 95, 190, 110, 90, 90, 260, 110, 220, 160]
+        : sheetTitle === "KPI"
+          ? [180, 130, 85, 85, 100, 85, 100, 90, 90]
+          : [180, 150, 130, 130, 150, 110];
+  return Array.from({ length: columnCount }, (_, index) => defaults[index] ?? 140);
+}
+
+export function buildSheetFormattingRequests(sheetId: number, sheetTitle: string, rowCount: number, columnCount: number) {
+  const titleColor = { red: 0.09, green: 0.14, blue: 0.24 };
+  const accentColor = { red: 0.95, green: 0.82, blue: 0.42 };
+  const headerColor = { red: 0.99, green: 0.94, blue: 0.78 };
+  const requests: Array<Record<string, unknown>> = [
+    { updateSheetProperties: { properties: { sheetId, gridProperties: { frozenRowCount: 5 } }, fields: "gridProperties.frozenRowCount" } },
+    { repeatCell: { range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: columnCount }, cell: { userEnteredFormat: { backgroundColor: titleColor, textFormat: { foregroundColor: { red: 1, green: 1, blue: 1 }, bold: true, fontSize: 14 }, verticalAlignment: "MIDDLE" } }, fields: "userEnteredFormat(backgroundColor,textFormat,verticalAlignment)" } },
+    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: 2, startColumnIndex: 0, endColumnIndex: columnCount }, cell: { userEnteredFormat: { backgroundColor: accentColor, textFormat: { bold: true, fontSize: 11 }, verticalAlignment: "MIDDLE" } }, fields: "userEnteredFormat(backgroundColor,textFormat,verticalAlignment)" } },
+    { repeatCell: { range: { sheetId, startRowIndex: 4, endRowIndex: 5, startColumnIndex: 0, endColumnIndex: columnCount }, cell: { userEnteredFormat: { backgroundColor: headerColor, textFormat: { bold: true, foregroundColor: titleColor }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE", wrapStrategy: "WRAP" } }, fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy)" } },
+    { repeatCell: { range: { sheetId, startRowIndex: 5, endRowIndex: rowCount, startColumnIndex: 0, endColumnIndex: columnCount }, cell: { userEnteredFormat: { verticalAlignment: "TOP", wrapStrategy: "WRAP" } }, fields: "userEnteredFormat(verticalAlignment,wrapStrategy)" } },
+    { setBasicFilter: { filter: { range: { sheetId, startRowIndex: 4, endRowIndex: rowCount, startColumnIndex: 0, endColumnIndex: columnCount } } } },
+  ];
+  for (const [index, pixelSize] of Array.from(getColumnWidths(sheetTitle, columnCount).entries())) {
+    requests.push({ updateDimensionProperties: { range: { sheetId, dimension: "COLUMNS", startIndex: index, endIndex: index + 1 }, properties: { pixelSize }, fields: "pixelSize" } });
+  }
+  return requests;
+}
+
 export function extractGoogleId(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return "";
@@ -296,11 +340,11 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   }
 
   const tabsToSync = [
-    { title: "Karyawan", values: karyawanRows },
-    { title: "Tugas", values: tugasRows },
-    { title: "KPI", values: kpiRows },
-    { title: "Riwayat & Foto", values: riwayatRows },
-    { title: "Pemesanan Ruangan", values: bookingRows },
+    { title: "Karyawan", values: buildReadableSheetRows("Karyawan", karyawanRows, snapshot) },
+    { title: "Tugas", values: buildReadableSheetRows("Tugas", tugasRows, snapshot) },
+    { title: "KPI", values: buildReadableSheetRows("KPI", kpiRows, snapshot) },
+    { title: "Riwayat & Foto", values: buildReadableSheetRows("Riwayat & Foto", riwayatRows, snapshot) },
+    { title: "Pemesanan Ruangan", values: buildReadableSheetRows("Pemesanan Ruangan", bookingRows, snapshot) },
   ];
 
   const meta = await googleRequest<{ sheets?: Array<{ properties?: { title?: string; sheetId?: number } }> }>(
@@ -314,38 +358,51 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
 
   for (const tab of tabsToSync) {
     let targetSheetTitle = tab.title;
-    if (!existingTitles.has(targetSheetTitle)) {
+    let targetSheetId = existingSheets.find((sheet) => sheet.properties?.title === targetSheetTitle)?.properties?.sheetId;
+    if (targetSheetId === undefined) {
+      const addSheet = async (title: string) => googleRequest<{ replies?: Array<{ addSheet?: { properties?: { sheetId?: number } } }> }>(
+        `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ requests: [{ addSheet: { properties: { title } } }] }),
+        },
+        accessToken,
+      );
       try {
-        await googleRequest(
-          `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ requests: [{ addSheet: { properties: { title: targetSheetTitle } } }] }),
-          },
-          accessToken,
-        );
+        const created = await addSheet(targetSheetTitle);
+        targetSheetId = created.replies?.[0]?.addSheet?.properties?.sheetId;
       } catch {
         targetSheetTitle = `${tab.title}_${Date.now().toString().slice(-4)}`;
-        await googleRequest(
-          `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ requests: [{ addSheet: { properties: { title: targetSheetTitle } } }] }),
-          },
-          accessToken,
-        ).catch(() => {});
+        const created = await addSheet(targetSheetTitle);
+        targetSheetId = created.replies?.[0]?.addSheet?.properties?.sheetId;
       }
     }
+    if (targetSheetId === undefined) throw new Error(`Tidak dapat menentukan sheet ID untuk tab ${targetSheetTitle}.`);
 
-    const range = `'${targetSheetTitle.replace(/'/g, "''")}'!A1`;
+    const quotedTitle = `'${targetSheetTitle.replace(/'/g, "''")}'`;
+    const clearRange = `${quotedTitle}!A:ZZZ`;
     await googleRequest(
-      `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+      `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(clearRange)}:clear`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) },
+      accessToken,
+    );
+    const range = `${quotedTitle}!A1`;
+    await googleRequest(
+      `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
       {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ values: tab.values }),
+      },
+      accessToken,
+    );
+    await googleRequest(
+      `${GOOGLE_SHEETS_API_URL}/${encodeURIComponent(cleanId)}:batchUpdate`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requests: buildSheetFormattingRequests(targetSheetId, tab.title, tab.values.length, Math.max(...tab.values.map((row) => row.length), 1)) }),
       },
       accessToken,
     );

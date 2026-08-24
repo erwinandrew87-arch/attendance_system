@@ -3705,3 +3705,8 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 
 ## Scope Clarification — Room Manager Staff
 - [x] Apply the same room-booking pending/processed status views and room/date filters to staff users with room-management permission, respecting their existing authorization scope.
+
+## Google Sheets Backup Readability
+- [x] Redesign backup sheets with clear sections, readable headers, sensible column widths, frozen header rows, filters, and consistent date/time formatting.
+- [x] Preserve complete task notes, descriptions, and activity history in structured backup tabs or sections.
+- [x] Add regression coverage and verify the formatted backup export without changing source data.

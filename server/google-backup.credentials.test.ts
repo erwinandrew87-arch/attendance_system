@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGoogleSheetsApiDisabledError, parseServiceAccountCredentials, snapshotToRows, extractGoogleId } from "./googleBackup";
+import { buildReadableSheetRows, buildSheetFormattingRequests, isGoogleSheetsApiDisabledError, parseServiceAccountCredentials, snapshotToRows, extractGoogleId } from "./googleBackup";
 
 describe("Google backup credentials", () => {
   it("serializes snapshot tables into readable sheet rows", () => {
@@ -11,6 +11,31 @@ describe("Google backup credentials", () => {
     expect(rows[0]).toEqual(["PURI INTERGEN CHURCH — BACKUP DATA"]);
     expect(rows.some((row) => row.includes("TABLE: staff_profiles"))).toBe(true);
     expect(rows.some((row) => row.includes("Erwin"))).toBe(true);
+  });
+
+  it("builds a readable sheet with a title block and frozen-header-compatible row layout", () => {
+    const rows = buildReadableSheetRows("Tugas", [["Judul", "Status"], ["Rapat", "Pending"]], {
+      generatedAt: "2026-08-24T00:00:00.000Z",
+      generatedBy: "owner@example.com",
+      tables: {},
+    });
+    expect(rows.slice(0, 6)).toEqual([
+      ["PURI INTERGEN CHURCH — BACKUP DATA"],
+      ["Laporan: Tugas"],
+      ["Dibuat pada", "2026-08-24T00:00:00.000Z"],
+      ["Dibuat oleh", "owner@example.com"],
+      [],
+      ["Judul", "Status"],
+    ]);
+    expect(rows[6]).toEqual(["Rapat", "Pending"]);
+  });
+
+  it("creates formatting requests for frozen headers, filters, wrapping, and column widths", () => {
+    const requests = buildSheetFormattingRequests(42, "Tugas", 12, 14);
+    expect(requests.some((request) => "setBasicFilter" in request)).toBe(true);
+    expect(requests.some((request) => request.updateSheetProperties)).toBe(true);
+    expect(requests.filter((request) => request.updateDimensionProperties).length).toBe(14);
+    expect(requests.filter((request) => request.repeatCell).length).toBe(4);
   });
 
   it("detects a disabled Sheets API without classifying Drive permission errors as fallback candidates", () => {
