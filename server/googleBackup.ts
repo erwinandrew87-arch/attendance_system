@@ -137,6 +137,85 @@ function toCellValue(value: unknown): string | number | boolean {
   return JSON.stringify(value);
 }
 
+/** Format task dates for a human-readable Google Sheets backup without changing stored values. */
+export function formatBackupDate(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "";
+  const raw = value instanceof Date ? value.toISOString() : String(value);
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  const hasTime = /T|\d{1,2}:\d{2}/.test(raw);
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+  if (!hasTime) return datePart;
+  const timeParts = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).formatToParts(date);
+  const hour = timeParts.find((part) => part.type === "hour")?.value ?? "00";
+  const minute = timeParts.find((part) => part.type === "minute")?.value ?? "00";
+  return `${datePart} ${hour}:${minute}`;
+}
+
+function embeddedDivision(description: unknown): string {
+  const value = typeof description === "string" ? description.trim() : "";
+  if (!/^Divisi\\s*:/i.test(value)) return "";
+  const afterLabel = value.replace(/^Divisi\\s*:\\s*/i, "");
+  return afterLabel.split(/(?:\\.|,)?\\s*Kategori\\s*:/i)[0].trim();
+}
+
+function taskDivision(task: Record<string, unknown>): string {
+  return String(
+    task.division
+      ?? task.divisi
+      ?? task.departmentName
+      ?? task.department
+      ?? embeddedDivision(task.description)
+      ?? "",
+  ).trim();
+}
+
+function taskDescription(task: Record<string, unknown>): string {
+  const raw = String(task.description ?? task.notes ?? "").trim();
+  if (!raw) return "-";
+  if (!/^Divisi/i.test(raw)) return raw;
+  const categoryMarker = raw.toLowerCase().indexOf("kategori:");
+  if (categoryMarker < 0) return raw;
+  const separator = raw.indexOf("/", categoryMarker);
+  if (separator < 0) return raw;
+  return raw.slice(separator + 1).trim() || "-";
+}
+
+export function buildTaskBackupRows(taskList: Array<Record<string, unknown>>) {
+  const rows: Array<Array<string | number | boolean>> = [
+    ["Judul", "Assignee", "Divisi", "Kategori", "Sub-Kategori", "Prioritas", "Status", "Estimasi Selesai", "Deadline", "Selesai Aktual", "Poin", "Catatan/Deskripsi", "Catatan Review Admin", "Bukti Foto"],
+  ];
+  for (const t of taskList) {
+    rows.push([
+      String(t.title ?? ""),
+      String(t.assigneeName ?? t.assignee ?? ""),
+      taskDivision(t),
+      String(t.category ?? t.categoryName ?? ""),
+      String(t.subCategory ?? t.subCategoryName ?? ""),
+      String(t.priority ?? "medium"),
+      String(t.status ?? ""),
+      formatBackupDate(t.adminEstimatedDueDate ?? t.estimatedDate ?? t.dueDate),
+      formatBackupDate(t.deadline ?? t.dueDate),
+      formatBackupDate(t.completedAt ?? t.completedDate),
+      Number(t.points ?? t.earnedPoints ?? 0),
+      taskDescription(t),
+      String(t.adminReviewNotes ?? "-"),
+      String(t.proofPhotoUrl ?? "-"),
+    ]);
+  }
+  return rows;
+}
+
 export function snapshotToRows(snapshot: BackupSnapshot) {
   const rows: Array<Array<string | number | boolean>> = [
     ["PURI INTERGEN CHURCH — BACKUP DATA"],
@@ -175,7 +254,7 @@ export function buildReadableSheetRows(sheetTitle: string, rows: Array<Array<str
 
 function getColumnWidths(sheetTitle: string, columnCount: number) {
   const defaults = sheetTitle === "Tugas"
-    ? [240, 150, 130, 130, 130, 95, 125, 110, 110, 110, 80, 280, 280, 220]
+    ? [240, 150, 180, 130, 130, 95, 125, 125, 125, 125, 80, 280, 280, 220]
     : sheetTitle === "Riwayat & Foto"
       ? [240, 150, 150, 90, 320, 240, 150]
       : sheetTitle === "Pemesanan Ruangan"
@@ -246,27 +325,7 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
   }
 
   // 2. Tugas Tab Data (Diperluas dengan Deskripsi, Catatan Admin/Review, dan Catatan Tugas)
-  const tugasRows: Array<Array<string | number | boolean>> = [
-    ["Judul", "Assignee", "Divisi", "Kategori", "Sub-Kategori", "Prioritas", "Status", "Estimasi", "Deadline", "Selesai", "Poin", "Catatan/Deskripsi", "Catatan Review Admin", "Bukti Foto"]
-  ];
-  for (const t of taskList) {
-    tugasRows.push([
-      String(t.title ?? ""),
-      String(t.assigneeName ?? t.assignee ?? ""),
-      String(t.division ?? ""),
-      String(t.category ?? ""),
-      String(t.subCategory ?? ""),
-      String(t.priority ?? "medium"),
-      String(t.status ?? ""),
-      String(t.estimatedDate ?? ""),
-      String(t.deadline ?? ""),
-      String(t.completedDate ?? ""),
-      Number(t.points ?? t.earnedPoints ?? 0),
-      String(t.description ?? t.notes ?? "-"),
-      String(t.adminReviewNotes ?? "-"),
-      String(t.proofPhotoUrl ?? "-"),
-    ]);
-  }
+  const tugasRows = buildTaskBackupRows(taskList);
 
   // 3. KPI Tab Data
   const kpiRows: Array<Array<string | number | boolean>> = [
@@ -312,7 +371,7 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
         "Admin",
         String(t.adminReviewNotes),
         String(t.proofPhotoUrl ?? "-"),
-        String(t.completedDate ?? t.updatedAt ?? ""),
+        formatBackupDate(t.completedAt ?? t.completedDate ?? t.updatedAt),
       ]);
     }
   }

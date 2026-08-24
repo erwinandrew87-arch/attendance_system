@@ -3710,3 +3710,13 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Redesign backup sheets with clear sections, readable headers, sensible column widths, frozen header rows, filters, and consistent date/time formatting.
 - [x] Preserve complete task notes, descriptions, and activity history in structured backup tabs or sections.
 - [x] Add regression coverage and verify the formatted backup export without changing source data.
+
+## Google Sheets Backup Date and Column Corrections
+- [x] Populate Estimasi with the task's estimated completion date, Deadline with the task deadline, and Selesai with the actual completion date.
+- [x] Separate Divisi from Catatan/Deskripsi in the Tugas backup tab so fields do not concatenate.
+- [x] Add regression coverage for date mapping, readable date formatting, and separated columns.
+
+## Backup Task Date and Column Correction
+- [x] Populate Estimasi Selesai, Deadline, and Selesai Aktual from the correct task date fields with consistent Indonesian date/time formatting.
+- [x] Separate Divisi from Catatan/Deskripsi and remove concatenated metadata from the description column.
+- [x] Add regression tests for task date mapping and column separation.

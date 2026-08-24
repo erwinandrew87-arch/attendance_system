@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReadableSheetRows, buildSheetFormattingRequests, isGoogleSheetsApiDisabledError, parseServiceAccountCredentials, snapshotToRows, extractGoogleId } from "./googleBackup";
+import { buildReadableSheetRows, buildSheetFormattingRequests, buildTaskBackupRows, formatBackupDate, isGoogleSheetsApiDisabledError, parseServiceAccountCredentials, snapshotToRows, extractGoogleId } from "./googleBackup";
 
 describe("Google backup credentials", () => {
   it("serializes snapshot tables into readable sheet rows", () => {
@@ -36,6 +36,26 @@ describe("Google backup credentials", () => {
     expect(requests.some((request) => request.updateSheetProperties)).toBe(true);
     expect(requests.filter((request) => request.updateDimensionProperties).length).toBe(14);
     expect(requests.filter((request) => request.repeatCell).length).toBe(4);
+  });
+
+  it("maps task dates and keeps division separate from the description column", () => {
+    expect(formatBackupDate("2026-08-24")).toBe("24/08/2026");
+    const rows = buildTaskBackupRows([{
+      title: "Rapat Mingguan",
+      assigneeName: "Erwin",
+      division: "Operation",
+      dueDate: "2026-08-30",
+      adminEstimatedDueDate: "2026-08-28",
+      completedAt: "2026-08-27T09:15:00.000Z",
+      description: "Catatan pekerjaan",
+      status: "Selesai",
+    }]);
+    expect(rows[0].slice(7, 10)).toEqual(["Estimasi Selesai", "Deadline", "Selesai Aktual"]);
+    expect(rows[1].slice(2, 10)).toEqual([
+      "Operation", "", "", "medium", "Selesai",
+      "28/08/2026", "30/08/2026", "27/08/2026 16:15",
+    ]);
+    expect(rows[1][11]).toBe("Catatan pekerjaan");
   });
 
   it("detects a disabled Sheets API without classifying Drive permission errors as fallback candidates", () => {
