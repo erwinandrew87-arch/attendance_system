@@ -11,6 +11,7 @@ import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
+import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -2348,6 +2349,9 @@ export default function AdminPortalMockup() {
                   <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setShowBookingReminder((open) => !open)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50"><BellRing className="mr-1.5 h-3.5 w-3.5" />{showBookingReminder ? "Tutup Reminder" : "Reminder H-1"}</Button><Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button></div>
                 </CardHeader>
                 <CardContent className="p-0">
+                  <div className="p-4 sm:p-5">
+                    <RoomAvailabilitySearch rooms={(roomCatalogsQuery.data ?? []) as any[]} bookings={(roomBookingsQuery.data ?? []) as any[]} />
+                  </div>
                   <div className="border-b border-slate-100 bg-amber-50/30 p-4 sm:p-5">
                     <div className="mb-4 grid gap-2 sm:grid-cols-3">
                       {([['Perlu tindakan', roomBookingCounts.pending, 'Pengajuan Pending yang belum disetujui atau ditolak'], ['Sudah ditindak', roomBookingCounts.processed, 'Pengajuan yang sudah disetujui, ditolak, atau dibatalkan'], ['Semua', roomBookingCounts.total, 'Seluruh riwayat pemesanan']] as const).map(([value, count, description]) => (

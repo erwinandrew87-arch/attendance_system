@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
 import { getStaffOperationalItems, hasStaffRoomBookingAccess } from "@/lib/staffRoomBookingAccess";
 import { getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
+import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
 import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import {
   formatStaffCalendarMonth,
@@ -1635,6 +1636,9 @@ function StaffRoomManagerDashboard() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-5">
+            <RoomAvailabilitySearch rooms={catalogs} bookings={bookings} />
+          </div>
           <div className="mb-5 rounded-2xl border border-amber-100 bg-amber-50/40 p-4">
             <div className="mb-4 grid gap-2 sm:grid-cols-3">
               {([['Perlu tindakan', bookingCounts.pending, 'Pengajuan yang menunggu keputusan'], ['Sudah ditindak', bookingCounts.processed, 'Disetujui, ditolak, atau dibatalkan'], ['Semua', bookingCounts.total, 'Seluruh riwayat booking']] as const).map(([value, count, description]) => (

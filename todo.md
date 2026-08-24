@@ -3720,3 +3720,8 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Populate Estimasi Selesai, Deadline, and Selesai Aktual from the correct task date fields with consistent Indonesian date/time formatting.
 - [x] Separate Divisi from Catatan/Deskripsi and remove concatenated metadata from the description column.
 - [x] Add regression tests for task date mapping and column separation.
+
+## Room Availability Search
+- [x] Add date-calendar and start/end time dropdown controls on the room-booking page for Admin and authorized Staff Room Managers.
+- [x] Add availability search that returns only rooms without overlapping bookings for the selected date and time.
+- [x] Preserve existing room-management permissions and add regression coverage for overlap, available-room results, and responsive controls.
