@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
@@ -136,6 +136,7 @@ export default function AdminPortalMockup() {
   const isLiveAdmin = Boolean(user && user.role === "admin") && !authLoading;
   const accessDenied = Boolean(user && user.role !== "admin") && !authLoading;
   const [activeNav, setActiveNav] = useState("Ringkasan");
+  const staffTableScrollRef = useRef<HTMLDivElement>(null);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [showBookingReminder, setShowBookingReminder] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -157,6 +158,13 @@ export default function AdminPortalMockup() {
   const [taskViewMode, setTaskViewMode] = useState<"grid" | "list">("list");
   const [taskKind, setTaskKind] = useState<"Sekali jalan" | "Rutin">("Sekali jalan");
   const [annualLeaveDraft, setAnnualLeaveDraft] = useState<Record<number, string>>({});
+  useEffect(() => {
+    if (activeNav !== "Kelola Karyawan") return;
+    const frame = window.requestAnimationFrame(() => {
+      if (staffTableScrollRef.current) staffTableScrollRef.current.scrollLeft = 0;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeNav]);
   const [taskReviewState, setTaskReviewState] = useState<Record<number, { accuracy: number; communication: number; creativity: number; notes: string }>>({});
   const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
     onSuccess: async () => {
@@ -1210,8 +1218,8 @@ export default function AdminPortalMockup() {
                     <UsersRound className="mr-2 h-4 w-4" /> Tambah Karyawan
                   </Button>
                 </CardHeader>
-                <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full min-w-[880px] text-sm">
+                <CardContent ref={staffTableScrollRef} className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain p-0">
+                  <table className="min-w-[1180px] text-sm">
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
                         <th className="px-5 py-4 font-medium">Nama</th>

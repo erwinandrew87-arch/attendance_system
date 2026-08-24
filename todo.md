@@ -3684,3 +3684,12 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [ ] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
 - [x] Add inventory_history table and tRPC procedures for adding and listing per-item history notes (repairs, usage, damage) in AdminPortalMockup.tsx.
 - [x] Implement dashboard-style Kinerja Staff export report with visual summary cards, task distribution charts, attendance statistics, and per-staff detailed breakdown tables.
+
+- [ ] Fix Kelola Karyawan table width and overflow so the first columns are not clipped and horizontal scrolling stays inside the content card.
+
+## Final Responsive Polish
+- [x] Perbaiki tabel Kelola Karyawan agar seluruh kolom tetap dapat diakses melalui scroll horizontal internal pada layar sempit, dengan posisi scroll awal di kolom pertama.
+- [x] Jalankan seluruh 29 file test Vitest: 94 lulus dan 1 dilewati.
+- [x] Jalankan production build Vite dan server bundle tanpa error TypeScript atau build.
+
+Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi tidak menghambat build atau runtime.
