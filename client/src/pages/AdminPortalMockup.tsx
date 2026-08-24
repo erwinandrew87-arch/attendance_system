@@ -475,7 +475,8 @@ export default function AdminPortalMockup() {
     onError: (error) => { setToastMsg(error.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const deleteTaskMutation = trpc.tasks.deleteTask.useMutation({
-    onSuccess: async () => {
+    onSuccess: async (_result, variables) => {
+      utils.tasks.listTasks.setData(undefined, (current) => current?.filter((task) => task.id !== variables.id));
       await utils.tasks.listTasks.invalidate();
       setToastMsg("Tugas berhasil dihapus.");
       window.setTimeout(() => setToastMsg(""), 3000);

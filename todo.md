@@ -3693,3 +3693,7 @@ Validation: Person ID is nullable in schema for safe migration, but live staff a
 - [x] Jalankan production build Vite dan server bundle tanpa error TypeScript atau build.
 
 Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi tidak menghambat build atau runtime.
+
+## New Reported Issue — Admin Task Deletion
+- [x] Perbaiki penghapusan tugas di Portal Admin agar admin yang berwenang dapat menghapus tugas dengan aman, termasuk validasi backend, pembaruan daftar tugas, dan regression test.
+- [x] Investigasi error tRPC yang menerima HTML (`Unexpected token '<'`) pada Portal Admin dan pastikan endpoint API mengembalikan JSON yang benar.

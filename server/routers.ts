@@ -1669,7 +1669,7 @@ export const appRouter = router({
       if (!db) return [];
       const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
       const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
-      
+
       const combined = sanitizeTaskKpiResponses(list.map(t => {
         let photoUrl = t.proofPhotoUrl;
         if (photoUrl && photoUrl.startsWith("data:image/") && photoUrl.length > 200000) {
@@ -1812,8 +1812,14 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const [existingTask] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!existingTask) throw new Error("Tugas tidak ditemukan");
+
+        // Activities are deliberately deleted first so task removal also works on
+        // databases that enforce a foreign key from task_activities to tasks.
+        await db.delete(taskActivities).where(eq(taskActivities.taskId, input.id));
         await db.delete(tasks).where(eq(tasks.id, input.id));
-        return { success: true };
+        return { success: true, deletedTaskId: input.id };
       }),
 
     updateTaskDeadline: protectedProcedure
