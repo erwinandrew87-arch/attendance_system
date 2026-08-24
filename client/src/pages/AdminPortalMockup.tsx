@@ -3,6 +3,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roomBookingDisplay";
+import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow } from "@/lib/kinerjaStaffReport";
@@ -139,6 +140,11 @@ export default function AdminPortalMockup() {
   const staffTableScrollRef = useRef<HTMLDivElement>(null);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [showBookingReminder, setShowBookingReminder] = useState(false);
+  const [bookingQueueFilter, setBookingQueueFilter] = useState<RoomBookingQueue>("Perlu tindakan");
+  const [bookingStatusFilter, setBookingStatusFilter] = useState("Semua status");
+  const [bookingRoomFilter, setBookingRoomFilter] = useState("");
+  const [bookingDateFilter, setBookingDateFilter] = useState("");
+  const [bookingSort, setBookingSort] = useState<RoomBookingSort>("Terbaru masuk");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Tugas: true, "Absensi & Kinerja": true, Operasional: true });
   const isOwner = Boolean(user && (user.email === "erwin.andrew87@gmail.com" || user.openId === "Uv387dGjt2qD8ZUcMZfLF5"));
@@ -894,6 +900,15 @@ export default function AdminPortalMockup() {
     window.setTimeout(() => printWindow.print(), 250);
   };
 
+  const roomBookingRecords = roomBookingsQuery.data ?? [];
+  const roomBookingCounts = getRoomBookingQueueCounts(roomBookingRecords);
+  const visibleRoomBookings = filterAndSortRoomBookings(roomBookingRecords, {
+    queue: bookingQueueFilter,
+    status: bookingStatusFilter,
+    roomId: bookingRoomFilter,
+    eventDate: bookingDateFilter,
+    sort: bookingSort,
+  });
   const updateRequest = (id: number, status: "Disetujui" | "Ditolak", note = "") => {
     if (isLiveAdmin) {
       updateLeaveMutation.mutate({ requestId: id, status: status === "Disetujui" ? "approved" : "rejected", adminNote: note || undefined });
@@ -2332,7 +2347,25 @@ export default function AdminPortalMockup() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setShowBookingReminder((open) => !open)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50"><BellRing className="mr-1.5 h-3.5 w-3.5" />{showBookingReminder ? "Tutup Reminder" : "Reminder H-1"}</Button><Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button></div>
                 </CardHeader>
-                <CardContent className="overflow-x-auto p-0">
+                <CardContent className="p-0">
+                  <div className="border-b border-slate-100 bg-amber-50/30 p-4 sm:p-5">
+                    <div className="mb-4 grid gap-2 sm:grid-cols-3">
+                      {([['Perlu tindakan', roomBookingCounts.pending, 'Pengajuan Pending yang belum disetujui atau ditolak'], ['Sudah ditindak', roomBookingCounts.processed, 'Pengajuan yang sudah disetujui, ditolak, atau dibatalkan'], ['Semua', roomBookingCounts.total, 'Seluruh riwayat pemesanan']] as const).map(([value, count, description]) => (
+                        <button key={value} type="button" onClick={() => { setBookingQueueFilter(value); setBookingStatusFilter("Semua status"); }} className={`rounded-xl border p-3 text-left transition ${bookingQueueFilter === value ? "border-amber-400 bg-white shadow-sm" : "border-slate-200 bg-white/70 hover:border-amber-200"}`}>
+                          <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-700">{value}</span><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{count}</span></div>
+                          <p className="mt-1 text-[11px] leading-4 text-slate-500">{description}</p>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                      <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</label><select value={bookingStatusFilter} onChange={(event) => setBookingStatusFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option>Semua status</option><option>Pending</option><option>Disetujui</option><option>Ditolak</option><option>Batal</option></select></div>
+                      <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Ruangan</label><select value={bookingRoomFilter} onChange={(event) => setBookingRoomFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option value="">Semua ruangan</option>{(roomCatalogsQuery.data ?? []).map((room: any) => <option key={room.id} value={String(room.id)}>{room.roomName} ({room.branch})</option>)}</select></div>
+                      <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tanggal kegiatan</label><input type="date" value={bookingDateFilter} onChange={(event) => setBookingDateFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400" /></div>
+                      <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Urutkan</label><select value={bookingSort} onChange={(event) => setBookingSort(event.target.value as RoomBookingSort)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option>Terbaru masuk</option><option>Tanggal terdekat</option><option>Tanggal terjauh</option></select></div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>Menampilkan {visibleRoomBookings.length} dari {roomBookingCounts.total} pemesanan.</span>{(bookingStatusFilter !== "Semua status" || bookingRoomFilter || bookingDateFilter || bookingQueueFilter !== "Perlu tindakan") && <button type="button" onClick={() => { setBookingQueueFilter("Perlu tindakan"); setBookingStatusFilter("Semua status"); setBookingRoomFilter(""); setBookingDateFilter(""); setBookingSort("Terbaru masuk"); }} className="font-semibold text-amber-800 hover:text-amber-950">Reset filter</button>}</div>
+                  </div>
+                  <div className="overflow-x-auto">
                   <table className="w-full min-w-[800px] text-sm">
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
@@ -2348,7 +2381,7 @@ export default function AdminPortalMockup() {
                       {roomBookingsQuery.isLoading && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">Memuat pengajuan booking dari database...</td></tr>}
                       {roomBookingsQuery.isError && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-rose-700">Gagal memuat booking: {roomBookingsQuery.error?.message || "Periksa sesi Admin dan koneksi database."}</td></tr>}
                       {!roomBookingsQuery.isLoading && !roomBookingsQuery.isError && (roomBookingsQuery.data ?? []).length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">Belum ada pengajuan booking tersimpan pada database ini.</td></tr>}
-                      {(roomBookingsQuery.data ?? []).map((b: any) => (
+                      {visibleRoomBookings.map((b: any) => (
                         <tr key={b.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4">
                             <div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>
@@ -2477,6 +2510,7 @@ export default function AdminPortalMockup() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </CardContent>
               </Card>
             </section>

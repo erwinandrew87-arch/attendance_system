@@ -3697,3 +3697,11 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 ## New Reported Issue — Admin Task Deletion
 - [x] Perbaiki penghapusan tugas di Portal Admin agar admin yang berwenang dapat menghapus tugas dengan aman, termasuk validasi backend, pembaruan daftar tugas, dan regression test.
 - [x] Investigasi error tRPC yang menerima HTML (`Unexpected token '<'`) pada Portal Admin dan pastikan endpoint API mengembalikan JSON yang benar.
+
+## Room Booking Filters and Action Queue
+- [x] Add Admin Portal room-booking filters for action status, room, and selected date.
+- [x] Separate bookings that still need action from bookings already approved or rejected, while retaining processed history in a dropdown or dedicated view.
+- [x] Add regression tests and verify the responsive booking-management layout.
+
+## Scope Clarification — Room Manager Staff
+- [x] Apply the same room-booking pending/processed status views and room/date filters to staff users with room-management permission, respecting their existing authorization scope.

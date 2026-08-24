@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
 import { getStaffOperationalItems, hasStaffRoomBookingAccess } from "@/lib/staffRoomBookingAccess";
 import { getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
+import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import {
   formatStaffCalendarMonth,
   getStaffCalendarCells,
@@ -1489,6 +1490,10 @@ function StaffRoomManagerDashboard() {
   const catalogs = (catalogQuery.data ?? []) as any[];
 
   const [statusFilter, setStatusFilter] = useState<string>("Semua");
+  const [bookingQueueFilter, setBookingQueueFilter] = useState<RoomBookingQueue>("Perlu tindakan");
+  const [bookingRoomFilter, setBookingRoomFilter] = useState("");
+  const [bookingDateFilter, setBookingDateFilter] = useState("");
+  const [bookingSort, setBookingSort] = useState<RoomBookingSort>("Terbaru masuk");
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
   
   // State edit details
@@ -1525,9 +1530,13 @@ function StaffRoomManagerDashboard() {
     },
   });
 
-  const filteredBookings = bookings.filter((b) => {
-    if (statusFilter !== "Semua" && b.status !== statusFilter) return false;
-    return true;
+  const bookingCounts = getRoomBookingQueueCounts(bookings);
+  const filteredBookings = filterAndSortRoomBookings(bookings, {
+    queue: bookingQueueFilter,
+    status: statusFilter === "Semua" ? "Semua status" : statusFilter,
+    roomId: bookingRoomFilter,
+    eventDate: bookingDateFilter,
+    sort: bookingSort,
   });
 
   // Helper calendar computation
@@ -1622,17 +1631,27 @@ function StaffRoomManagerDashboard() {
             <p className="mt-1 text-xs text-slate-500">Tinjau, setujui, ubah jadwal, atau batalkan pemesanan ruangan.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none">
-              <option value="Semua">Semua Status</option>
-              <option value="Pending">Pending</option>
-              <option value="Disetujui">Disetujui</option>
-              <option value="Ditolak">Ditolak</option>
-              <option value="Batal">Batal</option>
-            </select>
             <Button type="button" onClick={() => window.location.assign("/rooms/book")} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-10">Buat Booking Baru</Button>
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-5 rounded-2xl border border-amber-100 bg-amber-50/40 p-4">
+            <div className="mb-4 grid gap-2 sm:grid-cols-3">
+              {([['Perlu tindakan', bookingCounts.pending, 'Pengajuan yang menunggu keputusan'], ['Sudah ditindak', bookingCounts.processed, 'Disetujui, ditolak, atau dibatalkan'], ['Semua', bookingCounts.total, 'Seluruh riwayat booking']] as const).map(([value, count, description]) => (
+                <button key={value} type="button" onClick={() => { setBookingQueueFilter(value); setStatusFilter("Semua"); }} className={`rounded-xl border p-3 text-left transition ${bookingQueueFilter === value ? "border-amber-400 bg-white shadow-sm" : "border-slate-200 bg-white/70 hover:border-amber-200"}`}>
+                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-700">{value}</span><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{count}</span></div>
+                  <p className="mt-1 text-[11px] leading-4 text-slate-500">{description}</p>
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</label><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option value="Semua">Semua status</option><option value="Pending">Pending</option><option value="Disetujui">Disetujui</option><option value="Ditolak">Ditolak</option><option value="Batal">Batal</option></select></div>
+              <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Ruangan</label><select value={bookingRoomFilter} onChange={(event) => setBookingRoomFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option value="">Semua ruangan</option>{catalogs.map((room: any) => <option key={room.id} value={String(room.id)}>{room.roomName} ({room.branch})</option>)}</select></div>
+              <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tanggal kegiatan</label><input type="date" value={bookingDateFilter} onChange={(event) => setBookingDateFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400" /></div>
+              <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Urutkan</label><select value={bookingSort} onChange={(event) => setBookingSort(event.target.value as RoomBookingSort)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option>Terbaru masuk</option><option>Tanggal terdekat</option><option>Tanggal terjauh</option></select></div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>Menampilkan {filteredBookings.length} dari {bookingCounts.total} pemesanan.</span>{(statusFilter !== "Semua" || bookingRoomFilter || bookingDateFilter || bookingQueueFilter !== "Perlu tindakan") && <button type="button" onClick={() => { setBookingQueueFilter("Perlu tindakan"); setStatusFilter("Semua"); setBookingRoomFilter(""); setBookingDateFilter(""); setBookingSort("Terbaru masuk"); }} className="font-semibold text-amber-800 hover:text-amber-950">Reset filter</button>}</div>
+          </div>
           {bookingsQuery.isLoading ? (
             <div className="py-12 text-center text-sm text-slate-500">Memuat data pemesanan ruangan...</div>
           ) : bookingsQuery.isError ? (
@@ -1642,7 +1661,7 @@ function StaffRoomManagerDashboard() {
             </div>
           ) : filteredBookings.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <p className="text-sm text-slate-500">Belum ada data pemesanan ruangan yang masuk ke sistem.</p>
+              <p className="text-sm text-slate-500">Tidak ada pemesanan yang sesuai dengan filter saat ini.</p>
               <Button type="button" variant="outline" size="sm" onClick={() => void bookingsQuery.refetch()} className="border-amber-200 bg-white text-slate-700 text-xs">Cari / Refresh Data</Button>
             </div>
           ) : (
