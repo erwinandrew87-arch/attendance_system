@@ -3752,3 +3752,11 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 
 ## Blocking Regression — KPI Export
 - [x] Repair the malformed escape sequence in server/googleBackup.ts line 184 so the Admin Portal KPI PDF export can type-check and build reliably.
+
+## Duplicate Room Booking Audit and Prevention
+- [x] Audit current room-booking records for exact and overlapping duplicates, and report the affected booking IDs and schedule details without modifying data.
+- [x] Trace the booking-create and booking-edit validation paths to identify why overlapping room bookings can be accepted.
+- [x] Strengthen server-side overlap validation for pending and approved bookings, including safe edit handling and boundary-time behavior.
+- [x] Add regression tests covering duplicate creation, overlapping edits, adjacent non-overlapping bookings, and duplicate detection.
+- [x] Add an Admin Portal filter that highlights duplicate/overlapping room bookings for manual review, with clear counts and reset behavior.
+- [x] Verify the admin filter and booking validation in the browser, run the full test suite and production build, then save a checkpoint.

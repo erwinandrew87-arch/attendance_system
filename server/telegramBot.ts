@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
 import { eq, and, or, inArray } from "drizzle-orm";
+import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
 
 // In-memory session store for Telegram chat sessions (persists 24 hours for valid access code)
 interface TelegramSession {
@@ -652,59 +653,60 @@ async function createBookingFromWizard(chatId: number, session: TelegramSession)
     return;
   }
 
-  // Conflict check
-  const existingBookings = await db.select().from(roomBookings).where(
-    and(
-      eq(roomBookings.eventDate, eventDate),
-      or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui"))
-    )
-  );
+  const roomIds = uniqueRoomIds(selectedRoomIds);
+  validateRoomBookingWindow({ eventDate, startTime, endTime, roomIds });
+  const randCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const bookingCode = `BK-${randCode}`;
+  let conflictMessage = "";
+  let roomNames = "";
 
-  for (const booking of existingBookings) {
-    const assignedRooms = await db.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
-    const assignedRoomIds = assignedRooms.map(r => r.roomId);
-    const hasSharedRoom = selectedRoomIds.some(id => assignedRoomIds.includes(id));
-    if (hasSharedRoom) {
-      if (startTime < booking.endTime && booking.startTime < endTime) {
-        await sendTelegramMessage(
-          chatId,
-          `❌ *Pemesanan Bentrok!*\nRuangan sudah dibooking/pending pada tanggal ${eventDate} pukul ${booking.startTime}-${booking.endTime}.\nSilakan ketik /pesan untuk memilih jam atau ruangan lain.`
-        );
+  await db.transaction(async (tx: any) => {
+    const catalogs = await tx.select().from(roomCatalogs).where(inArray(roomCatalogs.id, roomIds)).for("update");
+    if (catalogs.length !== roomIds.length) throw new Error("Salah satu ruangan tidak ditemukan atau sudah dihapus.");
+
+    const existingBookings = await tx.select().from(roomBookings).where(
+      and(
+        eq(roomBookings.eventDate, eventDate),
+        or(eq(roomBookings.status, "Pending"), eq(roomBookings.status, "Disetujui")),
+      ),
+    );
+    for (const booking of existingBookings) {
+      if (!hasRoomBookingTimeOverlap(startTime, endTime, booking.startTime, booking.endTime)) continue;
+      const assignedRooms = await tx.select().from(bookingRooms).where(eq(bookingRooms.bookingId, booking.id));
+      const assignedRoomIds = new Set(assignedRooms.map((room: any) => room.roomId));
+      const conflictRoom = catalogs.find((room: any) => assignedRoomIds.has(room.id));
+      if (conflictRoom) {
+        conflictMessage = `❌ Pemesanan bentrok. Ruangan ${conflictRoom.roomName} sudah dibooking/pending pada ${eventDate} pukul ${booking.startTime}-${booking.endTime}. Silakan pilih jam atau ruangan lain.`;
         return;
       }
     }
-  }
+    if (conflictMessage) return;
+    roomNames = catalogs.map((room: any) => room.roomName).join(", ");
 
-  const randCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-  const bookingCode = `BK-${randCode}`;
-
-  const catalogs = await db.select().from(roomCatalogs).where(inArray(roomCatalogs.id, selectedRoomIds));
-
-  const [newBooking] = await db.insert(roomBookings).values({
-    bookingCode,
-    applicantName,
-    applicantPhone,
-    telegramId: String(chatId),
-    organization: "Telegram User",
-    eventPurpose,
-    eventDate,
-    startTime,
-    endTime,
-    status: "Pending",
+    const [newBooking] = await tx.insert(roomBookings).values({
+      bookingCode,
+      applicantName,
+      applicantPhone,
+      telegramId: String(chatId),
+      organization: "Telegram User",
+      eventPurpose,
+      eventDate,
+      startTime,
+      endTime,
+      status: "Pending",
+    });
+    const bookingId = Number((newBooking as any).insertId || (newBooking as any)[0] || 1);
+    for (const cat of catalogs) {
+      await tx.insert(bookingRooms).values({ bookingId, roomId: cat.id, roomName: cat.roomName, branch: cat.branch });
+    }
   });
 
-  const bookingId = Number((newBooking as any).insertId || (newBooking as any)[0] || 1);
-
-  for (const cat of catalogs) {
-    await db.insert(bookingRooms).values({
-      bookingId,
-      roomId: cat.id,
-      roomName: cat.roomName,
-      branch: cat.branch,
-    });
+  if (conflictMessage) {
+    await sendTelegramMessage(chatId, conflictMessage);
+    return;
   }
 
-  const roomNames = catalogs.map(c => c.roomName).join(", ");
+
   const msg = `✅ *Pemesanan dibuat!*\n` +
     `🆔 *${bookingCode}*\n` +
     `🏛️ ${roomNames}\n` +

@@ -4,6 +4,7 @@ import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roomBookingDisplay";
 import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
+import { filterDuplicateRoomBookings, getDuplicateRoomBookingIds } from "@/lib/roomBookingDuplicates";
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { buildIndividualKinerjaStaffPrintHtml, buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow, type KinerjaStaffTaskReportItem } from "@/lib/kinerjaStaffReport";
@@ -146,6 +147,7 @@ export default function AdminPortalMockup() {
   const [bookingRoomFilter, setBookingRoomFilter] = useState("");
   const [bookingDateFilter, setBookingDateFilter] = useState("");
   const [bookingSort, setBookingSort] = useState<RoomBookingSort>("Terbaru masuk");
+  const [bookingDuplicateFilter, setBookingDuplicateFilter] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({ Manajemen: true, Tugas: true, "Absensi & Kinerja": true, Operasional: true });
   const isOwner = Boolean(user && (user.email === "erwin.andrew87@gmail.com" || user.openId === "Uv387dGjt2qD8ZUcMZfLF5"));
@@ -950,14 +952,18 @@ export default function AdminPortalMockup() {
   };
 
   const roomBookingRecords = roomBookingsQuery.data ?? [];
+  const duplicateRoomBookingIds = useMemo(() => getDuplicateRoomBookingIds(roomBookingRecords as any[]), [roomBookingRecords]);
   const roomBookingCounts = getRoomBookingQueueCounts(roomBookingRecords);
-  const visibleRoomBookings = filterAndSortRoomBookings(roomBookingRecords, {
-    queue: bookingQueueFilter,
-    status: bookingStatusFilter,
-    roomId: bookingRoomFilter,
-    eventDate: bookingDateFilter,
-    sort: bookingSort,
-  });
+  const visibleRoomBookings = filterDuplicateRoomBookings(
+    filterAndSortRoomBookings(roomBookingRecords, {
+      queue: bookingQueueFilter,
+      status: bookingStatusFilter,
+      roomId: bookingRoomFilter,
+      eventDate: bookingDateFilter,
+      sort: bookingSort,
+    }),
+    bookingDuplicateFilter,
+  );
   const updateRequest = (id: number, status: "Disetujui" | "Ditolak", note = "") => {
     if (isLiveAdmin) {
       updateLeaveMutation.mutate({ requestId: id, status: status === "Disetujui" ? "approved" : "rejected", adminNote: note || undefined });
@@ -2439,13 +2445,14 @@ export default function AdminPortalMockup() {
                         </button>
                       ))}
                     </div>
-                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
                       <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</label><select value={bookingStatusFilter} onChange={(event) => setBookingStatusFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option>Semua status</option><option>Pending</option><option>Disetujui</option><option>Ditolak</option><option>Batal</option></select></div>
                       <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Ruangan</label><select value={bookingRoomFilter} onChange={(event) => setBookingRoomFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option value="">Semua ruangan</option>{(roomCatalogsQuery.data ?? []).map((room: any) => <option key={room.id} value={String(room.id)}>{room.roomName} ({room.branch})</option>)}</select></div>
                       <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tanggal kegiatan</label><input type="date" value={bookingDateFilter} onChange={(event) => setBookingDateFilter(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400" /></div>
                       <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Urutkan</label><select value={bookingSort} onChange={(event) => setBookingSort(event.target.value as RoomBookingSort)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-amber-400"><option>Terbaru masuk</option><option>Tanggal terdekat</option><option>Tanggal terjauh</option></select></div>
+                      <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pemeriksaan bentrok</label><button type="button" onClick={() => setBookingDuplicateFilter((current) => !current)} className={`flex h-10 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition ${bookingDuplicateFilter ? "border-rose-300 bg-rose-50 text-rose-800" : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"}`}><span>{bookingDuplicateFilter ? "Hanya booking double" : "Semua booking"}</span><span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] text-rose-700">{duplicateRoomBookingIds.size}</span></button></div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>Menampilkan {visibleRoomBookings.length} dari {roomBookingCounts.total} pemesanan.</span>{(bookingStatusFilter !== "Semua status" || bookingRoomFilter || bookingDateFilter || bookingQueueFilter !== "Perlu tindakan") && <button type="button" onClick={() => { setBookingQueueFilter("Perlu tindakan"); setBookingStatusFilter("Semua status"); setBookingRoomFilter(""); setBookingDateFilter(""); setBookingSort("Terbaru masuk"); }} className="font-semibold text-amber-800 hover:text-amber-950">Reset filter</button>}</div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>Menampilkan {visibleRoomBookings.length} dari {roomBookingCounts.total} pemesanan{duplicateRoomBookingIds.size > 0 ? ` · ${duplicateRoomBookingIds.size} terdeteksi double/bentrok` : " · tidak ada double aktif"}.</span>{(bookingStatusFilter !== "Semua status" || bookingRoomFilter || bookingDateFilter || bookingQueueFilter !== "Perlu tindakan" || bookingDuplicateFilter) && <button type="button" onClick={() => { setBookingQueueFilter("Perlu tindakan"); setBookingStatusFilter("Semua status"); setBookingRoomFilter(""); setBookingDateFilter(""); setBookingSort("Terbaru masuk"); setBookingDuplicateFilter(false); }} className="font-semibold text-amber-800 hover:text-amber-950">Reset filter</button>}</div>
                   </div>
                   <div className="overflow-x-auto">
                   <table className="w-full min-w-[800px] text-sm">
@@ -2466,7 +2473,7 @@ export default function AdminPortalMockup() {
                       {visibleRoomBookings.map((b: any) => (
                         <tr key={b.id} className="hover:bg-amber-50/30">
                           <td className="px-5 py-4">
-                            <div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>
+                            <div className="flex flex-wrap items-center gap-2"><div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>{duplicateRoomBookingIds.has(b.id) && <Badge className="border-rose-200 bg-rose-50 text-[10px] text-rose-700">Perlu cek double</Badge>}</div>
                             <div className="font-medium text-slate-900 mt-0.5">{b.applicantName}</div>
                             <div className="text-xs text-slate-500">{b.organization || "Pribadi"} · {b.applicantPhone}</div>
                             {b.telegramId && <div className="text-xs text-sky-700">Telegram: {b.telegramId}</div>}
