@@ -3774,3 +3774,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Ensure web, Telegram, admin, staff, calendar, and notification displays use consistent YYYY-MM-DD ordering.
 - [x] Add regression tests for valid YYYY-MM-DD, invalid month/day ordering, impossible dates, and display formatting.
 - [x] Verify the correction in the UI and Telegram-related tests, run the full suite and production build, then save a checkpoint.
+
+## KPI Display and PIC Logo Reliability
+- [x] Audit KPI number formatting to remove floating-point artifacts such as 61.999999999999.
+- [x] Audit PIC logo sources and loading behavior across admin, staff, and shared portal headers.
+- [x] Implement clean locale-aware KPI formatting with sensible precision and a reliable logo fallback.
+- [x] Add regression tests and visually verify desktop/mobile portal rendering.
+- [x] Run the full test suite and production build, then save a checkpoint.

@@ -17,6 +17,13 @@ export function isAdminReviewedTask(task: AdminKpiTask): boolean {
   return match != null && Number(match[1]) >= 0 && Number(match[1]) <= 5;
 }
 
+export function formatKpiScore(value: number | string | null | undefined, decimals = 1): string {
+  const numeric = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
+  if (!Number.isFinite(numeric)) return "—";
+  const rounded = Math.round((numeric + Number.EPSILON) * 10 ** decimals) / 10 ** decimals;
+  return rounded.toLocaleString("id-ID", { minimumFractionDigits: rounded % 1 === 0 ? 0 : Math.min(decimals, 1), maximumFractionDigits: decimals });
+}
+
 export function reviewedMetricPercent(tasks: AdminKpiTask[], field: "kpiQualityScore" | "kpiResponsivenessScore"): number | null {
   const reviewed = tasks.filter(isAdminReviewedTask);
   const scores = reviewed

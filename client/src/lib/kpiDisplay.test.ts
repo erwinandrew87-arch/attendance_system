@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdminReviewedTask, reviewedMetricPercent } from "./kpiDisplay";
+import { formatKpiScore, isAdminReviewedTask, reviewedMetricPercent } from "./kpiDisplay";
 
 describe("Admin KPI display gating", () => {
   it("does not treat a staff submission as an admin-reviewed task", () => {
@@ -33,5 +33,22 @@ describe("Admin KPI display gating", () => {
 
   it("returns null when there are no reviewed tasks, never a default percentage", () => {
     expect(reviewedMetricPercent([], "kpiQualityScore")).toBeNull();
+  });
+});
+
+describe("formatKpiScore", () => {
+  it("removes floating-point artifacts and omits decimals for whole scores", () => {
+    expect(formatKpiScore(61.99999999999999)).toBe("62");
+    expect(formatKpiScore(2)).toBe("2");
+  });
+
+  it("keeps one meaningful decimal for fractional scores", () => {
+    expect(formatKpiScore(2.35)).toBe("2,4");
+    expect(formatKpiScore("4.0")).toBe("4");
+  });
+
+  it("returns an em dash for missing or invalid values", () => {
+    expect(formatKpiScore(null)).toBe("—");
+    expect(formatKpiScore("not-a-number")).toBe("—");
   });
 });

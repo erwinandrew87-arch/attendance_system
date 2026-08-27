@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Search, ArrowLeft, Calendar, Clock, Building2, User, Phone, CheckCircle2, XCircle, AlertCircle, Ban } from "lucide-react";
 
 export default function PublicRoomCheck() {
@@ -35,7 +36,7 @@ export default function PublicRoomCheck() {
             <div className="hidden h-8 w-px bg-amber-200 sm:block" />
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-100 bg-white/90 p-1.5 shadow-sm">
-                <img src="/manus-storage/puri-intergen-church-work-force_c67411a6.png" alt="Puri Intergen Church Work Force" className="max-h-full w-full object-contain" />
+                <BrandLogo className="h-full w-full" />
               </div>
               <div className="min-w-0">
                 <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 sm:text-xs">Puri Intergen Church Work Force</p>
