@@ -1,10 +1,21 @@
 export type DuplicateRoomBookingRecord = {
   id: number;
+  bookingCode?: string | null;
+  applicantName?: string | null;
   eventDate?: string | null;
   startTime?: string | null;
   endTime?: string | null;
   status?: string | null;
-  rooms?: Array<{ roomId?: number | null; id?: number | null; roomName?: string | null }>;
+  rooms?: Array<{ roomId?: number | null; id?: number | null; roomName?: string | null; branch?: string | null }>;
+};
+
+export type RoomBookingConflictGroup<T extends DuplicateRoomBookingRecord = DuplicateRoomBookingRecord> = {
+  key: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  roomNames: string[];
+  bookings: T[];
 };
 
 const ACTIVE_STATUSES = new Set(["Pending", "Disetujui"]);
@@ -13,6 +24,10 @@ function roomIds(booking: DuplicateRoomBookingRecord) {
   return (booking.rooms ?? [])
     .map((room) => room.roomId ?? room.id)
     .filter((roomId): roomId is number => typeof roomId === "number");
+}
+
+function roomNames(booking: DuplicateRoomBookingRecord) {
+  return (booking.rooms ?? []).map((room) => room.roomName).filter((name): name is string => Boolean(name));
 }
 
 function overlaps(left: DuplicateRoomBookingRecord, right: DuplicateRoomBookingRecord) {
@@ -28,30 +43,61 @@ function overlaps(left: DuplicateRoomBookingRecord, right: DuplicateRoomBookingR
   );
 }
 
-export function getDuplicateRoomBookingIds(bookings: DuplicateRoomBookingRecord[]) {
-  const duplicateIds = new Set<number>();
+function sharesRoom(left: DuplicateRoomBookingRecord, right: DuplicateRoomBookingRecord) {
+  const rightRooms = new Set(roomIds(right));
+  return roomIds(left).some((roomId) => rightRooms.has(roomId));
+}
+
+export function getRoomBookingConflictGroups<T extends DuplicateRoomBookingRecord>(bookings: T[]): RoomBookingConflictGroup<T>[] {
+  const groups: T[][] = [];
+  const visited = new Set<number>();
+  const conflicts = (left: T, right: T) => {
+    if (!overlaps(left, right) || !sharesRoom(left, right)) return false;
+    return ACTIVE_STATUSES.has(left.status ?? "") || ACTIVE_STATUSES.has(right.status ?? "");
+  };
 
   for (const booking of bookings) {
-    if (!ACTIVE_STATUSES.has(booking.status ?? "")) continue;
     const ids = roomIds(booking);
-    if (new Set(ids).size !== ids.length) duplicateIds.add(booking.id);
-  }
-
-  for (let leftIndex = 0; leftIndex < bookings.length; leftIndex += 1) {
-    const left = bookings[leftIndex];
-    if (!ACTIVE_STATUSES.has(left.status ?? "")) continue;
-    const leftRooms = new Set(roomIds(left));
-    for (let rightIndex = leftIndex + 1; rightIndex < bookings.length; rightIndex += 1) {
-      const right = bookings[rightIndex];
-      if (!ACTIVE_STATUSES.has(right.status ?? "") || !overlaps(left, right)) continue;
-      if (roomIds(right).some((roomId) => leftRooms.has(roomId))) {
-        duplicateIds.add(left.id);
-        duplicateIds.add(right.id);
-      }
+    if (ACTIVE_STATUSES.has(booking.status ?? "") && new Set(ids).size !== ids.length) {
+      groups.push([booking]);
     }
   }
 
-  return duplicateIds;
+  for (const start of bookings) {
+    if (visited.has(start.id)) continue;
+    const component: T[] = [];
+    const queue = [start];
+    visited.add(start.id);
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      component.push(current);
+      for (const candidate of bookings) {
+        if (!visited.has(candidate.id) && conflicts(current, candidate)) {
+          visited.add(candidate.id);
+          queue.push(candidate);
+        }
+      }
+    }
+    if (component.length > 1) groups.push(component);
+  }
+
+  return groups.map((component, index) => {
+    const dates = component.map((booking) => booking.eventDate ?? "").filter(Boolean).sort();
+    const starts = component.map((booking) => booking.startTime ?? "").filter(Boolean).sort();
+    const ends = component.map((booking) => booking.endTime ?? "").filter(Boolean).sort();
+    return {
+      key: `${dates[0] ?? "unknown"}-${starts[0] ?? ""}-${ends[ends.length - 1] ?? ""}-${index}`,
+      eventDate: dates[0] ?? "-",
+      startTime: starts[0] ?? "-",
+      endTime: ends[ends.length - 1] ?? "-",
+      roomNames: Array.from(new Set(component.flatMap(roomNames))),
+      bookings: component,
+    };
+  });
+}
+
+export function getDuplicateRoomBookingIds(bookings: DuplicateRoomBookingRecord[]) {
+  return new Set(getRoomBookingConflictGroups(bookings).flatMap((group) => group.bookings.map((booking) => booking.id)));
 }
 
 export function filterDuplicateRoomBookings<T extends DuplicateRoomBookingRecord>(bookings: T[], onlyDuplicates: boolean) {

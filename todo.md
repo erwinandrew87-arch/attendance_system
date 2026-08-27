@@ -3760,3 +3760,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Add regression tests covering duplicate creation, overlapping edits, adjacent non-overlapping bookings, and duplicate detection.
 - [x] Add an Admin Portal filter that highlights duplicate/overlapping room bookings for manual review, with clear counts and reset behavior.
 - [x] Verify the admin filter and booking validation in the browser, run the full test suite and production build, then save a checkpoint.
+
+## Simplified Automatic Duplicate Check
+- [x] Replace the technical duplicate filter controls with one clear Admin menu named "Cek Booking Double".
+- [x] Automatically group bookings that share a room and overlap on the same date and time, including groups with multiple applicants.
+- [x] Within each conflict group, separate and label Disetujui, Pending, and Ditolak bookings so admin can understand the outcome immediately.
+- [x] Show a clear empty state when no duplicate booking is found and preserve direct access to booking details/actions from each result.
+- [x] Add regression tests and visually verify the simplified duplicate-check workflow before checkpointing.
