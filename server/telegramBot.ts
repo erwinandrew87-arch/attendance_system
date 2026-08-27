@@ -1,7 +1,7 @@
 import { getDb } from "./db";
 import { roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes } from "../drizzle/schema";
 import { eq, and, or, inArray } from "drizzle-orm";
-import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
+import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingDate, validateRoomBookingWindow } from "./roomBookingValidation";
 
 // In-memory session store for Telegram chat sessions (persists 24 hours for valid access code)
 interface TelegramSession {
@@ -280,8 +280,10 @@ export async function handleTelegramWebhook(update: any) {
   }
 
   if (session.step === "WIZARD_DATE") {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-      await sendTelegramMessage(chatId, "⚠️ Format tanggal salah (YYYY-MM-DD). Masukkan kembali tanggal:");
+    try {
+      validateRoomBookingDate(text);
+    } catch (error) {
+      await sendTelegramMessage(chatId, `⚠️ ${(error as Error).message}\n\nContoh yang benar: 2026-08-25 (tahun-bulan-tanggal). Masukkan kembali tanggal:`);
       return { ok: true };
     }
     session.wizardData.eventDate = text;

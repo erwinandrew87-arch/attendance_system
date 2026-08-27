@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
+import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingDate, validateRoomBookingWindow } from "./roomBookingValidation";
 
 describe("room booking validation", () => {
   it("removes duplicate and invalid room IDs", () => {
     expect(uniqueRoomIds([4, 4, 7, 0, -1, 7])).toEqual([4, 7]);
+  });
+
+  it("accepts strict YYYY-MM-DD and rejects reversed or impossible dates", () => {
+    expect(() => validateRoomBookingDate("2026-08-25")).not.toThrow();
+    expect(() => validateRoomBookingDate("2026-25-08")).toThrow("YYYY-MM-DD");
+    expect(() => validateRoomBookingDate("2026-02-30")).toThrow("Tanggal tidak valid");
+    expect(() => validateRoomBookingDate("26-08-25")).toThrow("YYYY-MM-DD");
   });
 
   it("rejects a non-positive booking interval", () => {

@@ -3767,3 +3767,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Within each conflict group, separate and label Disetujui, Pending, and Ditolak bookings so admin can understand the outcome immediately.
 - [x] Show a clear empty state when no duplicate booking is found and preserve direct access to booking details/actions from each result.
 - [x] Add regression tests and visually verify the simplified duplicate-check workflow before checkpointing.
+
+## Room Booking Date Format Correction
+- [x] Audit every room-booking date parser and formatter, especially Telegram input and booking list output.
+- [x] Require Telegram booking dates to match strict YYYY-MM-DD with real calendar dates; reject YYYY-DD-MM and ambiguous formats with a clear example.
+- [x] Ensure web, Telegram, admin, staff, calendar, and notification displays use consistent YYYY-MM-DD ordering.
+- [x] Add regression tests for valid YYYY-MM-DD, invalid month/day ordering, impossible dates, and display formatting.
+- [x] Verify the correction in the UI and Telegram-related tests, run the full suite and production build, then save a checkpoint.
