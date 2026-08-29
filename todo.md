@@ -3781,3 +3781,11 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Implement clean locale-aware KPI formatting with sensible precision and a reliable logo fallback.
 - [x] Add regression tests and visually verify desktop/mobile portal rendering.
 - [x] Run the full test suite and production build, then save a checkpoint.
+
+## Task Review Access Isolation
+- [x] Audit how task department/field assignments are stored and how each admin's authorized fields are stored and resolved.
+- [x] Audit every task-review list and detail endpoint for unauthorized fallback behavior that can expose Community tasks to admins without Community access.
+- [x] Ensure owner remains able to see all tasks while non-owner admins see only tasks matching at least one explicitly authorized field.
+- [x] Ensure task review actions are blocked server-side when the admin lacks access, not only hidden in the UI.
+- [x] Add regression tests for Community visibility isolation, multi-field admins, owner access, and unauthorized review actions.
+- [x] Verify the affected portals, run the full test suite and production build, then save a checkpoint.

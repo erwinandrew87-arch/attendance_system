@@ -21,6 +21,7 @@ import { uploadSnapshotToSheet, extractGoogleId, type BackupSnapshot } from "./g
 import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromDates, responsivenessScoreFromDates, documentationScoreFromEvidence, kpiMetricsFromTask, weightedKpiAverage } from "./kpiQuality";
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
 import { isTaskAssignedToStaff } from "./taskAuthorization";
+import { filterTasksForAdminScope, canAdminReviewTask } from "./taskReviewAccess";
 import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask } from "./taskMutationPolicy";
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
@@ -63,12 +64,8 @@ async function getAdminAllowedDepartmentIds(database: any, user: any): Promise<n
     if (reviewer.departmentId && !list.includes(Number(reviewer.departmentId))) {
       list.push(Number(reviewer.departmentId));
     }
-    // If permissions include "*" and no explicit restriction is set, or list is empty, let them see all or none depending on design.
-    // Here, if list is empty but permissions have "*", allow all.
-    const permissions = JSON.parse(reviewer.permissions || '["*"]');
-    if (permissions.includes("*") && list.length === 0) {
-      return null; // Full access
-    }
+    // A wildcard controls menu access, not review scope. Only the Owner may bypass
+    // field restrictions; a non-owner with no assigned fields must see no tasks.
     return list;
   } catch {
     return reviewer.departmentId ? [Number(reviewer.departmentId)] : [];
@@ -78,11 +75,8 @@ async function getAdminAllowedDepartmentIds(database: any, user: any): Promise<n
 async function assertAdminCanReviewTask(database: any, user: any, task: any) {
   if (user?.role !== "admin") throw new Error("Akses khusus admin");
   const allowedIds = await getAdminAllowedDepartmentIds(database, user);
-  if (allowedIds !== null) {
-    const taskDeptId = Number(task.departmentId);
-    if (!taskDeptId || !allowedIds.includes(taskDeptId)) {
-      throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
-    }
+  if (!canAdminReviewTask(task, allowedIds)) {
+    throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
   }
 }
 
@@ -1680,7 +1674,8 @@ export const appRouter = router({
       }));
 
       if (ctx.user.role === 'admin') {
-        return combined;
+        const allowedDepartmentIds = await getAdminAllowedDepartmentIds(db, ctx.user);
+        return filterTasksForAdminScope(combined, allowedDepartmentIds);
       }
       // Resolve the staff profile once so visibility and mutations use the same identity rule.
       const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
@@ -1944,9 +1939,9 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
-        const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+                const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
-
+        await assertAdminCanReviewTask(db, ctx.user, existingTask);
         const revision = returnForRevision(existingTask.revisionCount);
 
         await db.update(tasks).set({
@@ -1982,6 +1977,7 @@ export const appRouter = router({
 
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
+        await assertAdminCanReviewTask(db, ctx.user, existingTask);
         const approved = approveTask(existingTask.revisionCount);
         const completedAt = existingTask.completedAt ?? new Date();
         const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
