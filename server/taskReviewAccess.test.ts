@@ -30,4 +30,15 @@ describe("task review department isolation", () => {
     expect(canAdminReviewTask(unassignedTask, [7])).toBe(false);
     expect(canAdminReviewTask(communityTask, [3])).toBe(false);
   });
+
+  it("recognizes a task resolved to any of the staff member's multiple fields", () => {
+    const multiFieldTask = { id: 4, departmentId: null, departmentIds: [5, 7], title: "Shared ministry task" };
+    expect(canAdminReviewTask(multiFieldTask, [7])).toBe(true);
+    expect(canAdminReviewTask(multiFieldTask, [3])).toBe(false);
+  });
+
+  it("never treats a menu wildcard as field-review access", () => {
+    expect(canAdminReviewTask(communityTask, [])).toBe(false);
+    expect(canAdminReviewTask(communityTask, [0])).toBe(false);
+  });
 });

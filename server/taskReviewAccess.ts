@@ -1,5 +1,6 @@
 export type TaskDepartmentScoped = {
   departmentId?: number | null;
+  departmentIds?: number[] | null;
 };
 
 /**
@@ -11,8 +12,12 @@ export function canAdminReviewTask(
   allowedDepartmentIds: number[] | null,
 ): boolean {
   if (allowedDepartmentIds === null) return true;
-  const taskDepartmentId = Number(task.departmentId);
-  return taskDepartmentId > 0 && allowedDepartmentIds.includes(taskDepartmentId);
+  const taskDepartmentIds = Array.isArray(task.departmentIds)
+    ? task.departmentIds.map(Number).filter((id) => Number.isInteger(id) && id > 0)
+    : [];
+  const singleDepartmentId = Number(task.departmentId);
+  if (Number.isInteger(singleDepartmentId) && singleDepartmentId > 0) taskDepartmentIds.push(singleDepartmentId);
+  return taskDepartmentIds.some((id) => allowedDepartmentIds.includes(id));
 }
 
 export function filterTasksForAdminScope<T extends TaskDepartmentScoped>(

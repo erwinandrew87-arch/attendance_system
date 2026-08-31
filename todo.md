@@ -3789,3 +3789,11 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Ensure task review actions are blocked server-side when the admin lacks access, not only hidden in the UI.
 - [x] Add regression tests for Community visibility isolation, multi-field admins, owner access, and unauthorized review actions.
 - [x] Verify the affected portals, run the full test suite and production build, then save a checkpoint.
+
+## Task Completion and Admin Visibility Corrections
+- [x] Audit why a task marked completed still shows the Approve/Complete action and ensure completed tasks are read as final after refresh.
+- [x] Audit why Eka's task is visible to admins without the assigned field permission and enforce scope consistently in all task lists and actions.
+- [x] Audit employee directory/profile visibility to determine why Owen disappeared, without deleting or overwriting existing records.
+- [x] Audit Irma's task list so it includes every employee/task within her authorized fields rather than only Florence, Erwin, and Eka.
+- [x] Add regression tests for completed-task action hiding, unauthorized Eka visibility, Owen directory visibility, and complete authorized-admin task results.
+- [x] Verify the affected portals, run the full test suite and production build, then save a checkpoint.

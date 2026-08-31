@@ -72,10 +72,51 @@ async function getAdminAllowedDepartmentIds(database: any, user: any): Promise<n
   }
 }
 
+function parseDepartmentIds(value: unknown): number[] {
+  if (Array.isArray(value)) return value.map(Number).filter((id) => Number.isInteger(id) && id > 0);
+  if (typeof value !== "string") return [];
+  try {
+    const parsed = JSON.parse(value || "[]");
+    return Array.isArray(parsed) ? parsed.map(Number).filter((id) => Number.isInteger(id) && id > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function profileDepartmentIds(profile: any): number[] {
+  const ids = parseDepartmentIds(profile?.departmentIds);
+  const primary = Number(profile?.departmentId);
+  if (Number.isInteger(primary) && primary > 0 && !ids.includes(primary)) ids.push(primary);
+  return ids;
+}
+
+async function resolveTaskReviewScope(database: any, task: any) {
+  const explicitId = Number(task?.departmentId);
+  if (Number.isInteger(explicitId) && explicitId > 0) return { ...task, departmentIds: [explicitId] };
+  const staffId = String(task?.staffId ?? "").trim();
+  const staffName = String(task?.staffName ?? "").trim();
+  const conditions: any[] = [];
+  if (staffId) {
+    const numericId = Number(staffId);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      conditions.push(eq(staffProfiles.userId, numericId));
+      conditions.push(eq(staffProfiles.id, numericId));
+    }
+    conditions.push(eq(staffProfiles.personId, staffId));
+  }
+  if (staffName) conditions.push(eq(staffProfiles.personName, staffName));
+  if (conditions.length === 0) return { ...task, departmentIds: [] };
+  const profiles = await database.select({ departmentId: staffProfiles.departmentId, departmentIds: staffProfiles.departmentIds })
+    .from(staffProfiles).where(or(...conditions));
+  const ids = Array.from(new Set(profiles.flatMap(profileDepartmentIds)));
+  return { ...task, departmentIds: ids, departmentId: ids[0] ?? null };
+}
+
 async function assertAdminCanReviewTask(database: any, user: any, task: any) {
   if (user?.role !== "admin") throw new Error("Akses khusus admin");
   const allowedIds = await getAdminAllowedDepartmentIds(database, user);
-  if (!canAdminReviewTask(task, allowedIds)) {
+  const scopedTask = await resolveTaskReviewScope(database, task);
+  if (!canAdminReviewTask(scopedTask, allowedIds)) {
     throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
   }
 }
@@ -1675,7 +1716,9 @@ export const appRouter = router({
 
       if (ctx.user.role === 'admin') {
         const allowedDepartmentIds = await getAdminAllowedDepartmentIds(db, ctx.user);
-        return filterTasksForAdminScope(combined, allowedDepartmentIds);
+        if (allowedDepartmentIds === null) return combined;
+        const scopedTasks = await Promise.all(combined.map((task) => resolveTaskReviewScope(db, task)));
+        return filterTasksForAdminScope(scopedTasks, allowedDepartmentIds);
       }
       // Resolve the staff profile once so visibility and mutations use the same identity rule.
       const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);

@@ -22,6 +22,7 @@ describe("task staff authorization", () => {
   it("allows stable profile identifiers used by imported/admin-created tasks", () => {
     expect(isTaskAssignedToStaff({ staffId: "EMP-ERWIN", staffName: "Erwin Andrew" }, erwin, erwinProfile)).toBe(true);
     expect(isTaskAssignedToStaff({ staffId: "staff_1786723220876_aai3n", staffName: "Erwin" }, erwin, erwinProfile)).toBe(true);
+    expect(isTaskAssignedToStaff({ staffId: "21", staffName: "Erwin Andrew" }, erwin, erwinProfile)).toBe(true);
   });
 
   it("denies a task assigned to another staff member", () => {
