@@ -3,6 +3,7 @@ import {
   buildAdminTaskUpdate,
   buildStaffTaskUpdate,
   canDeleteTask,
+  canReturnTaskForRevision,
   STAFF_TASK_EDITABLE_FIELDS,
 } from "./taskMutationPolicy";
 
@@ -21,6 +22,13 @@ describe("task mutation policy", () => {
     expect(canDeleteTask("admin")).toBe(true);
     expect(canDeleteTask("user")).toBe(false);
     expect(canDeleteTask(undefined)).toBe(false);
+  });
+
+  it("locks a returned task until staff starts a new review cycle", () => {
+    expect(canReturnTaskForRevision({ status: "Submit Done", revisionCount: 0 })).toBe(true);
+    expect(canReturnTaskForRevision({ status: "Sedang Dikerjakan", revisionCount: 1 })).toBe(false);
+    expect(canReturnTaskForRevision({ status: "Selesai", revisionCount: 0 })).toBe(false);
+    expect(canReturnTaskForRevision({ status: "Sedang Dikerjakan", revisionCount: 0 })).toBe(true);
   });
 
   it("keeps deadline and priority available in the admin update policy", () => {

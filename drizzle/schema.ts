@@ -217,6 +217,7 @@ export type InsertTaskActivity = typeof taskActivities.$inferInsert;
 
 export const chatMessages = mysqlTable("chat_messages", {
   id: int("id").primaryKey().autoincrement(),
+  taskId: int("taskId"), // null for general/direct chat; set for task documentation threads
   senderId: varchar("senderId", { length: 128 }).notNull(),
   senderName: varchar("senderName", { length: 255 }).notNull(),
   receiverId: varchar("receiverId", { length: 128 }), // null for general forum, or specific staffId/email for direct chat

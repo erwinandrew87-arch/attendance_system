@@ -6,6 +6,10 @@ export function canDeleteTask(role: TaskActorRole): boolean {
   return role === "admin";
 }
 
+export function canReturnTaskForRevision(task: { status?: string | null; revisionCount?: number | null }): boolean {
+  return task.status !== "Selesai" && !(Number(task.revisionCount ?? 0) > 0 && task.status === "Sedang Dikerjakan");
+}
+
 export function buildStaffTaskUpdate(input: { title: string; description?: string | null }) {
   return {
     title: input.title.trim(),

@@ -22,7 +22,7 @@ import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromD
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
 import { isTaskAssignedToStaff } from "./taskAuthorization";
 import { filterTasksForAdminScope, canAdminReviewTask } from "./taskReviewAccess";
-import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask } from "./taskMutationPolicy";
+import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask, canReturnTaskForRevision } from "./taskMutationPolicy";
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
 import { stableTaskPhotoUrl } from "./taskPhotoUrl";
@@ -119,6 +119,21 @@ async function assertAdminCanReviewTask(database: any, user: any, task: any) {
   const scopedTask = await resolveTaskReviewScope(database, task);
   if (!canAdminReviewTask(scopedTask, allowedIds)) {
     throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
+  }
+}
+
+async function assertTaskConversationAccess(database: any, user: any, task: any) {
+  if (user?.role === "admin") {
+    await assertAdminCanReviewTask(database, user, task);
+    return;
+  }
+  const [profile] = await database
+    .select()
+    .from(staffProfiles)
+    .where(eq(staffProfiles.userId, user.id))
+    .limit(1);
+  if (!isTaskAssignedToStaff(task, user, profile)) {
+    throw new Error("Anda tidak memiliki akses ke dokumentasi tugas ini");
   }
 }
 
@@ -989,9 +1004,10 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+                const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.id, input.staffId)).limit(1);
+        if (!profile) throw new Error("Data karyawan tidak ditemukan");
         const deptIds = input.departmentIds && input.departmentIds.length > 0 ? input.departmentIds : (input.departmentId ? [input.departmentId] : []);
         const primaryDeptId = input.departmentId ?? deptIds[0] ?? null;
-
         await db.update(staffProfiles)
           .set({
             personName: input.personName,
@@ -1005,7 +1021,21 @@ export const appRouter = router({
             canManageInventory: input.canManageInventory,
             status: input.status,
           })
-          .where(eq(staffProfiles.id, input.staffId));
+                    .where(eq(staffProfiles.id, input.staffId));
+
+        // Keep the authenticated user identity and legacy task labels synchronized
+        // with the profile so renames are reflected throughout both portals.
+        await db.update(users).set({ name: input.personName }).where(eq(users.id, profile.userId));
+        const staffIdentityValues = [
+          String(profile.userId),
+          String(profile.id),
+          String(profile.personId ?? "").trim(),
+        ].filter(Boolean);
+        const taskIdentityConditions = [eq(tasks.staffName, profile.personName)];
+        if (staffIdentityValues.length > 0) taskIdentityConditions.push(inArray(tasks.staffId, staffIdentityValues));
+        await db.update(tasks)
+          .set({ staffName: input.personName })
+          .where(or(...taskIdentityConditions));
 
         return { success: true, message: "Data karyawan berhasil diperbarui" };
       }),
@@ -1986,6 +2016,9 @@ export const appRouter = router({
                 const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
         await assertAdminCanReviewTask(db, ctx.user, existingTask);
+        if (!canReturnTaskForRevision(existingTask)) {
+          throw new Error(existingTask.status === "Selesai" ? "Tugas sudah selesai" : "Tugas ini sudah dikembalikan dan masih menunggu pengerjaan ulang staff");
+        }
         const revision = returnForRevision(existingTask.revisionCount);
 
         await db.update(tasks).set({
@@ -2160,10 +2193,13 @@ export const appRouter = router({
 
     // Activities per task
     listActivities: protectedProcedure
-      .input(z.object({ taskId: z.number().int() }))
+      .input(z.object({ taskId: z.number().int().positive() }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.taskId)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        await assertTaskConversationAccess(db, ctx.user, task);
         return await db.select().from(taskActivities).where(eq(taskActivities.taskId, input.taskId)).orderBy(desc(taskActivities.activityDate));
       }),
 
@@ -2180,12 +2216,7 @@ export const appRouter = router({
 
         const [task] = await db.select().from(tasks).where(eq(tasks.id, input.taskId)).limit(1);
         if (!task) throw new Error("Tugas tidak ditemukan");
-        if (ctx.user.role !== "admin") {
-          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
-          if (!isTaskAssignedToStaff(task, ctx.user, profile)) {
-            throw new Error("Akses ditolak");
-          }
-        }
+        await assertTaskConversationAccess(db, ctx.user, task);
 
         await db.insert(taskActivities).values({
           taskId: input.taskId,
@@ -2198,10 +2229,23 @@ export const appRouter = router({
 
     // Chat messages (direct chat & general forum)
     listChatMessages: protectedProcedure
-      .input(z.object({ receiverId: z.string().optional(), isGeneral: z.number().int().default(0) }))
+      .input(z.object({ taskId: z.number().int().positive().optional(), receiverId: z.string().optional(), isGeneral: z.number().int().default(0) }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
+
+        if (input.taskId) {
+          const [task] = await db.select().from(tasks).where(eq(tasks.id, input.taskId)).limit(1);
+          if (!task) throw new Error("Tugas tidak ditemukan");
+          await assertTaskConversationAccess(db, ctx.user, task);
+          const messages = await db
+            .select()
+            .from(chatMessages)
+            .where(eq(chatMessages.taskId, input.taskId))
+            .orderBy(desc(chatMessages.createdAt))
+            .limit(200);
+          return messages.reverse();
+        }
 
         // Do not load the entire forum/direct-message history into every Admin
         // dashboard request. Fetch only the latest page, then restore ascending
@@ -2235,17 +2279,24 @@ export const appRouter = router({
       }),
 
     sendChatMessage: protectedProcedure
-      .input(z.object({ receiverId: z.string().optional(), message: z.string().min(1), isGeneral: z.number().int().default(0) }))
+      .input(z.object({ taskId: z.number().int().positive().optional(), receiverId: z.string().optional(), message: z.string().trim().min(1).max(5000), isGeneral: z.number().int().default(0) }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        if (input.taskId) {
+          const [task] = await db.select().from(tasks).where(eq(tasks.id, input.taskId)).limit(1);
+          if (!task) throw new Error("Tugas tidak ditemukan");
+          await assertTaskConversationAccess(db, ctx.user, task);
+        }
+
         await db.insert(chatMessages).values({
+          taskId: input.taskId ?? null,
           senderId: String(ctx.user.id),
           senderName: ctx.user.name || "User",
-          receiverId: input.receiverId || null,
-          message: input.message,
-          isGeneral: input.isGeneral,
+          receiverId: input.taskId ? null : (input.receiverId || null),
+          message: input.message.trim(),
+          isGeneral: input.taskId ? 0 : input.isGeneral,
         });
         return { success: true };
       }),

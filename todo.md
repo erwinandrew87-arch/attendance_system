@@ -3818,3 +3818,19 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Preserve per-task photo isolation, stable storage URLs, and Admin Portal proxy preview behavior.
 - [x] Add regression tests for valid staff ownership, profile-ID assignments, missing tasks, and successful photo upload completion.
 - [x] Verify the Florence flow, run the full test suite and production build, then save a checkpoint.
+
+## Employee and Task Workflow Improvements
+- [x] Fix Kelola Karyawan editing so staff records, including demo staff names, can be updated and saved reliably.
+- [x] Redesign task documentation evidence into a task conversation where admin/atasan can comment and staff can reply in sequence.
+- [x] Simplify and clarify the Admin tambah aktivitas experience so activities are clearly nested inside their parent task.
+- [x] Disable the Kembalikan action after a task has already been returned, while keeping the return note and state visible.
+- [x] Replace the upload-photo control with a copyable task-evidence link field and a direct open-link action for admins.
+- [x] Add regression tests and visually verify all five workflows, then run the full suite and production build before checkpointing.
+
+## Inherited Workflow Improvements
+- [x] Make Kelola Karyawan edits persist reliably, including staff rename and profile field updates.
+- [x] Replace task evidence documentation with a task-scoped chat flow for admin comments and staff replies.
+- [x] Nest Tambah Aktivitas clearly inside each parent task in the Admin Portal instead of presenting it as a separate top-level action.
+- [x] Disable Kembalikan untuk Revisi after the task has already been returned, preventing redundant returns.
+- [x] Replace staff photo-upload presentation with a copyable evidence-link field and add a direct Open Link action for admins.
+- [x] Add regression tests for the inherited workflow improvements and verify the full suite and production build.

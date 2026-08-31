@@ -9,6 +9,7 @@ import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
 import { BrandLogo } from "@/components/BrandLogo";
 import { formatKpiScore } from "@/lib/kpiDisplay";
 import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
+import { CopyableEvidenceLink, TaskConversationPanel } from "@/components/TaskConversationPanel";
 import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import {
   formatStaffCalendarMonth,
@@ -287,6 +288,7 @@ function StaffPortalDashboard() {
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [proofLinkDrafts, setProofLinkDrafts] = useState<Record<number, string>>({});
 
   const updateTaskDetailsMutation = trpc.tasks.updateTaskDetails.useMutation({
     onSuccess: async () => {
@@ -692,25 +694,10 @@ function StaffPortalDashboard() {
                                   <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
                                   {task.adminReviewNotes && <p className="mt-1 text-xs text-amber-800 bg-amber-50 p-2 rounded-lg">Catatan: {task.adminReviewNotes}</p>}
                                   {task.proofPhotoUrl && (
-                                    <div className="mt-2 flex items-center gap-2">
-                                      <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="block group relative">
-                                        <img 
-                                          src={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} 
-                                          alt="Bukti" 
-                                          className="h-14 w-14 rounded-lg object-cover border border-amber-200 shadow-sm group-hover:opacity-90 transition-opacity" 
-                                          onError={(e) => {
-                                            const target = e.target as HTMLImageElement;
-                                            target.onerror = null;
-                                            target.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23e2e8f0'><rect width='56' height='56' rx='8'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='10' font-family='sans-serif'>Foto</text></svg>";
-                                          }}
-                                        />
-                                      </a>
-                                      <div>
-                                        <span className="text-[11px] text-emerald-700 font-medium block">Foto bukti terlampir</span>
-                                        <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-[10px] text-amber-700 underline hover:text-amber-900">
-                                          Lihat ukuran penuh ↗
-                                        </a>
-                                      </div>
+                                    <div className="mt-2 space-y-2">
+                                      <span className="text-[11px] font-medium text-emerald-700">Link bukti tersimpan</span>
+                                      <CopyableEvidenceLink value={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? task.proofPhotoUrl} />
+                                      {taskPhotoPreviewUrl(task.proofPhotoUrl) && <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-[10px] text-amber-700 underline hover:text-amber-900">Buka link bukti ↗</a>}
                                     </div>
                                   )}
 
@@ -781,6 +768,7 @@ function StaffPortalDashboard() {
                                       <p className="text-[11px] text-slate-500 italic">Belum ada aktivitas bertingkat yang ditambahkan untuk tugas ini.</p>
                                     )}
                                   </div>
+                                  <TaskConversationPanel taskId={task.id} className="mt-3" />
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
                                   <Button size="sm" variant="outline" className="border-slate-200 text-slate-700" onClick={() => {
@@ -790,51 +778,27 @@ function StaffPortalDashboard() {
                                   }}>Edit</Button>
 
 
-                                  <label className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 hover:bg-amber-100 text-xs">
-                                    {(submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id) ? "Mengunggah..." : "Upload Foto"}
-                                    <input type="file" accept="image/*" className="hidden" disabled={submitTaskProofMutation.isPending} onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (!file) return;
-                                      const reader = new FileReader();
-                                      reader.onload = (event) => {
-                                        const img = new Image();
-                                        img.onload = () => {
-                                          const canvas = document.createElement("canvas");
-                                          const MAX_WIDTH = 800;
-                                          const MAX_HEIGHT = 800;
-                                          let width = img.width;
-                                          let height = img.height;
-                                          if (width > height) {
-                                            if (width > MAX_WIDTH) {
-                                              height *= MAX_WIDTH / width;
-                                              width = MAX_WIDTH;
-                                            }
-                                          } else {
-                                            if (height > MAX_HEIGHT) {
-                                              width *= MAX_HEIGHT / height;
-                                              height = MAX_HEIGHT;
-                                            }
-                                          }
-                                          canvas.width = width;
-                                          canvas.height = height;
-                                          const ctx = canvas.getContext("2d");
-                                          ctx?.drawImage(img, 0, 0, width, height);
-                                          const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
-                                          
-                                          submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: dataUrl }, {
-                                            onSuccess: () => {
-                                              if (taskListQuery.refetch) taskListQuery.refetch();
-                                            },
-                                            onError: (err) => {
-                                              alert("Gagal mengunggah foto: " + err.message);
-                                            }
-                                          });
-                                        };
-                                        img.src = event.target?.result as string;
-                                      };
-                                      reader.readAsDataURL(file);
-                                    }} />
-                                  </label>
+                                  <div className="w-full rounded-xl border border-amber-200 bg-amber-50/60 p-3 sm:max-w-xl">
+                                    <Label className="text-[11px] font-semibold text-amber-950">Link bukti foto / dokumen</Label>
+                                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                                      <Input
+                                        value={proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? ""}
+                                        onChange={(event) => setProofLinkDrafts((current) => ({ ...current, [task.id]: event.target.value }))}
+                                        placeholder="Tempel link bukti di sini"
+                                        className="h-8 min-w-0 flex-1 bg-white text-xs"
+                                      />
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        className="h-8 bg-amber-700 text-xs text-white hover:bg-amber-800"
+                                        disabled={submitTaskProofMutation.isPending || !(proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim()}
+                                        onClick={() => submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: (proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim() })}
+                                      >
+                                        {submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id ? "Menyimpan..." : "Simpan Link"}
+                                      </Button>
+                                    </div>
+                                    <p className="mt-1 text-[10px] text-slate-500">Gunakan link yang dapat dibuka admin. Link proxy aplikasi akan dibuat otomatis untuk bukti yang tersimpan.</p>
+                                  </div>
 
                                   {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && task.status !== "Submit Done" && (
                                     <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
@@ -1319,47 +1283,6 @@ function StaffPortalDashboard() {
             ) : (
               <div className="mt-7 space-y-5"><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="leave-start">Mulai</Label><div className="relative"><CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="leave-start" type="date" value={leaveStart} onChange={(event) => setLeaveStart(event.target.value)} className="h-11 border-slate-200 pl-10" /></div></div><div className="space-y-2"><Label htmlFor="leave-end">Selesai</Label><div className="relative"><CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="leave-end" type="date" value={leaveEnd} onChange={(event) => setLeaveEnd(event.target.value)} className="h-11 border-slate-200 pl-10" /></div></div></div><div className="space-y-2"><Label htmlFor="leave-reason">Keperluan</Label><textarea id="leave-reason" value={leaveReason} onChange={(event) => setLeaveReason(event.target.value)} className="min-h-28 w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100" /></div><div className="rounded-xl border border-amber-100 bg-amber-50/60 p-3 text-xs leading-5 text-slate-600"><span className="font-semibold text-slate-800">Ringkasan:</span> {leaveDayCount} hari cuti akan diajukan. Saldo setelah disetujui menjadi {Math.max(0, leaveBalance - leaveDayCount)} hari.</div>{leaveError && <p className="text-sm text-rose-600">{leaveError}</p>}<Button type="button" disabled={requestLeaveMutation.isPending} onClick={submitLeave} className="h-11 w-full bg-[#17233d] text-white hover:bg-[#223252]">{requestLeaveMutation.isPending ? "Mengirim..." : "Kirim pengajuan"} <ArrowRight className="ml-2 h-4 w-4" /></Button></div>
             )}
-          </div>
-        </div>
-      )}
-
-      {activityModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-slate-900">Tambah Aktivitas Tugas</h3>
-            <p className="mt-1 text-xs text-slate-500">Catat progres pekerjaan harian untuk tugas ini.</p>
-            <div className="mt-4 space-y-4">
-              <div className="space-y-2">
-                <Label>Tugas</Label>
-                <select value={selectedTaskForActivity} onChange={(e) => setSelectedTaskForActivity(e.target.value ? Number(e.target.value) : "")} className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
-                  <option value="">Pilih tugas</option>
-                  {staffTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label>Tanggal Aktivitas</Label>
-                <Input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} className="h-11 border-slate-200" />
-              </div>
-              <div className="space-y-2">
-                <Label>Judul Aktivitas</Label>
-                <Input placeholder="Contoh: Meeting konsep awal bersama tim" value={activityTitle} onChange={(e) => setActivityTitle(e.target.value)} className="h-11 border-slate-200" />
-              </div>
-              <div className="space-y-2">
-                <Label>Catatan / Keterangan</Label>
-                <textarea placeholder="Tuliskan catatan progres atau hasil diskusi..." value={activityNotes} onChange={(e) => setActivityNotes(e.target.value)} className="min-h-24 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none" />
-              </div>
-            </div>
-            <div className="mt-6 flex items-center justify-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setActivityModalOpen(false)}>Batal</Button>
-              <Button type="button" className="bg-[#17233d] text-white hover:bg-[#223252]" onClick={() => {
-                if (!selectedTaskForActivity || !activityTitle.trim()) {
-                  alert("Pilih tugas dan isi judul aktivitas terlebih dahulu.");
-                  return;
-                }
-                addActivityMutation.mutate({ taskId: Number(selectedTaskForActivity), activityDate, activityTitle: activityTitle.trim(), notes: activityNotes.trim() || undefined });
-                setActivityModalOpen(false);
-              }}>Simpan Aktivitas</Button>
-            </div>
           </div>
         </div>
       )}
