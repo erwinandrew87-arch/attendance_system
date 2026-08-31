@@ -3804,3 +3804,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Add fallback handling for missing, expired, or invalid photo references without breaking the task list.
 - [x] Add regression tests and visually verify the Admin Portal photo preview.
 - [x] Run the full test suite and production build, then save a checkpoint.
+
+## Authorized Task Photo Preview Repair
+- [x] Audit why persisted task-photo URLs still open directly on CloudFront and return AccessDenied.
+- [x] Add an authenticated server route/proxy that retrieves task-photo bytes through storage helpers and returns the correct content type.
+- [x] Update Admin Portal photo links to use the authorized proxy for both legacy and newly uploaded photos.
+- [x] Add fallback handling and regression tests for unauthorized direct URLs, missing photos, and successful authorized retrieval.
+- [x] Verify the photo opens in the browser, run the full test suite and production build, then save a checkpoint.
