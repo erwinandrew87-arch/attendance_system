@@ -25,6 +25,7 @@ import { filterTasksForAdminScope, canAdminReviewTask } from "./taskReviewAccess
 import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask } from "./taskMutationPolicy";
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
+import { stableTaskPhotoUrl } from "./taskPhotoUrl";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1702,7 +1703,7 @@ export const appRouter = router({
       const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
 
       const combined = sanitizeTaskKpiResponses(list.map(t => {
-        let photoUrl = t.proofPhotoUrl;
+        const photoUrl = stableTaskPhotoUrl(t.proofPhotoUrl);
         if (photoUrl && photoUrl.startsWith("data:image/") && photoUrl.length > 200000) {
           // If a large base64 string was previously stored directly in the DB column, keep it or provide a safe data URI wrapper if valid
           // No change needed if already valid data URI
@@ -2110,18 +2111,9 @@ export const appRouter = router({
               const ext = mimeType.split("/")[1] || "png";
               const key = `task-proofs/task_${input.id}_${Date.now()}.${ext}`;
               const stored = await storagePut(key, buffer, mimeType);
-              if (stored && stored.key) {
-                try {
-                  const { storageGetSignedUrl } = await import("./storage");
-                  const signed = await storageGetSignedUrl(stored.key);
-                  if (signed) {
-                    photoUrl = signed;
-                  } else {
-                    photoUrl = stored.url;
-                  }
-                } catch {
-                  photoUrl = stored.url;
-                }
+              if (stored && stored.url) {
+                // Persist the stable Manus storage path, not an expiring signed URL.
+                photoUrl = stored.url;
               }
             }
           } catch (err) {
@@ -2129,7 +2121,8 @@ export const appRouter = router({
           }
         }
 
-        await db.update(tasks).set({ proofPhotoUrl: photoUrl }).where(eq(tasks.id, input.id));
+        const stablePhotoUrl = stableTaskPhotoUrl(photoUrl) ?? photoUrl;
+        await db.update(tasks).set({ proofPhotoUrl: stablePhotoUrl }).where(eq(tasks.id, input.id));
         return { success: true, message: "Bukti foto tugas berhasil disimpan" };
       }),
 

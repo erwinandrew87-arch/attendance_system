@@ -3797,3 +3797,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Audit Irma's task list so it includes every employee/task within her authorized fields rather than only Florence, Erwin, and Eka.
 - [x] Add regression tests for completed-task action hiding, unauthorized Eka visibility, Owen directory visibility, and complete authorized-admin task results.
 - [x] Verify the affected portals, run the full test suite and production build, then save a checkpoint.
+
+## Admin Task Attachment Photo Preview
+- [x] Audit how uploaded task photos are stored, returned, and rendered in Admin Portal task details.
+- [x] Fix broken or inaccessible attachment URLs and ensure the preview opens the photo belonging to the selected task only.
+- [x] Add fallback handling for missing, expired, or invalid photo references without breaking the task list.
+- [x] Add regression tests and visually verify the Admin Portal photo preview.
+- [x] Run the full test suite and production build, then save a checkpoint.
