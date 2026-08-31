@@ -3811,3 +3811,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Update Admin Portal photo links to use the authorized proxy for both legacy and newly uploaded photos.
 - [x] Add fallback handling and regression tests for unauthorized direct URLs, missing photos, and successful authorized retrieval.
 - [x] Verify the photo opens in the browser, run the full test suite and production build, then save a checkpoint.
+
+## Florence Staff Photo Upload Repair
+- [x] Audit the staff upload-photo mutation, task completion request, route path, and Florence task ownership resolution.
+- [x] Fix the Not Found response so a valid Florence task can upload a photo and submit completion successfully.
+- [x] Preserve per-task photo isolation, stable storage URLs, and Admin Portal proxy preview behavior.
+- [x] Add regression tests for valid staff ownership, profile-ID assignments, missing tasks, and successful photo upload completion.
+- [x] Verify the Florence flow, run the full test suite and production build, then save a checkpoint.

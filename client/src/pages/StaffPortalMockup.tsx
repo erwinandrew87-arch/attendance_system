@@ -8,6 +8,7 @@ import { getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
 import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
 import { BrandLogo } from "@/components/BrandLogo";
 import { formatKpiScore } from "@/lib/kpiDisplay";
+import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
 import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import {
   formatStaffCalendarMonth,
@@ -692,9 +693,9 @@ function StaffPortalDashboard() {
                                   {task.adminReviewNotes && <p className="mt-1 text-xs text-amber-800 bg-amber-50 p-2 rounded-lg">Catatan: {task.adminReviewNotes}</p>}
                                   {task.proofPhotoUrl && (
                                     <div className="mt-2 flex items-center gap-2">
-                                      <a href={task.proofPhotoUrl} target="_blank" rel="noopener noreferrer" className="block group relative">
+                                      <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="block group relative">
                                         <img 
-                                          src={task.proofPhotoUrl} 
+                                          src={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} 
                                           alt="Bukti" 
                                           className="h-14 w-14 rounded-lg object-cover border border-amber-200 shadow-sm group-hover:opacity-90 transition-opacity" 
                                           onError={(e) => {
@@ -706,7 +707,7 @@ function StaffPortalDashboard() {
                                       </a>
                                       <div>
                                         <span className="text-[11px] text-emerald-700 font-medium block">Foto bukti terlampir</span>
-                                        <a href={task.proofPhotoUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] text-amber-700 underline hover:text-amber-900">
+                                        <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-[10px] text-amber-700 underline hover:text-amber-900">
                                           Lihat ukuran penuh ↗
                                         </a>
                                       </div>
