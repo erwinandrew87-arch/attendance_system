@@ -3834,3 +3834,11 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Disable Kembalikan untuk Revisi after the task has already been returned, preventing redundant returns.
 - [x] Replace staff photo-upload presentation with a copyable evidence-link field and add a direct Open Link action for admins.
 - [x] Add regression tests for the inherited workflow improvements and verify the full suite and production build.
+
+## Screenshot-Driven Task Card Refinement
+- [x] Remove the Tambah Aktivitas control from Admin task cards while retaining it in the Staff portal.
+- [x] Hide empty evidence-link blocks in Admin and show the evidence section only when staff has supplied a link.
+- [x] Move task conversation below Bukti Pekerjaan & Dokumentasi Otomatis in Admin task cards.
+- [x] Standardize Admin and Staff task-card column widths, spacing, and ordering for consistent display.
+- [x] Persist and render the exact staff-entered evidence link in Admin without replacing it with a generated proxy URL.
+- [x] Add regression tests, run the full suite/build, and visually verify both portal layouts.

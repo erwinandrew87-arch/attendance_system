@@ -683,10 +683,10 @@ function StaffPortalDashboard() {
                                 </div>
                               </div>
                             ) : (
-                              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.9fr)]">
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-slate-900">{task.title}</span>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="min-w-0 break-words font-semibold text-slate-900">{task.title}</span>
                                     <Badge className={statusColor}>{task.status}</Badge>
                                     {task.isRecurring === 1 && <Badge variant="outline" className="text-amber-700 border-amber-300">Rutin</Badge>}
                                   </div>
@@ -696,7 +696,7 @@ function StaffPortalDashboard() {
                                   {task.proofPhotoUrl && (
                                     <div className="mt-2 space-y-2">
                                       <span className="text-[11px] font-medium text-emerald-700">Link bukti tersimpan</span>
-                                      <CopyableEvidenceLink value={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? task.proofPhotoUrl} />
+                                      <CopyableEvidenceLink value={task.proofPhotoUrl} />
                                       {taskPhotoPreviewUrl(task.proofPhotoUrl) && <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-[10px] text-amber-700 underline hover:text-amber-900">Buka link bukti ↗</a>}
                                     </div>
                                   )}
@@ -770,7 +770,7 @@ function StaffPortalDashboard() {
                                   </div>
                                   <TaskConversationPanel taskId={task.id} className="mt-3" />
                                 </div>
-                                <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
+                                <div className="flex min-w-0 flex-col gap-3">
                                   <Button size="sm" variant="outline" className="border-slate-200 text-slate-700" onClick={() => {
                                     setEditingTaskId(task.id);
                                     setEditTitle(task.title);
@@ -778,9 +778,9 @@ function StaffPortalDashboard() {
                                   }}>Edit</Button>
 
 
-                                  <div className="w-full rounded-xl border border-amber-200 bg-amber-50/60 p-3 sm:max-w-xl">
+                                  <div className="w-full min-w-0 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
                                     <Label className="text-[11px] font-semibold text-amber-950">Link bukti foto / dokumen</Label>
-                                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                                    <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                                       <Input
                                         value={proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? ""}
                                         onChange={(event) => setProofLinkDrafts((current) => ({ ...current, [task.id]: event.target.value }))}
@@ -797,7 +797,7 @@ function StaffPortalDashboard() {
                                         {submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id ? "Menyimpan..." : "Simpan Link"}
                                       </Button>
                                     </div>
-                                    <p className="mt-1 text-[10px] text-slate-500">Gunakan link yang dapat dibuka admin. Link proxy aplikasi akan dibuat otomatis untuk bukti yang tersimpan.</p>
+                                    <p className="mt-1 text-[10px] text-slate-500">Link disimpan sesuai yang Anda masukkan. Foto yang diunggah ke aplikasi tetap menggunakan jalur aman internal.</p>
                                   </div>
 
                                   {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && task.status !== "Submit Done" && (

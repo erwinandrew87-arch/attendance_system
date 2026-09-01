@@ -180,24 +180,6 @@ export default function AdminPortalMockup() {
     return () => window.cancelAnimationFrame(frame);
   }, [activeNav]);
   const [taskReviewState, setTaskReviewState] = useState<Record<number, { accuracy: number; communication: number; creativity: number; notes: string }>>({});
-  const [adminActivityTaskId, setAdminActivityTaskId] = useState<number | null>(null);
-  const [adminActivityDate, setAdminActivityDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [adminActivityTitle, setAdminActivityTitle] = useState("");
-  const [adminActivityNotes, setAdminActivityNotes] = useState("");
-  const addAdminActivityMutation = trpc.tasks.addActivity.useMutation({
-    onSuccess: async () => {
-      setAdminActivityTaskId(null);
-      setAdminActivityTitle("");
-      setAdminActivityNotes("");
-      await Promise.all([tasksQuery.refetch(), utils.tasks.listTasks.invalidate()]);
-      setToastMsg("Aktivitas berhasil ditambahkan ke tugas.");
-      window.setTimeout(() => setToastMsg(""), 3000);
-    },
-    onError: (error) => {
-      setToastMsg("Gagal menambah aktivitas: " + error.message);
-      window.setTimeout(() => setToastMsg(""), 4000);
-    },
-  });
   const reviewTaskMutation = trpc.tasks.reviewAndCompleteTask.useMutation({
     onSuccess: async () => {
       await Promise.all([tasksQuery.refetch(), utils.tasks.listTasks.invalidate(), analyticsQuery.refetch()]);
@@ -2901,37 +2883,21 @@ export default function AdminPortalMockup() {
                             <div className="flex items-center gap-3 lg:shrink-0"><div className="text-right"><p className="text-[10px] uppercase tracking-wider text-slate-400">Nilai KPI</p><p className="text-2xl font-bold text-amber-700">{isReviewedByAdmin ? task.kpiScore : "Belum Dinilai"}</p></div>{taskPhotoPreviewUrl(task.proofPhotoUrl) ? <a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="block group relative" title="Klik untuk lihat ukuran penuh"><img src={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} alt={`Bukti ${task.title}`} className="h-16 w-16 rounded-xl border border-amber-200 object-cover shadow-sm group-hover:opacity-90 transition-opacity" onError={(e) => { const target = e.target as HTMLImageElement; target.onerror = null; target.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='%23e2e8f0'><rect width='64' height='64' rx='12'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='10' font-family='sans-serif'>Foto</text></svg>"; }} /></a> : <div className="flex h-16 w-16 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-400"><ImageIcon className="h-5 w-5" /><span className="mt-1 text-[9px]">Tanpa foto</span></div>}</div>
                           </div>
                           <div className="mt-4 rounded-xl border border-amber-200/80 bg-amber-50/35 p-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div>
-                                <p className="text-xs font-semibold text-slate-800">Aktivitas dalam tugas ({activityCount})</p>
-                                <p className="text-[11px] text-slate-500">Catat progres tambahan tanpa membuat tugas baru.</p>
-                              </div>
-                              <Button type="button" size="sm" variant="outline" className="h-8 border-amber-300 bg-white text-xs text-amber-900 hover:bg-amber-100" onClick={() => {
-                                setAdminActivityTaskId(adminActivityTaskId === task.id ? null : task.id);
-                                setAdminActivityDate(new Date().toISOString().slice(0, 10));
-                                setAdminActivityTitle("");
-                                setAdminActivityNotes("");
-                              }}>
-                                {adminActivityTaskId === task.id ? "Tutup Aktivitas" : "+ Tambah Aktivitas"}
-                              </Button>
+                            <div>
+                              <p className="text-xs font-semibold text-slate-800">Aktivitas dalam tugas ({activityCount})</p>
+                              <p className="text-[11px] text-slate-500">Riwayat progres yang ditambahkan staff.</p>
                             </div>
-                            {adminActivityTaskId === task.id && (
-                              <div className="mt-3 grid gap-2 rounded-lg border border-amber-200 bg-white p-3 sm:grid-cols-2">
-                                <div><Label className="text-[11px]">Tanggal</Label><Input type="date" value={adminActivityDate} onChange={(event) => setAdminActivityDate(event.target.value)} className="mt-1 h-8 text-xs" /></div>
-                                <div><Label className="text-[11px]">Judul Aktivitas</Label><Input value={adminActivityTitle} onChange={(event) => setAdminActivityTitle(event.target.value)} placeholder="Contoh: Meeting koordinasi" className="mt-1 h-8 text-xs" /></div>
-                                <div className="sm:col-span-2"><Label className="text-[11px]">Catatan</Label><Textarea value={adminActivityNotes} onChange={(event) => setAdminActivityNotes(event.target.value)} placeholder="Detail progres atau hasil diskusi" className="mt-1 min-h-16 text-xs" /></div>
-                                <div className="flex justify-end sm:col-span-2"><Button type="button" size="sm" disabled={addAdminActivityMutation.isPending || !adminActivityTitle.trim()} className="bg-[#17233d] text-xs text-white hover:bg-[#223252]" onClick={() => addAdminActivityMutation.mutate({ taskId: task.id, activityDate: adminActivityDate, activityTitle: adminActivityTitle.trim(), notes: adminActivityNotes.trim() || undefined })}>{addAdminActivityMutation.isPending ? "Menyimpan..." : "Simpan Aktivitas"}</Button></div>
-                              </div>
-                            )}
                             {activityCount > 0 ? (
                               <div className="mt-3 space-y-1.5">
                                 {task.activities.map((activity: any) => <div key={activity.id} className="rounded-lg border border-slate-200 bg-white p-2 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-slate-800">{activity.activityTitle}</span><span className="text-[10px] text-slate-400">{activity.activityDate}</span></div>{activity.notes && <p className="mt-1 whitespace-pre-wrap text-slate-600">{activity.notes}</p>}</div>)}
                               </div>
                             ) : <p className="mt-3 text-[11px] italic text-slate-500">Belum ada aktivitas tambahan.</p>}
                           </div>
-                          <TaskConversationPanel taskId={task.id} className="mt-4" />
-                          <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.1fr]">
-                            <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan & Dokumentasi otomatis</p>{taskPhotoPreviewUrl(task.proofPhotoUrl) ? <div className="mt-3 space-y-2"><CopyableEvidenceLink value={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? task.proofPhotoUrl} /><a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors"><span>Buka Link Bukti ↗</span></a><span className="text-[11px] text-emerald-700 font-medium">Terlampir</span></div> : <p className="mt-3 text-xs text-slate-400">Staff belum mengirim link bukti pekerjaan.</p>}<p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">Dokumentasi terdeteksi: {task.proofPhotoUrl ? "bukti tersedia" : "belum ada bukti"} · {activityCount} aktivitas tercatat · skor otomatis {finalDocumentation > 0 ? `${finalDocumentation}/5` : "belum dihitung"}</p>{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-emerald-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
+                          <div className="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                            <div className="min-w-0 space-y-4">
+                              <div className="rounded-xl border border-amber-100 bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Bukti pekerjaan & Dokumentasi otomatis</p>{taskPhotoPreviewUrl(task.proofPhotoUrl) ? <div className="mt-3 space-y-2"><CopyableEvidenceLink value={task.proofPhotoUrl ?? ""} /><a href={taskPhotoPreviewUrl(task.proofPhotoUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors"><span>Buka Link Bukti ↗</span></a><span className="text-[11px] text-emerald-700 font-medium">Terlampir</span></div> : null}<p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">Dokumentasi terdeteksi: {task.proofPhotoUrl ? "bukti tersedia" : "belum ada bukti"} · {activityCount} aktivitas tercatat · skor otomatis {finalDocumentation > 0 ? `${finalDocumentation}/5` : "belum dihitung"}</p>{task.adminReviewNotes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-emerald-900">Catatan terakhir: {task.adminReviewNotes}</p>}</div>
+                              <TaskConversationPanel taskId={task.id} />
+                            </div>
                             <div className="rounded-xl border border-amber-100 bg-white p-4">
                               <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">Penilaian KPI Tugas (Skala 1 - 5)</p><p className="mt-1 text-[10px] text-slate-500">Otomatis: Ketepatan, Kualitas, Responsivitas, Dokumentasi · Atasan: Komunikasi dan Kreativitas</p>
                               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

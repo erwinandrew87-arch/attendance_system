@@ -25,7 +25,7 @@ import { filterTasksForAdminScope, canAdminReviewTask } from "./taskReviewAccess
 import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask, canReturnTaskForRevision } from "./taskMutationPolicy";
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
-import { stableTaskPhotoUrl } from "./taskPhotoUrl";
+import { isInlineTaskProofImage, preserveTaskProofLink } from "./taskProofLink";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1732,18 +1732,13 @@ export const appRouter = router({
       const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
       const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
 
-      const combined = sanitizeTaskKpiResponses(list.map(t => {
-        const photoUrl = stableTaskPhotoUrl(t.proofPhotoUrl);
-        if (photoUrl && photoUrl.startsWith("data:image/") && photoUrl.length > 200000) {
-          // If a large base64 string was previously stored directly in the DB column, keep it or provide a safe data URI wrapper if valid
-          // No change needed if already valid data URI
-        }
-        return {
-          ...t,
-          proofPhotoUrl: photoUrl,
-          activities: allActivities.filter(a => a.taskId === t.id)
-        };
-      }));
+      const combined = sanitizeTaskKpiResponses(list.map(t => ({
+        ...t,
+        // Keep the stored value intact. The client derives an internal proxy URL
+        // only when the value is an application storage path.
+        proofPhotoUrl: t.proofPhotoUrl,
+        activities: allActivities.filter(a => a.taskId === t.id)
+      })));
 
       if (ctx.user.role === 'admin') {
         const allowedDepartmentIds = await getAdminAllowedDepartmentIds(db, ctx.user);
@@ -2132,9 +2127,10 @@ export const appRouter = router({
           }
         }
 
-        let photoUrl = input.proofPhotoUrl;
+        const submittedPhotoUrl = preserveTaskProofLink(input.proofPhotoUrl);
+        let photoUrl = submittedPhotoUrl ?? "";
         // If client passed raw base64 data, store it in S3 object storage to avoid database column size limits
-        if (photoUrl.startsWith("data:image/")) {
+        if (isInlineTaskProofImage(photoUrl)) {
           try {
             const matches = photoUrl.match(/^data:(image\/[a-zA-Z+-]+);base64,(.+)$/);
             if (matches && matches[1] && matches[2]) {
@@ -2154,8 +2150,10 @@ export const appRouter = router({
           }
         }
 
-        const stablePhotoUrl = stableTaskPhotoUrl(photoUrl) ?? photoUrl;
-        await db.update(tasks).set({ proofPhotoUrl: stablePhotoUrl }).where(eq(tasks.id, input.id));
+        // External links remain exactly as entered by staff so Admin can copy and
+        // open the same URL. Uploaded data URLs are replaced with their stable
+        // internal storage path above.
+        await db.update(tasks).set({ proofPhotoUrl: preserveTaskProofLink(photoUrl) }).where(eq(tasks.id, input.id));
         return { success: true, message: "Bukti foto tugas berhasil disimpan" };
       }),
 

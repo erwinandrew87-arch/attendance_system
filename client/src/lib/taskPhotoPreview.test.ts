@@ -12,9 +12,10 @@ describe("taskPhotoPreviewUrl", () => {
       .toBe("/api/task-photo/tasks/proof-photo.jpg");
   });
 
-  it("preserves data URLs and already proxied URLs", () => {
+  it("preserves data URLs, external evidence links, and already proxied URLs", () => {
     expect(taskPhotoPreviewUrl("data:image/png;base64,abc")).toBe("data:image/png;base64,abc");
     expect(taskPhotoPreviewUrl("/api/task-photo/tasks/proof-photo.jpg")).toBe("/api/task-photo/tasks/proof-photo.jpg");
+    expect(taskPhotoPreviewUrl("https://drive.google.com/file/d/abc123/view")).toBe("https://drive.google.com/file/d/abc123/view");
   });
 
   it("returns null for missing values", () => {
