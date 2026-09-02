@@ -3846,3 +3846,17 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 ## Admin Task Boundary Refinement
 - [x] Make each complete task card in the Admin Portal visually distinct with a thicker, darker outer border and consistent internal contrast.
 - [x] Run TypeScript/tests/build and visually verify the stronger task grouping before checkpointing.
+
+## Deployment Quota Investigation
+- [x] Diagnose the Cloud Run ServicesPerProject quota deployment failure and determine whether any project-side code/config change can resolve it.
+- [x] Verify build/deployment readiness and document any required external quota or platform action.
+
+## Assisted Cloud Run Region Migration
+- [ ] Check whether the session has authorized Google Cloud access for project `cloudrun-20260706-qsitw` and assess whether a non-destructive move to `asia-southeast2` can be performed.
+- [ ] If access is available, deploy and smoke-test the new regional service without deleting the existing live service; otherwise provide the smallest required user connection step.
+
+## Completed Task and KPI Finalization
+- [x] Set default Communication and Creativity scores to 3 (Cukup) in every new and editable KPI review form.
+- [x] Hide completed tasks from active Staff and Admin work lists while retaining them in history, reports, and KPI summaries.
+- [x] Prevent Communication and Creativity edits after a task is finalized as completed, with server-side enforcement and clear read-only UI.
+- [x] Add regression tests, run TypeScript/tests/build, and visually verify defaults, filtering, and finalized-score locking.

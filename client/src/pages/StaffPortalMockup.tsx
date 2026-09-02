@@ -404,6 +404,7 @@ function StaffPortalDashboard() {
   const attentionDays = rows.filter((row) => row.status === "Perlu perhatian").length;
   const absentDays = rows.filter((row) => row.status === "Tidak hadir").length;
   const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
+  const activeStaffTasks = useMemo(() => staffTasks.filter((task) => task.status !== "Selesai"), [staffTasks]);
   const kpiEligibleTasks = staffTasks.filter((task) => task.status !== "Tertunda");
   const kpiScoredTasks = kpiEligibleTasks.filter((task) => task.status === "Selesai" && task.kpiScore);
   const kpiAverage = kpiScoredTasks.length
@@ -651,11 +652,11 @@ function StaffPortalDashboard() {
                 <CardContent className="space-y-4">
                   {taskListQuery.isLoading ? (
                     <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Memuat daftar tugas...</div>
-                  ) : staffTasks.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada tugas yang ditugaskan kepada Anda.</div>
+                  ) : activeStaffTasks.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada tugas aktif yang perlu dikerjakan.</div>
                   ) : (
                     <div className="grid gap-4">
-                      {staffTasks.map((task) => {
+                      {activeStaffTasks.map((task) => {
                         const statusColor = task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : task.status === "Sedang Dikerjakan" ? "border-blue-200 bg-blue-50 text-blue-800" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-800";
                         const isEditing = editingTaskId === task.id;
                         return (

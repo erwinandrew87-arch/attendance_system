@@ -6,7 +6,7 @@ import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "@/lib/roo
 import { filterAndSortRoomBookings, getRoomBookingQueueCounts, type RoomBookingQueue, type RoomBookingSort } from "@/lib/roomBookingFilters";
 import { filterDuplicateRoomBookings, getDuplicateRoomBookingIds, getRoomBookingConflictGroups } from "@/lib/roomBookingDuplicates";
 import { buildAdminTaskPayload, type AdminTaskFormState } from "@/lib/adminTaskForm";
-import { canReturnTaskForRevision } from "../../../server/taskMutationPolicy";
+import { canReturnTaskForRevision, DEFAULT_MANUAL_KPI_SCORE, isTaskKpiFinalized } from "../../../server/taskMutationPolicy";
 import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
 import { CopyableEvidenceLink, TaskConversationPanel } from "@/components/TaskConversationPanel";
@@ -806,8 +806,9 @@ export default function AdminPortalMockup() {
       receiverId: adminChatTab === "private" ? adminChatRecipientId : undefined,
     });
   };
-  const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasksForStaffViews.map((task) => task.staffName))), [liveTasksForStaffViews]);
-  const filteredTasks = useMemo(() => liveTasksForStaffViews.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasksForStaffViews, taskStatusFilter, taskStaffFilter]);
+  const activeTasksForWork = useMemo(() => liveTasksForStaffViews.filter((task: any) => !isTaskKpiFinalized(task)), [liveTasksForStaffViews]);
+  const taskStaffOptions = useMemo(() => Array.from(new Set(activeTasksForWork.map((task) => task.staffName))), [activeTasksForWork]);
+  const filteredTasks = useMemo(() => activeTasksForWork.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [activeTasksForWork, taskStatusFilter, taskStaffFilter]);
   const reviewedTasks = useMemo(() => liveTasksForStaffViews.filter(isAdminReviewedTask), [liveTasksForStaffViews]);
   const averageKpi = useMemo(() => {
     const scores = reviewedTasks.map((task: any) => Number.parseFloat(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score));
@@ -2860,7 +2861,10 @@ export default function AdminPortalMockup() {
                 <CardContent className="p-5">
                   <div className={taskViewMode === "grid" ? "grid gap-4 xl:grid-cols-2" : "space-y-4"}>
                     {(isLiveAdmin ? filteredTasks : []).map((task: any) => {
-                      const draft = taskReviewState[task.id] ?? { accuracy: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), communication: Number(task.kpiCommunicationScore ?? 4), creativity: Number(task.kpiCreativityScore ?? 4), notes: task.adminReviewNotes ?? "" };
+                      const isFinalized = isTaskKpiFinalized(task);
+                      const storedCommunication = Number(task.kpiCommunicationScore ?? 0);
+                      const storedCreativity = Number(task.kpiCreativityScore ?? 0);
+                      const draft = taskReviewState[task.id] ?? { accuracy: Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5), communication: storedCommunication > 0 ? storedCommunication : DEFAULT_MANUAL_KPI_SCORE, creativity: storedCreativity > 0 ? storedCreativity : DEFAULT_MANUAL_KPI_SCORE, notes: task.adminReviewNotes ?? "" };
                       const automaticAccuracy = Number(task.kpiTimelinessScore ?? task.kpiAccuracyScore ?? 5);
                       const automaticQuality = Number(task.kpiQualityScore ?? 0);
                       const automaticResponsiveness = Number(task.kpiResponsivenessScore ?? 0);
@@ -2923,7 +2927,7 @@ export default function AdminPortalMockup() {
                                 </div>
                                 <div>
                                   <label className="text-[11px] font-medium text-slate-600">5. Komunikasi (Atasan)</label>
-                                  <select value={draft.communication} onChange={(event) => updateDraft({ communication: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
+                                  <select value={draft.communication} onChange={(event) => updateDraft({ communication: Number(event.target.value) })} disabled={isFinalized} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
                                     <option value={5}>5 - Sangat Komunikatif</option>
                                     <option value={4}>4 - Baik & Responsif</option>
                                     <option value={3}>3 - Cukup</option>
@@ -2933,7 +2937,7 @@ export default function AdminPortalMockup() {
                                 </div>
                                 <div>
                                   <label className="text-[11px] font-medium text-slate-600">6. Kreativitas (Atasan)</label>
-                                  <select value={draft.creativity} onChange={(event) => updateDraft({ creativity: Number(event.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400">
+                                  <select value={draft.creativity} onChange={(event) => updateDraft({ creativity: Number(event.target.value) })} disabled={isFinalized} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
                                     <option value={5}>5 - Sangat Inovatif</option>
                                     <option value={4}>4 - Baik & Inisiatif</option>
                                     <option value={3}>3 - Standar / Sesuai Arahan</option>
@@ -2943,7 +2947,7 @@ export default function AdminPortalMockup() {
                                 </div>
                               </div>
                               <div className="mt-3">
-                                <textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} placeholder="Catatan review atau arahan atasan..." className="h-16 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400" />
+                                <textarea value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} disabled={isFinalized} placeholder={isFinalized ? "Penilaian sudah dikunci setelah tugas selesai." : "Catatan review atau arahan atasan..."} className="h-16 w-full rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500" />
                               </div>
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-slate-500">Rata-rata KPI: <strong className="text-amber-700">{isReviewedByAdmin ? `${score}/5` : "Belum Dinilai"}</strong> · Otomatis: Ketepatan {hasAdminReviewed ? `${task.kpiTimelinessScore ?? task.kpiAccuracyScore}/5` : "—"}, Kualitas {automaticQuality > 0 ? `${automaticQuality}/5` : "—"}, Responsivitas {automaticResponsiveness > 0 ? `${automaticResponsiveness}/5` : "—"}, Dokumentasi {automaticDocumentation > 0 ? `${automaticDocumentation}/5` : "—"}</span>

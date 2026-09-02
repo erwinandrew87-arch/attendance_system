@@ -22,7 +22,7 @@ import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromD
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
 import { isTaskAssignedToStaff } from "./taskAuthorization";
 import { filterTasksForAdminScope, canAdminReviewTask } from "./taskReviewAccess";
-import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask, canReturnTaskForRevision } from "./taskMutationPolicy";
+import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask, canReturnTaskForRevision, isTaskKpiFinalized } from "./taskMutationPolicy";
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
 import { isInlineTaskProofImage, preserveTaskProofLink } from "./taskProofLink";
@@ -2050,6 +2050,7 @@ export const appRouter = router({
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
         await assertAdminCanReviewTask(db, ctx.user, existingTask);
+        if (isTaskKpiFinalized(existingTask)) throw new Error("Tugas sudah selesai dan nilai KPI sudah dikunci");
         const approved = approveTask(existingTask.revisionCount);
         const completedAt = existingTask.completedAt ?? new Date();
         const evidence = await getTaskDocumentationEvidence(db, existingTask.id);
