@@ -3842,3 +3842,7 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Standardize Admin and Staff task-card column widths, spacing, and ordering for consistent display.
 - [x] Persist and render the exact staff-entered evidence link in Admin without replacing it with a generated proxy URL.
 - [x] Add regression tests, run the full suite/build, and visually verify both portal layouts.
+
+## Admin Task Boundary Refinement
+- [x] Make each complete task card in the Admin Portal visually distinct with a thicker, darker outer border and consistent internal contrast.
+- [x] Run TypeScript/tests/build and visually verify the stronger task grouping before checkpointing.
