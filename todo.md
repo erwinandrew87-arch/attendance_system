@@ -3852,8 +3852,8 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Verify build/deployment readiness and document any required external quota or platform action.
 
 ## Assisted Cloud Run Region Migration
-- [ ] Check whether the session has authorized Google Cloud access for project `cloudrun-20260706-qsitw` and assess whether a non-destructive move to `asia-southeast2` can be performed.
-- [ ] If access is available, deploy and smoke-test the new regional service without deleting the existing live service; otherwise provide the smallest required user connection step.
+- [x] Check whether the session has authorized Google Cloud access for project `cloudrun-20260706-qsitw` and assess whether a non-destructive move to `asia-southeast2` can be performed.
+- [x] If access is available, deploy and smoke-test the new regional service without deleting the existing live service; otherwise provide the smallest required user connection step.
 
 ## Completed Task and KPI Finalization
 - [x] Set default Communication and Creativity scores to 3 (Cukup) in every new and editable KPI review form.
