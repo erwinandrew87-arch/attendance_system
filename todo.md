@@ -3860,3 +3860,8 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Hide completed tasks from active Staff and Admin work lists while retaining them in history, reports, and KPI summaries.
 - [x] Prevent Communication and Creativity edits after a task is finalized as completed, with server-side enforcement and clear read-only UI.
 - [x] Add regression tests, run TypeScript/tests/build, and visually verify defaults, filtering, and finalized-score locking.
+
+## Irma Admin Task Visibility Regression
+- [x] Restore the authorized task list for Admin Irma so tasks from all assigned staff and fields appear correctly.
+- [x] Preserve strict field-based authorization and prevent unrelated admin tasks from appearing in Irma's list.
+- [x] Add regression tests, run TypeScript/tests/build, and visually verify the Admin task list.

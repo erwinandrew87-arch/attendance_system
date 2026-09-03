@@ -20,3 +20,7 @@ export function filterRealStaffRecords<T extends StaffRecord>(records: T[]): T[]
 export function isDemoTask(task: { staffName?: string | null; staffId?: string | number | null }): boolean {
   return isDemoStaffRecord({ personName: task.staffName, accessCode: String(task.staffId ?? "") });
 }
+
+export function filterAdminTaskReport<T extends { staffName?: string | null; staffId?: string | number | null }>(tasks: T[]): T[] {
+  return tasks.filter((task) => !isDemoTask(task));
+}

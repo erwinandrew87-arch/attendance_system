@@ -11,7 +11,7 @@ import { isAdminReviewedTask, reviewedMetricPercent } from "@/lib/kpiDisplay";
 import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
 import { CopyableEvidenceLink, TaskConversationPanel } from "@/components/TaskConversationPanel";
 import { buildIndividualKinerjaStaffPrintHtml, buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow, type KinerjaStaffTaskReportItem } from "@/lib/kinerjaStaffReport";
-import { filterRealStaffRecords, isDemoTask } from "@/lib/staffDirectory";
+import { filterAdminTaskReport, filterRealStaffRecords } from "@/lib/staffDirectory";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
@@ -791,7 +791,7 @@ export default function AdminPortalMockup() {
   }, [visibleStaffProfiles]);
   const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
   const liveTasks = tasksQuery.data ?? [];
-  const liveTasksForStaffViews = useMemo(() => liveTasks.filter((task: any) => !isDemoTask(task)), [liveTasks]);
+  const liveTasksForStaffViews = useMemo(() => filterAdminTaskReport(liveTasks), [liveTasks]);
   const adminChatStaff = visibleStaffProfiles;
   const sendAdminChatMessage = () => {
     const message = adminChatInput.trim();
@@ -807,8 +807,9 @@ export default function AdminPortalMockup() {
     });
   };
   const activeTasksForWork = useMemo(() => liveTasksForStaffViews.filter((task: any) => !isTaskKpiFinalized(task)), [liveTasksForStaffViews]);
-  const taskStaffOptions = useMemo(() => Array.from(new Set(activeTasksForWork.map((task) => task.staffName))), [activeTasksForWork]);
-  const filteredTasks = useMemo(() => activeTasksForWork.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [activeTasksForWork, taskStatusFilter, taskStaffFilter]);
+  // Admin's task report must include the full authorized history; only Staff's active-work list hides finalized tasks.
+  const taskStaffOptions = useMemo(() => Array.from(new Set(liveTasksForStaffViews.map((task) => task.staffName))), [liveTasksForStaffViews]);
+  const filteredTasks = useMemo(() => liveTasksForStaffViews.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || task.staffName === taskStaffFilter)), [liveTasksForStaffViews, taskStatusFilter, taskStaffFilter]);
   const reviewedTasks = useMemo(() => liveTasksForStaffViews.filter(isAdminReviewedTask), [liveTasksForStaffViews]);
   const averageKpi = useMemo(() => {
     const scores = reviewedTasks.map((task: any) => Number.parseFloat(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score));
