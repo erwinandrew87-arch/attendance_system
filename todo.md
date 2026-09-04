@@ -3865,3 +3865,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Restore the authorized task list for Admin Irma so tasks from all assigned staff and fields appear correctly.
 - [x] Preserve strict field-based authorization and prevent unrelated admin tasks from appearing in Irma's list.
 - [x] Add regression tests, run TypeScript/tests/build, and visually verify the Admin task list.
+
+## Permintaan Filter Periode Kinerja dan Riwayat Staff
+- [x] Tambahkan filter periode tanggal mulai dan tanggal akhir pada halaman Kinerja Staff.
+- [x] Pastikan report PDF Kinerja Staff memuat seluruh tugas dalam periode terpilih beserta nilai KPI yang tersedia.
+- [x] Tambahkan filter periode pada bagian Riwayat Pekerjaan di Ringkasan Staff untuk tugas yang sudah diselesaikan.
+- [x] Pastikan aturan tanggal dan status tugas konsisten antara tampilan, data backend, dan export PDF.
+- [x] Tambahkan regression tests, jalankan TypeScript/tests/build, dan verifikasi tampilan desktop/mobile sebelum checkpoint.

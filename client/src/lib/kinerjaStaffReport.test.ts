@@ -72,3 +72,17 @@ describe("Individual KPI staff dashboard report", () => {
     expect(html).not.toContain("Koordinasi Eksternal");
   });
 });
+
+
+  it("includes every selected-period task in the full staff PDF when task details are supplied", () => {
+    const html = buildKinerjaStaffPrintHtml(rows, "01–31 Agustus 2026", "24/08/2026 10.00", {
+      "Florence & Tim": [
+        { title: "Laporan Mingguan", status: "Selesai", dueDate: "2026-08-20", completedAt: "2026-08-19", kpiScore: "4/5", reviewNotes: "Disetujui atasan." },
+        { title: "Rapat Koordinasi", status: "Sedang Dikerjakan", dueDate: "2026-08-28", kpiScore: null },
+      ],
+    });
+    expect(html).toContain("Florence &amp; Tim · Semua Tugas (2)");
+    expect(html).toContain("Laporan Mingguan");
+    expect(html).toContain("Rapat Koordinasi");
+    expect(html).toContain("4/5");
+  });

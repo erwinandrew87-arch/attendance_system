@@ -12,6 +12,7 @@ import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
 import { CopyableEvidenceLink, TaskConversationPanel } from "@/components/TaskConversationPanel";
 import { buildIndividualKinerjaStaffPrintHtml, buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow, type KinerjaStaffTaskReportItem } from "@/lib/kinerjaStaffReport";
 import { filterAdminTaskReport, filterRealStaffRecords } from "@/lib/staffDirectory";
+import { formatPeriodLabel, taskMatchesPeriod } from "@/lib/taskPeriod";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
@@ -165,6 +166,8 @@ export default function AdminPortalMockup() {
     { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
   ], [isOwner]);
   const [period, setPeriod] = useState("11–15 Agustus 2026");
+  const [kinerjaStartDate, setKinerjaStartDate] = useState("2026-08-01");
+  const [kinerjaEndDate, setKinerjaEndDate] = useState("2026-08-31");
   const [query, setQuery] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
   const [taskStatusFilter, setTaskStatusFilter] = useState("Semua status");
@@ -274,7 +277,7 @@ export default function AdminPortalMockup() {
 
   const handleExportFullReportPDF = () => {
     const opened = openKinerjaPrintPreview(
-      buildKinerjaStaffPrintHtml(kinerjaReportRows, displayedPeriod, new Date().toLocaleString("id-ID")),
+      buildKinerjaStaffPrintHtml(kinerjaReportRows, kinerjaPeriodLabel, new Date().toLocaleString("id-ID"), kinerjaTasksByStaff),
       "Izinkan popup untuk mencetak laporan seluruh staff.",
     );
     if (opened) {
@@ -884,6 +887,12 @@ export default function AdminPortalMockup() {
     }));
   }, [(analyticsQuery.data as any)?.attendanceRecords, staffProfilesQuery.data, liveStaff, period]);
   const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
+  const kinerjaPeriodValid = kinerjaStartDate <= kinerjaEndDate;
+  const kinerjaPeriodLabel = formatPeriodLabel(kinerjaStartDate, kinerjaEndDate);
+  const kinerjaPeriodTasks = useMemo(() => {
+    if (!kinerjaPeriodValid) return [];
+    return liveTasksForStaffViews.filter((task: any) => taskMatchesPeriod(task, kinerjaStartDate, kinerjaEndDate));
+  }, [liveTasksForStaffViews, kinerjaPeriodValid, kinerjaStartDate, kinerjaEndDate]);
   const kinerjaStaff = useMemo(() => liveStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [liveStaff, query]);
   const kinerjaReportRows = useMemo<KinerjaStaffReportRow[]>(() => {
     const averageMetricPercent = (tasks: any[], field: string) => {
@@ -891,7 +900,7 @@ export default function AdminPortalMockup() {
       return values.length ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) / 5 * 100) : null;
     };
     return kinerjaStaff.map((staff) => {
-      const staffTasks = liveTasksForStaffViews.filter((task: any) => {
+      const staffTasks = kinerjaPeriodTasks.filter((task: any) => {
         const assignee = String(task.staffName ?? task.assignedStaffName ?? task.assignee ?? "").trim().toLowerCase();
         const name = staff.name.trim().toLowerCase();
         return assignee === name || assignee.includes(name) || name.includes(assignee);
@@ -920,40 +929,56 @@ export default function AdminPortalMockup() {
         status,
       };
     });
-  }, [kinerjaStaff, liveTasksForStaffViews]);
+  }, [kinerjaStaff, kinerjaPeriodTasks]);
+  const kinerjaTaskReportItems = (tasks: any[]): KinerjaStaffTaskReportItem[] => tasks.map((task: any) => ({
+    title: String(task.title ?? task.name ?? "Tugas tanpa judul"),
+    status: String(task.status ?? "Belum Dinilai"),
+    dueDate: task.dueDate ?? task.deadline ?? null,
+    completedAt: task.completedAt ?? task.finishedAt ?? null,
+    kpiScore: task.kpiScore ?? null,
+    reviewNotes: task.reviewNotes ?? task.adminReviewNotes ?? task.notes ?? null,
+    revisionCount: task.revisionCount ?? task.returnCount ?? 0,
+    isDelayedForOther: task.isDelayedForOther ?? false,
+  }));
+  const kinerjaTasksByStaff = useMemo<Record<string, KinerjaStaffTaskReportItem[]>>(() => Object.fromEntries(kinerjaReportRows.map((row) => {
+    const name = row.name.trim().toLowerCase();
+    return [row.name, kinerjaTaskReportItems(kinerjaPeriodTasks.filter((task: any) => {
+      const assignee = String(task.staffName ?? task.assignedStaffName ?? task.assignee ?? "").trim().toLowerCase();
+      return assignee === name || assignee.includes(name) || name.includes(assignee);
+    }))];
+  })), [kinerjaReportRows, kinerjaPeriodTasks]);
   const handleExportKinerjaStaff = () => {
-    const blob = new Blob([`\\ufeff${buildKinerjaStaffCsv(kinerjaReportRows, displayedPeriod)}`], { type: "text/csv;charset=utf-8" });
+    if (!kinerjaPeriodValid) {
+      toast.error("Periode Kinerja tidak valid", { description: "Tanggal mulai harus sama dengan atau lebih awal dari tanggal akhir." });
+      return;
+    }
+    const blob = new Blob([`\\ufeff${buildKinerjaStaffCsv(kinerjaReportRows, kinerjaPeriodLabel)}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `Kinerja_Staff_${displayedPeriod.replace(/[^0-9A-Za-z]+/g, "-")}.csv`;
+    anchor.download = `Kinerja_Staff_${kinerjaPeriodLabel.replace(/[^0-9A-Za-z]+/g, "-")}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
     toast.success("Export Kinerja Staff berhasil", { description: `${kinerjaReportRows.length} staff masuk dalam laporan.` });
   };
   const handlePrintKinerjaStaff = () => {
     openKinerjaPrintPreview(
-      buildKinerjaStaffPrintHtml(kinerjaReportRows, displayedPeriod, new Date().toLocaleString("id-ID")),
+      buildKinerjaStaffPrintHtml(kinerjaReportRows, kinerjaPeriodLabel, new Date().toLocaleString("id-ID"), kinerjaTasksByStaff),
       "Izinkan popup untuk mencetak laporan Kinerja Staff.",
     );
   };
   const handlePrintIndividualKinerjaStaff = (row: KinerjaStaffReportRow) => {
-    const staffTasks: KinerjaStaffTaskReportItem[] = liveTasksForStaffViews.filter((task: any) => {
+    if (!kinerjaPeriodValid) {
+      toast.error("Periode Kinerja tidak valid", { description: "Tanggal mulai harus sama dengan atau lebih awal dari tanggal akhir." });
+      return;
+    }
+    const staffTasks: KinerjaStaffTaskReportItem[] = kinerjaPeriodTasks.filter((task: any) => {
       const assignee = String(task.staffName ?? task.assignedStaffName ?? task.assignee ?? "").trim().toLowerCase();
       const name = row.name.trim().toLowerCase();
       return assignee === name || assignee.includes(name) || name.includes(assignee);
-    }).map((task: any) => ({
-      title: String(task.title ?? task.name ?? "Tugas tanpa judul"),
-      status: String(task.status ?? "Belum Dinilai"),
-      dueDate: task.dueDate ?? task.deadline ?? null,
-      completedAt: task.completedAt ?? task.finishedAt ?? null,
-      kpiScore: task.kpiScore ?? null,
-      reviewNotes: task.reviewNotes ?? task.adminReviewNotes ?? task.notes ?? null,
-      revisionCount: task.revisionCount ?? task.returnCount ?? 0,
-      isDelayedForOther: task.isDelayedForOther ?? false,
-    }));
+    }).map((task: any) => kinerjaTaskReportItems([task])[0]);
     openKinerjaPrintPreview(
-      buildIndividualKinerjaStaffPrintHtml(row, staffTasks, displayedPeriod, new Date().toLocaleString("id-ID")),
+      buildIndividualKinerjaStaffPrintHtml(row, staffTasks, kinerjaPeriodLabel, new Date().toLocaleString("id-ID")),
       "Izinkan popup untuk mencetak laporan KPI staff.",
     );
   };
@@ -1479,15 +1504,20 @@ export default function AdminPortalMockup() {
                   <h2 className="text-lg font-bold text-slate-900">Kinerja Staff</h2>
                   <p className="mt-1 max-w-2xl text-xs text-slate-500">Detail seluruh staff dalam satu laporan. Nilai KPI dan enam indikator hanya muncul setelah tugas selesai dan direview admin; tugas Tertunda tidak dihitung.</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <div className="relative w-full sm:w-56">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" />
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+                    <div className="space-y-1"><Label htmlFor="kinerja-start-date" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Dari tanggal</Label><Input id="kinerja-start-date" type="date" value={kinerjaStartDate} onChange={(event) => setKinerjaStartDate(event.target.value)} className="h-10 w-full border-slate-200 text-xs sm:w-36" /></div>
+                    <div className="space-y-1"><Label htmlFor="kinerja-end-date" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Sampai tanggal</Label><Input id="kinerja-end-date" type="date" value={kinerjaEndDate} onChange={(event) => setKinerjaEndDate(event.target.value)} className="h-10 w-full border-slate-200 text-xs sm:w-36" /></div>
                   </div>
-                  <Button type="button" variant="outline" onClick={handleExportKinerjaStaff} className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50">
+                  <div className="relative w-full sm:w-56">
+                    <Label htmlFor="kinerja-staff-search" className="sr-only">Cari nama staff</Label>
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input id="kinerja-staff-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" />
+                  </div>
+                  <Button type="button" variant="outline" onClick={handleExportKinerjaStaff} disabled={!kinerjaPeriodValid} className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50">
                     <Download className="mr-2 h-4 w-4" /> Export
                   </Button>
-                  <Button type="button" onClick={handlePrintKinerjaStaff} className="h-10 bg-amber-800 text-white hover:bg-amber-900">
+                  <Button type="button" onClick={handlePrintKinerjaStaff} disabled={!kinerjaPeriodValid} className="h-10 bg-amber-800 text-white hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-50">
                     <Printer className="mr-2 h-4 w-4" /> Cetak
                   </Button>
                 </div>
@@ -1503,7 +1533,8 @@ export default function AdminPortalMockup() {
                 <CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base">Detail Kinerja Seluruh Staff</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Periode kehadiran: {displayedPeriod}. Gunakan scroll horizontal untuk melihat seluruh indikator.</p>
+                    <p className="mt-1 text-xs text-slate-500">Periode tugas & penilaian: {kinerjaPeriodLabel}. Data absensi mengikuti periode Absensi Detail: {displayedPeriod}.</p>
+                    {!kinerjaPeriodValid && <p className="mt-2 text-xs font-semibold text-rose-600">Tanggal mulai harus sama dengan atau lebih awal dari tanggal akhir.</p>}
                   </div>
                   <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{kinerjaReportRows.length} staff</Badge>
                 </CardHeader>

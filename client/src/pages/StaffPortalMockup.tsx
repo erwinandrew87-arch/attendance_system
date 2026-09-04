@@ -20,6 +20,7 @@ import {
   type StaffRoomCalendarBooking,
 } from "@/lib/staffRoomCalendar";
 import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTaskCalendar";
+import { completedTaskMatchesPeriod, formatPeriodLabel } from "@/lib/taskPeriod";
 import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -213,6 +214,8 @@ function StaffPortalDashboard() {
   const [leaveError, setLeaveError] = useState("");
   const [attendanceMonth, setAttendanceMonth] = useState(() => getStaffCalendarMonthKey(new Date()));
   const [calendarMonth, setCalendarMonth] = useState(() => getStaffCalendarMonthKey(new Date()));
+  const [historyStartDate, setHistoryStartDate] = useState(() => getStaffCalendarRange(getStaffCalendarMonthKey(new Date())).startDate);
+  const [historyEndDate, setHistoryEndDate] = useState(() => getStaffCalendarRange(getStaffCalendarMonthKey(new Date())).endDate);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [selectedTaskCalendarDate, setSelectedTaskCalendarDate] = useState<string | null>(null);
   const utils = trpc.useUtils();
@@ -405,6 +408,14 @@ function StaffPortalDashboard() {
   const absentDays = rows.filter((row) => row.status === "Tidak hadir").length;
   const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
   const activeStaffTasks = useMemo(() => staffTasks.filter((task) => task.status !== "Selesai"), [staffTasks]);
+  const historyPeriodValid = historyStartDate <= historyEndDate;
+  const historyPeriodLabel = formatPeriodLabel(historyStartDate, historyEndDate);
+  const completedTaskHistory = useMemo(() => {
+    if (!historyPeriodValid) return [];
+    return staffTasks
+      .filter((task) => task.status === "Selesai" && completedTaskMatchesPeriod(task, historyStartDate, historyEndDate))
+      .sort((a, b) => String(b.completedAt ?? b.finishedAt ?? b.dueDate ?? "").localeCompare(String(a.completedAt ?? a.finishedAt ?? a.dueDate ?? "")));
+  }, [staffTasks, historyPeriodValid, historyStartDate, historyEndDate]);
   const kpiEligibleTasks = staffTasks.filter((task) => task.status !== "Tertunda");
   const kpiScoredTasks = kpiEligibleTasks.filter((task) => task.status === "Selesai" && task.kpiScore);
   const kpiAverage = kpiScoredTasks.length
@@ -1152,6 +1163,32 @@ function StaffPortalDashboard() {
                 </Card>
                 <Card className="border-emerald-100 bg-white/85 shadow-sm backdrop-blur-sm"><CardHeader className="border-b border-slate-100 pb-4"><CardTitle className="text-base text-slate-900">Status Pengajuan</CardTitle><p className="mt-1 text-xs text-slate-500">Cuti dan kebutuhan barang dari akun Anda.</p></CardHeader><CardContent className="space-y-3 p-5"><div className="flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3"><span className="text-sm text-slate-700">Cuti menunggu</span><strong className="text-amber-800">{pendingLeaveCount}</strong></div><div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3"><span className="text-sm text-slate-700">Cuti disetujui</span><strong className="text-emerald-800">{approvedLeaveCount}</strong></div><div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-sm text-slate-700">Pengajuan barang</span><strong className="text-slate-800">{itemRequests.length}</strong></div></CardContent></Card>
               </div>
+
+              <Card className="mt-6 border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
+                <CardHeader className="flex flex-col gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-end lg:justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-base text-slate-900"><ClipboardList className="h-4 w-4 text-amber-700" /> Riwayat Pekerjaan Selesai</CardTitle>
+                    <p className="mt-1 text-xs text-slate-500">Tugas yang sudah diselesaikan dan difinalisasi pada periode yang dipilih, beserta nilai dan catatan review atasan.</p>
+                  </div>
+                  <div className="grid w-full grid-cols-2 gap-2 lg:w-auto">
+                    <div className="space-y-1"><Label htmlFor="staff-history-start" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Dari tanggal</Label><Input id="staff-history-start" type="date" value={historyStartDate} onChange={(event) => setHistoryStartDate(event.target.value)} className="h-9 border-slate-200 text-xs lg:w-36" /></div>
+                    <div className="space-y-1"><Label htmlFor="staff-history-end" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Sampai tanggal</Label><Input id="staff-history-end" type="date" value={historyEndDate} onChange={(event) => setHistoryEndDate(event.target.value)} className="h-9 border-slate-200 text-xs lg:w-36" /></div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-amber-800">Periode: {historyPeriodLabel}</p>
+                    <Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{completedTaskHistory.length} tugas selesai</Badge>
+                  </div>
+                  {!historyPeriodValid ? (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">Tanggal mulai harus sama dengan atau lebih awal dari tanggal akhir.</div>
+                  ) : completedTaskHistory.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center text-sm text-slate-500">Belum ada tugas selesai pada periode ini.</div>
+                  ) : (
+                    <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-slate-100 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3 font-semibold">Pekerjaan</th><th className="px-4 py-3 font-semibold">Deadline</th><th className="px-4 py-3 font-semibold">Selesai</th><th className="px-4 py-3 text-center font-semibold">Nilai</th><th className="px-4 py-3 font-semibold">Catatan Review</th></tr></thead><tbody className="divide-y divide-slate-100">{completedTaskHistory.map((task) => <tr key={task.id} className="align-top"><td className="px-4 py-3"><p className="font-semibold text-slate-800">{task.title}</p><p className="mt-1 text-xs text-slate-500">{task.status}</p></td><td className="px-4 py-3 text-xs text-slate-600">{task.dueDate || "-"}</td><td className="px-4 py-3 text-xs text-slate-600">{task.completedAt ? new Date(task.completedAt).toLocaleDateString("id-ID") : task.finishedAt ? new Date(task.finishedAt).toLocaleDateString("id-ID") : "-"}</td><td className="px-4 py-3 text-center font-semibold text-slate-800">{task.kpiScore || "Belum dinilai"}</td><td className="max-w-sm whitespace-pre-wrap px-4 py-3 text-xs leading-relaxed text-slate-600">{task.adminReviewNotes || "Tidak ada catatan review."}</td></tr>)}</tbody></table></div>
+                  )}
+                </CardContent>
+              </Card>
 
               <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">

@@ -3,6 +3,9 @@ export type StaffTaskCalendarItem = {
   title: string;
   description?: string | null;
   dueDate: string;
+  completedAt?: string | Date | null;
+  finishedAt?: string | Date | null;
+  createdAt?: string | Date | null;
   status: string;
   priority: string;
   isRecurring?: number | null;
