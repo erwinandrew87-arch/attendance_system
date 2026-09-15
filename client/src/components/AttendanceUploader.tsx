@@ -118,7 +118,7 @@ export default function AttendanceUploader() {
   const deleteDataset = trpc.attendance.deleteAttendanceDataset.useMutation({
     onSuccess: () => {
       refreshStoredData();
-      toast.success("Dataset CSV tersimpan berhasil dihapus.");
+      toast.success("Dataset absensi tersimpan berhasil dihapus.");
     },
     onError: (error) => {
       toast.error(`Gagal menghapus dataset: ${error.message}`);
@@ -140,7 +140,7 @@ export default function AttendanceUploader() {
 
   const handleDeleteDataset = async (file: { id: number; filename: string }) => {
     const confirmed = window.confirm(
-      `Hapus dataset tersimpan "${file.filename}"?\n\nCatatan: Riwayat laporan yang sudah dibuat tetap ada, tetapi dataset CSV ini tidak dapat diproses ulang setelah dihapus.`,
+      `Hapus dataset tersimpan "${file.filename}"?\n\nCatatan: Riwayat laporan yang sudah dibuat tetap ada, tetapi dataset absensi ini tidak dapat diproses ulang setelah dihapus.`,
     );
     if (!confirmed) return;
 
@@ -160,8 +160,11 @@ export default function AttendanceUploader() {
   );
 
   const handleFileSelect = async (file: File) => {
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      toast.error("Silakan pilih file dengan format CSV.");
+    const filename = file.name.toLowerCase();
+    const isCsv = filename.endsWith(".csv");
+    const isWorkbook = filename.endsWith(".xls") || filename.endsWith(".xlsx");
+    if (!isCsv && !isWorkbook) {
+      toast.error("Silakan pilih file CSV, XLS, atau XLSX.");
       return;
     }
 
@@ -170,16 +173,31 @@ export default function AttendanceUploader() {
     setResult(null);
 
     try {
-      const content = await file.text();
+      let content: string;
+      let contentEncoding: "utf8" | "base64" = "utf8";
+      if (isWorkbook) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+          binary += String.fromCharCode(...Array.from(bytes.subarray(offset, offset + chunkSize)));
+        }
+        content = btoa(binary);
+        contentEncoding = "base64";
+      } else {
+        content = await file.text();
+      }
+
       await processCSV.mutateAsync({
         csvContent: content,
+        contentEncoding,
         filename: file.name,
         ...selectedPeriod,
       });
     } catch {
       setIsProcessing(false);
       setSelectedFile(null);
-      toast.error("Gagal membaca file CSV.");
+      toast.error(`Gagal membaca file ${isWorkbook ? "Excel" : "CSV"}.`);
     }
   };
 
@@ -237,10 +255,10 @@ export default function AttendanceUploader() {
         <CardHeader className="border-b border-amber-100/60 pb-4">
           <CardTitle className="flex items-center gap-2 text-xl text-slate-900">
             <FileSpreadsheet className="h-6 w-6 text-amber-700" />
-            Upload & Proses Data CSV Absensi
+            Upload & Proses Data Absensi
           </CardTitle>
           <p className="text-sm text-slate-500">
-            Unggah file CSV mentah dari mesin absensi. Sistem secara otomatis mengekstrak check-in paling awal dan check-out paling akhir per karyawan ke format Excel bergaris dengan header merah muda.
+            Unggah file CSV atau Excel (.xls/.xlsx) dari mesin absensi. Sistem otomatis mengekstrak check-in paling awal dan check-out paling akhir per karyawan ke format laporan Excel yang sama.
           </p>
         </CardHeader>
         <CardContent className="p-6 space-y-6">
@@ -285,7 +303,7 @@ export default function AttendanceUploader() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv"
+              accept=".csv,.xls,.xlsx"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -296,10 +314,10 @@ export default function AttendanceUploader() {
               <Upload className="h-8 w-8" />
             </div>
             <p className="mt-4 text-base font-medium text-slate-800">
-              {isProcessing ? "Memproses file CSV dan menyusun Excel..." : "Klik untuk pilih file CSV atau seret ke sini"}
+              {isProcessing ? "Memproses file absensi dan menyusun Excel..." : "Klik untuk pilih file CSV/XLS atau seret ke sini"}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Mendukung file ekspor mesin kehadiran berformat .csv (kolom Nama, Tanggal, Status, Waktu)
+              Mendukung .csv, .xls, dan .xlsx. Untuk format Excel per-tab, gunakan kolom Tanggal, Check-in, dan Check-out.
             </p>
             {selectedFile && !isProcessing && (
               <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-amber-800 border border-amber-200">

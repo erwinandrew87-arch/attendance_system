@@ -132,3 +132,38 @@ describe("AttendanceProcessor", () => {
     ]);
   });
 });
+
+const spreadsheetXml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Erwin"><Table>
+    <Row><Cell><Data ss:Type="String">Tanggal</Data></Cell><Cell><Data ss:Type="String">Check-in</Data></Cell><Cell><Data ss:Type="String">Check-out</Data></Cell></Row>
+    <Row><Cell><Data ss:Type="String">15/08/26</Data></Cell><Cell><Data ss:Type="String">08.34</Data></Cell><Cell><Data ss:Type="String">16.54</Data></Cell></Row>
+    <Row><Cell><Data ss:Type="String">16/08/26</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String">17.10</Data></Cell></Row>
+  </Table></Worksheet>
+  <Worksheet ss:Name="FLORENCE"><Table>
+    <Row><Cell><Data ss:Type="String">Tanggal</Data></Cell><Cell><Data ss:Type="String">Check-in</Data></Cell><Cell><Data ss:Type="String">Check-out</Data></Cell></Row>
+    <Row><Cell><Data ss:Type="String">15/08/26</Data></Cell><Cell><Data ss:Type="String">07.17</Data></Cell><Cell><Data ss:Type="String">14.33</Data></Cell></Row>
+  </Table></Worksheet>
+</Workbook>`;
+
+describe("SpreadsheetML attendance input", () => {
+  it("reads one employee per worksheet and preserves earliest/latest attendance output", () => {
+    const processor = new AttendanceProcessor(Buffer.from(spreadsheetXml), "2026-08-15", "2026-08-16");
+
+    expect(processor.get_summary()).toMatchObject({
+      total_employees: 2,
+      date_range_start: "15/08/2026",
+      date_range_end: "16/08/2026",
+      total_days: 2,
+    });
+    expect(processor.get_employees_map().Erwin).toEqual([
+      { date: "15/08/2026", check_in: "08:34", check_out: "16:54" },
+      { date: "16/08/2026", check_in: "-", check_out: "17:10" },
+    ]);
+    expect(processor.get_employees_map().FLORENCE).toEqual([
+      { date: "15/08/2026", check_in: "07:17", check_out: "14:33" },
+      { date: "16/08/2026", check_in: "-", check_out: "-" },
+    ]);
+  });
+});

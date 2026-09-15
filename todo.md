@@ -3872,3 +3872,10 @@ Catatan: build menghasilkan peringatan ukuran chunk JavaScript >500 kB, tetapi t
 - [x] Tambahkan filter periode pada bagian Riwayat Pekerjaan di Ringkasan Staff untuk tugas yang sudah diselesaikan.
 - [x] Pastikan aturan tanggal dan status tugas konsisten antara tampilan, data backend, dan export PDF.
 - [x] Tambahkan regression tests, jalankan TypeScript/tests/build, dan verifikasi tampilan desktop/mobile sebelum checkpoint.
+
+## Permintaan Format Upload XLS Absensi
+- [x] Terima file Excel `.xls` dengan struktur seperti `HasilAbsensi-TanggalLokal(3).xls` pada alur upload absensi.
+- [x] Pertahankan dukungan CSV yang sudah ada agar format lama tetap dapat diproses.
+- [x] Petakan kolom nama, waktu, dan status absensi dari file XLS ke processor yang sama sehingga output tetap berupa check-in paling awal dan check-out paling akhir per karyawan per hari.
+- [x] Perbarui validasi file, label UI, pesan error, dan petunjuk upload untuk format `.xls`/CSV.
+- [x] Tambahkan regression tests untuk XLS contoh dan verifikasi output laporan tetap sama.

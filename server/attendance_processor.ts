@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import XLSX from "xlsx";
 import { parse } from "csv-parse/sync";
 import {
   buildAttendanceNameMatches,
@@ -51,21 +52,75 @@ export class AttendanceProcessor {
     this.parseAndClean();
   }
 
-  private parseAndClean() {
-    if (this.startDate && this.endDate && this.startDate > this.endDate) {
-      throw new Error(`Tanggal mulai (${this.startDate}) tidak boleh lebih besar dari tanggal akhir (${this.endDate})`);
+  private parseSourceRows() {
+    const sourceBuffer = typeof this.csvContent === "string" ? Buffer.from(this.csvContent, "utf-8") : this.csvContent;
+    const prefix = sourceBuffer.subarray(0, 512).toString("utf-8");
+    const isWorkbook = /<Workbook[\s>]/i.test(prefix)
+      || sourceBuffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
+      || sourceBuffer.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+
+    if (isWorkbook) {
+      const workbook = XLSX.read(sourceBuffer, { type: "buffer", cellDates: false, raw: false });
+      const rows: Array<Record<string, string>> = [];
+
+      for (const sheetName of workbook.SheetNames) {
+        const worksheet = workbook.Sheets[sheetName];
+        const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: false }) as unknown[][];
+        const normalizedMatrix = matrix.map((row) => row.map((cell) => String(cell ?? "").trim()));
+        const headerIndex = normalizedMatrix.findIndex((row) => {
+          const hasDate = row.some((cell) => /tanggal|date/i.test(cell));
+          const hasCheckIn = row.some((cell) => /check[\s_-]*in|clock[\s_-]*in|masuk/i.test(cell));
+          const hasCheckOut = row.some((cell) => /check[\s_-]*out|clock[\s_-]*out|keluar/i.test(cell));
+          return hasDate && hasCheckIn && hasCheckOut;
+        });
+        if (headerIndex < 0) continue;
+
+        const header = normalizedMatrix[headerIndex];
+        const dateIndex = header.findIndex((cell) => /tanggal|date/i.test(cell));
+        const checkInIndex = header.findIndex((cell) => /check[\s_-]*in|clock[\s_-]*in|masuk/i.test(cell));
+        const checkOutIndex = header.findIndex((cell) => /check[\s_-]*out|clock[\s_-]*out|keluar/i.test(cell));
+        if (dateIndex < 0 || checkInIndex < 0 || checkOutIndex < 0) continue;
+
+        let employeeName = sheetName.trim();
+        for (const row of normalizedMatrix.slice(0, headerIndex)) {
+          const nameLabelIndex = row.findIndex((cell) => /^nama|name$/i.test(cell));
+          if (nameLabelIndex >= 0 && row[nameLabelIndex + 1]) {
+            employeeName = row[nameLabelIndex + 1].trim();
+            break;
+          }
+        }
+        if (!employeeName) continue;
+
+        for (const row of normalizedMatrix.slice(headerIndex + 1)) {
+          const date = row[dateIndex]?.trim() ?? "";
+          const checkIn = row[checkInIndex]?.trim() ?? "";
+          const checkOut = row[checkOutIndex]?.trim() ?? "";
+          if (!date) continue;
+          if (checkIn) rows.push({ Name: employeeName, Tanggal: date, Jam: checkIn, "Attendance Status": "Check-in" });
+          if (checkOut) rows.push({ Name: employeeName, Tanggal: date, Jam: checkOut, "Attendance Status": "Check-out" });
+        }
+      }
+
+      return rows;
     }
 
-    const rawText = typeof this.csvContent === "string" ? this.csvContent : this.csvContent.toString("utf-8");
-    const records = parse(rawText, {
+    const rawText = sourceBuffer.toString("utf-8");
+    return parse(rawText, {
       columns: true,
       skip_empty_lines: true,
       trim: true,
       relax_column_count: true,
       bom: true,
     }) as Array<Record<string, string>>;
+  }
 
-    if (!records.length) throw new Error("File CSV kosong atau tidak memiliki data");
+  private parseAndClean() {
+    if (this.startDate && this.endDate && this.startDate > this.endDate) {
+      throw new Error(`Tanggal mulai (${this.startDate}) tidak boleh lebih besar dari tanggal akhir (${this.endDate})`);
+    }
+
+    const records = this.parseSourceRows();
+    if (!records.length) throw new Error("File absensi kosong atau tidak memiliki data yang dapat dibaca");
 
     const cleanedRecords = records.map((row) => {
       const cleaned: Record<string, string> = {};
@@ -148,7 +203,7 @@ export class AttendanceProcessor {
   private parseAttendanceDateTime(rawDateValue: string, rawClockValue?: string) {
     const source = `${rawDateValue.trim()}${rawClockValue ? ` ${rawClockValue.trim()}` : ""}`;
     const isoDate = source.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    const dmyDate = source.match(/^(\d{1,2})[\\/. -](\d{1,2})[\\/. -](\d{4})/);
+    const dmyDate = source.match(/^(\d{1,2})[\\/. -](\d{1,2})[\\/. -](\d{4}|\d{2})/);
     let year = 0;
     let month = 0;
     let day = 0;
@@ -161,6 +216,7 @@ export class AttendanceProcessor {
       day = Number(dmyDate[1]);
       month = Number(dmyDate[2]);
       year = Number(dmyDate[3]);
+      if (year < 100) year += 2000;
     } else {
       return null;
     }

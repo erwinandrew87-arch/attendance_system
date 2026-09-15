@@ -290,17 +290,21 @@ export const appRouter = router({
     processCSV: publicProcedure
       .input(z.object({
         csvContent: z.string(),
+        contentEncoding: z.enum(["utf8", "base64"]).optional(),
         filename: z.string().optional(),
         startDate: z.string().optional(),
         endDate: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const tempDir = tmpdir();
-        const inputFile = join(tempDir, `attendance_${Date.now()}.csv`);
+        const inputFile = join(tempDir, `attendance_${Date.now()}.source`);
         const outputFile = join(tempDir, `report_${Date.now()}.xlsx`);
         
         try {
-          writeFileSync(inputFile, input.csvContent);
+          const sourceBytes = input.contentEncoding === "base64"
+            ? Buffer.from(input.csvContent, "base64")
+            : Buffer.from(input.csvContent, "utf-8");
+          writeFileSync(inputFile, sourceBytes);
 
           // Use AttendanceProcessor directly in Node for robust error handling, date filtering, and staff-name matching.
           const db = await getDb();
@@ -329,14 +333,24 @@ export const appRouter = router({
           // Save to database if user is logged in
           let fileRecordId: number | null = null;
           if (db && ctx.user) {
-            // Save raw CSV file record
-            const csvStorageKey = `attendance_files/file_${timestamp}.csv`;
-            await storagePut(csvStorageKey, Buffer.from(input.csvContent), 'text/csv');
+            const sourceFilename = input.filename || "attendance.csv";
+            const sourceExtension = sourceFilename.toLowerCase().endsWith(".xls")
+              ? ".xls"
+              : sourceFilename.toLowerCase().endsWith(".xlsx")
+                ? ".xlsx"
+                : ".csv";
+            const sourceContentType = sourceExtension === ".xls"
+              ? "application/vnd.ms-excel"
+              : sourceExtension === ".xlsx"
+                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "text/csv";
+            const sourceStorageKey = `attendance_files/file_${timestamp}${sourceExtension}`;
+            await storagePut(sourceStorageKey, sourceBytes, sourceContentType);
             
             const [fileInsertResult] = await db.insert(attendanceFiles).values({
               userId: ctx.user.id,
-              filename: input.filename || 'attendance.csv',
-              storageKey: csvStorageKey,
+              filename: sourceFilename,
+              storageKey: sourceStorageKey,
               minDate: summary.date_range_start,
               maxDate: summary.date_range_end,
             });
@@ -371,7 +385,7 @@ export const appRouter = router({
         } catch (err: any) {
           try { unlinkSync(inputFile); } catch (e) {}
           try { unlinkSync(outputFile); } catch (e) {}
-          throw new Error(err.message || 'Gagal memproses file CSV');
+          throw new Error(err.message || 'Gagal memproses file absensi');
         }
       }),
 
@@ -471,25 +485,25 @@ export const appRouter = router({
           throw new Error("Dataset tidak ditemukan atau tidak memiliki izin akses");
         }
 
-        // Fetch CSV bytes from S3 via storageGetSignedUrl
+        // Fetch the original CSV/XLS source bytes from S3 via storageGetSignedUrl.
         const { storageGetSignedUrl } = await import("./storage");
         const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
-        const csvResp = await fetch(signedUrl);
-        if (!csvResp.ok) {
-          throw new Error(`Gagal mengunduh file CSV tersimpan dari storage (${csvResp.status})`);
+        const sourceResp = await fetch(signedUrl);
+        if (!sourceResp.ok) {
+          throw new Error(`Gagal mengunduh file absensi tersimpan dari storage (${sourceResp.status})`);
         }
-        const csvText = await csvResp.text();
+        const sourceBytes = Buffer.from(await sourceResp.arrayBuffer());
 
         const tempDir = tmpdir();
-        const inputFile = join(tempDir, `attendance_reprocess_${Date.now()}.csv`);
+        const inputFile = join(tempDir, `attendance_reprocess_${Date.now()}.source`);
         const outputFile = join(tempDir, `report_reprocess_${Date.now()}.xlsx`);
 
         try {
-          writeFileSync(inputFile, csvText);
-          const csvBytes = readFileSync(inputFile);
+          writeFileSync(inputFile, sourceBytes);
+          const sourceBytesFromDisk = readFileSync(inputFile);
           const staffDirectory = await getAttendanceStaffDirectory(db);
           const processor = new AttendanceProcessor(
-            csvBytes,
+            sourceBytesFromDisk,
             input.startDate || undefined,
             input.endDate || undefined,
             staffDirectory,
@@ -535,7 +549,7 @@ export const appRouter = router({
         } catch (err: any) {
           try { unlinkSync(inputFile); } catch (e) {}
           try { unlinkSync(outputFile); } catch (e) {}
-          throw new Error(err.message || 'Gagal memproses ulang dataset CSV');
+          throw new Error(err.message || 'Gagal memproses ulang dataset absensi');
         }
       }),
 
@@ -1183,7 +1197,7 @@ export const appRouter = router({
         }
       }
 
-      // Fallback to raw attendanceFiles CSV processor
+      // Fallback to the latest raw attendance source processor (CSV or XLS).
       const files = await db.select()
         .from(attendanceFiles)
         .orderBy(desc(attendanceFiles.createdAt))
@@ -1208,43 +1222,43 @@ export const appRouter = router({
       }
 
       const fileRecord = files[0];
-      let csvText = "";
+      let sourceBuffer: Buffer | null = null;
       try {
         const { storageGetSignedUrl } = await import("./storage");
         let signedUrl = "";
         try {
-          signedUrl = await withTimeout(storageGetSignedUrl(fileRecord.storageKey), "Attendance CSV signed URL");
+          signedUrl = await withTimeout(storageGetSignedUrl(fileRecord.storageKey), "Attendance source signed URL");
         } catch (signedErr: any) {
           console.warn("Signed URL generation failed or returned 403, attempting direct fetch or fallback:", signedErr?.message);
         }
 
         if (signedUrl) {
-          const csvResp = await fetchWithTimeout(signedUrl, "Attendance CSV download");
-          if (csvResp.ok) {
-            csvText = await csvResp.text();
+          const sourceResp = await fetchWithTimeout(signedUrl, "Attendance source download");
+          if (sourceResp.ok) {
+            sourceBuffer = Buffer.from(await sourceResp.arrayBuffer());
           }
         }
 
-        if (!csvText) {
+        if (!sourceBuffer) {
           try {
-            const directResp = await fetchWithTimeout(`/manus-storage/${fileRecord.storageKey}`, "Attendance CSV direct URL");
+            const directResp = await fetchWithTimeout(`/manus-storage/${fileRecord.storageKey}`, "Attendance source direct URL");
             if (directResp.ok) {
-              csvText = await directResp.text();
+              sourceBuffer = Buffer.from(await directResp.arrayBuffer());
             }
           } catch (e) {
             // ignore direct fetch error
           }
         }
 
-        if (!csvText) {
-          // Fallback to minimal report workbook or generated attendance records if stored CSV cannot be fetched
-          console.warn("Could not download raw CSV text from storage keys, returning staff summary fallback.");
+        if (!sourceBuffer) {
+          // Fallback to minimal report workbook or generated attendance records if the stored source cannot be fetched.
+          console.warn("Could not download the raw attendance source from storage keys, returning staff summary fallback.");
         }
       } catch (error) {
         console.error("Error reading raw attendance CSV for admin analytics:", error);
       }
 
-      if (!csvText) {
+      if (!sourceBuffer) {
         const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0, hadirCount: 0, telatCount: 0, tidakHadirCount: 0 }));
         return {
           staffList,
@@ -1254,7 +1268,7 @@ export const appRouter = router({
       }
       const staffDirectory = allProfiles.map(p => ({ personId: p.personId, personName: p.personName }));
       const processor = new AttendanceProcessor(
-        Buffer.from(csvText),
+        sourceBuffer,
         input?.startDate || undefined,
         input?.endDate || undefined,
         staffDirectory,
