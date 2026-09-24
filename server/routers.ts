@@ -1762,16 +1762,29 @@ export const appRouter = router({
         proofPhotoUrl: t.proofPhotoUrl,
         activities: allActivities.filter(a => a.taskId === t.id)
       })));
+      const staffDirectory = await db.select({ personName: staffProfiles.personName, accessCode: staffProfiles.accessCode, userId: staffProfiles.userId, id: staffProfiles.id }).from(staffProfiles);
+      const normalizeIdentity = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      const canonicalizedTasks = combined.map((task: any) => {
+        const taskId = normalizeIdentity(task.staffId);
+        const taskName = normalizeIdentity(task.staffName);
+        const profile = staffDirectory.find((staff: any) => {
+          const code = normalizeIdentity(staff.accessCode);
+          const userId = normalizeIdentity(staff.userId ?? staff.id);
+          const name = normalizeIdentity(staff.personName);
+          return Boolean(taskId && (taskId === code || taskId === userId)) || Boolean(taskName && taskName === name);
+        });
+        return profile?.personName ? { ...task, staffName: profile.personName } : task;
+      });
 
       if (ctx.user.role === 'admin') {
         const allowedDepartmentIds = await getAdminAllowedDepartmentIds(db, ctx.user);
-        if (allowedDepartmentIds === null) return combined;
-        const scopedTasks = await Promise.all(combined.map((task) => resolveTaskReviewScope(db, task)));
+        if (allowedDepartmentIds === null) return canonicalizedTasks;
+        const scopedTasks = await Promise.all(canonicalizedTasks.map((task) => resolveTaskReviewScope(db, task)));
         return filterTasksForAdminScope(scopedTasks, allowedDepartmentIds);
       }
       // Resolve the staff profile once so visibility and mutations use the same identity rule.
       const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
-      return combined.filter((t) => isTaskAssignedToStaff(t, ctx.user, profile));
+      return canonicalizedTasks.filter((t) => isTaskAssignedToStaff(t, ctx.user, profile));
     }),
 
     createTask: protectedProcedure

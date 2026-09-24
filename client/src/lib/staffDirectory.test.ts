@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterRealStaffRecords, isDemoStaffRecord, isDemoTask } from "./staffDirectory";
+import { filterRealStaffRecords, getOfficialStaffNameForTask, isDemoStaffRecord, isDemoTask, taskMatchesOfficialStaff } from "./staffDirectory";
 
 describe("staff directory filtering", () => {
   it("recognizes the known Staff Demo record by name or access code", () => {
@@ -23,5 +23,16 @@ describe("staff directory filtering", () => {
   it("recognizes demo tasks without requiring deletion from storage", () => {
     expect(isDemoTask({ staffName: "Staff Demo", staffId: "EMP-4N0W3N" })).toBe(true);
     expect(isDemoTask({ staffName: "Erwin Andrew", staffId: "EMP-ERWIN" })).toBe(false);
+  });
+
+  it("maps a legacy Staff Demo task to Owen when the access code belongs to Owen", () => {
+    const staffProfiles = [
+      { personName: "Owen", accessCode: "EMP-4NOW3N", id: 12 },
+      { personName: "Erwin", accessCode: "EMP-ERWIN", id: 13 },
+    ];
+    const task = { staffName: "Staff Demo", staffId: "EMP-4NOW3N" };
+    expect(getOfficialStaffNameForTask(task, staffProfiles)).toBe("Owen");
+    expect(taskMatchesOfficialStaff(task, "Owen", staffProfiles)).toBe(true);
+    expect(taskMatchesOfficialStaff(task, "Staff Demo", staffProfiles)).toBe(false);
   });
 });
