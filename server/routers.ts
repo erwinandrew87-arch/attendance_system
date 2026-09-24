@@ -26,6 +26,7 @@ import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask, canReturnTas
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
 import { isInlineTaskProofImage, preserveTaskProofLink } from "./taskProofLink";
+import { hasOwnerLikeAdminScope } from "./adminAuthorization";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -44,20 +45,24 @@ async function getAttendanceStaffDirectory(database: any) {
     .where(eq(staffProfiles.status, "Aktif"));
 }
 
+function isOwnerIdentity(user: any): boolean {
+  return Boolean(user?.openId && user.openId === process.env.OWNER_OPEN_ID) ||
+    Boolean(user?.email && (user.email.toLowerCase() === (process.env.OWNER_EMAIL || "erwin.andrew87@gmail.com").toLowerCase()));
+}
+
 async function getAdminAllowedDepartmentIds(database: any, user: any): Promise<number[] | null> {
   if (!user || user.role !== "admin") return null;
-  // Owner always has full access (returns null to bypass restriction)
-  const isOwner = Boolean(user.openId && user.openId === process.env.OWNER_OPEN_ID) ||
-                  Boolean(user.email && process.env.OWNER_EMAIL && user.email.toLowerCase() === process.env.OWNER_EMAIL.toLowerCase());
-  if (isOwner) return null;
+  // Owner and Super Admin have full access (null bypasses department restriction).
+  if (isOwnerIdentity(user)) return null;
 
   const [reviewer] = await database
-    .select({ departmentId: adminWhitelist.departmentId, departmentIds: adminWhitelist.departmentIds, permissions: adminWhitelist.permissions })
+    .select({ departmentId: adminWhitelist.departmentId, departmentIds: adminWhitelist.departmentIds, permissions: adminWhitelist.permissions, isSuperAdmin: adminWhitelist.isSuperAdmin })
     .from(adminWhitelist)
     .where(eq(adminWhitelist.email, user.email))
     .limit(1);
 
   if (!reviewer) return []; // Not whitelisted
+  if (hasOwnerLikeAdminScope(false, Boolean(reviewer.isSuperAdmin))) return null;
 
   try {
     const parsed = JSON.parse(reviewer.departmentIds || "[]");
@@ -65,8 +70,8 @@ async function getAdminAllowedDepartmentIds(database: any, user: any): Promise<n
     if (reviewer.departmentId && !list.includes(Number(reviewer.departmentId))) {
       list.push(Number(reviewer.departmentId));
     }
-    // A wildcard controls menu access, not review scope. Only the Owner may bypass
-    // field restrictions; a non-owner with no assigned fields must see no tasks.
+    // A wildcard controls menu access, not review scope. Super Admin is handled above;
+    // other admins with no assigned fields must see no tasks.
     return list;
   } catch {
     return reviewer.departmentId ? [Number(reviewer.departmentId)] : [];
@@ -1332,9 +1337,7 @@ export const appRouter = router({
     }),
 
     listAdmins: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
-        throw new Error("Akses khusus Owner");
-      }
+      if (!isOwnerIdentity(ctx.user)) throw new Error("Akses khusus Owner");
       const db = await getDb();
       if (!db) return [];
       const admins = await db.select().from(adminWhitelist).orderBy(desc(adminWhitelist.createdAt));
@@ -1344,9 +1347,7 @@ export const appRouter = router({
     addAdminEmail: protectedProcedure
       .input(z.object({ email: z.string().email().trim() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
-          throw new Error("Akses khusus Owner");
-        }
+        if (!isOwnerIdentity(ctx.user)) throw new Error("Akses khusus Owner");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
@@ -1369,9 +1370,7 @@ export const appRouter = router({
     removeAdminEmail: protectedProcedure
       .input(z.object({ id: z.number().int() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
-          throw new Error("Akses khusus Owner");
-        }
+        if (!isOwnerIdentity(ctx.user)) throw new Error("Akses khusus Owner");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
@@ -1388,9 +1387,7 @@ export const appRouter = router({
     updateAdminPermissions: protectedProcedure
       .input(z.object({ id: z.number().int(), permissions: z.array(z.string()) }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
-          throw new Error("Akses khusus Owner");
-        }
+        if (!isOwnerIdentity(ctx.user)) throw new Error("Akses khusus Owner");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
@@ -1401,12 +1398,24 @@ export const appRouter = router({
         return { success: true, message: "Izin menu admin berhasil diperbarui" };
       }),
 
+    updateAdminSuperAdmin: protectedProcedure
+      .input(z.object({ id: z.number().int(), isSuperAdmin: z.boolean() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        // Only the real Owner may grant or revoke Owner-like authority.
+        if (!isOwnerIdentity(ctx.user)) throw new Error("Hanya Owner yang dapat mengatur Super Admin");
+        const [target] = await db.select({ email: adminWhitelist.email }).from(adminWhitelist).where(eq(adminWhitelist.id, input.id)).limit(1);
+        if (!target) throw new Error("Admin tidak ditemukan");
+        if (isOwnerIdentity({ email: target.email })) throw new Error("Akun Owner tidak perlu diatur sebagai Super Admin");
+        await db.update(adminWhitelist).set({ isSuperAdmin: input.isSuperAdmin }).where(eq(adminWhitelist.id, input.id));
+        return { success: true, message: input.isSuperAdmin ? "Super Admin diaktifkan" : "Super Admin dinonaktifkan" };
+      }),
+
     updateAdminDepartments: protectedProcedure
       .input(z.object({ id: z.number().int(), departmentIds: z.array(z.number()) }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== 'admin' || (ctx.user.email !== "erwin.andrew87@gmail.com" && ctx.user.openId !== "Uv387dGjt2qD8ZUcMZfLF5")) {
-          throw new Error("Akses khusus Owner");
-        }
+        if (!isOwnerIdentity(ctx.user)) throw new Error("Akses khusus Owner");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 

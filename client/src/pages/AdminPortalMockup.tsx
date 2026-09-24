@@ -482,7 +482,7 @@ export default function AdminPortalMockup() {
     },
   });
 
-  const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin });
+  const adminsQuery = trpc.attendance.listAdmins.useQuery(undefined, { enabled: isLiveAdmin && isOwner });
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const adminChatQuery = trpc.tasks.listChatMessages.useQuery(
     { isGeneral: adminChatTab === "general" ? 1 : 0, receiverId: adminChatTab === "private" ? adminChatRecipientId : undefined },
@@ -669,6 +669,17 @@ export default function AdminPortalMockup() {
       setToastMsg("Gagal memperbarui izin: " + err.message);
       window.setTimeout(() => setToastMsg(""), 4000);
     }
+  });
+  const updateAdminSuperAdminMutation = trpc.attendance.updateAdminSuperAdmin.useMutation({
+    onSuccess: () => {
+      adminsQuery.refetch();
+      setToastMsg("Status Super Admin diperbarui.");
+      window.setTimeout(() => setToastMsg(""), 3000);
+    },
+    onError: (err: any) => {
+      setToastMsg("Gagal memperbarui Super Admin: " + err.message);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    },
   });
   const updateAdminDepartmentsMutation = trpc.attendance.updateAdminDepartments.useMutation({
     onSuccess: () => {
@@ -3026,6 +3037,7 @@ export default function AdminPortalMockup() {
                   <div>
                     <CardTitle className="text-base">Kelola Admin / HR & Izin Akses</CardTitle>
                     <p className="mt-1 text-xs text-slate-500">Hanya email terdaftar di bawah yang diizinkan masuk sebagai Admin. Login Gmail biasa akan ditolak.</p>
+                    <p className="mt-1 text-xs font-medium text-amber-700">Centang <span className="font-semibold">Super Admin</span> agar admin dapat melihat dan mereview seluruh halaman/tugas seperti Owner. Pengaturan ini hanya dapat diubah Owner.</p>
                   </div>
                   <form onSubmit={(e) => {
                     e.preventDefault();
@@ -3050,6 +3062,7 @@ export default function AdminPortalMockup() {
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
                         <th className="px-5 py-4 font-medium">Email Admin / HR</th>
+                        <th className="px-5 py-4 font-medium">Super Admin</th>
                         <th className="px-5 py-4 font-medium">Hak Akses Menu yang Diizinkan</th>
                         <th className="px-5 py-4 font-medium">Ditambahkan Oleh</th>
                         <th className="px-5 py-4 font-medium text-right">Aksi</th>
@@ -3106,6 +3119,20 @@ export default function AdminPortalMockup() {
                                     : null}
                                 </div>
                               </div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <label className={`flex max-w-[170px] items-start gap-2 rounded-lg border px-2.5 py-2 text-xs cursor-pointer ${admin.isSuperAdmin ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(admin.isSuperAdmin)}
+                                  onChange={(e) => updateAdminSuperAdminMutation.mutate({ id: admin.id, isSuperAdmin: e.target.checked })}
+                                  className="mt-0.5 rounded border-slate-300 text-amber-600"
+                                />
+                                <span>
+                                  <span className="block font-semibold">{admin.isSuperAdmin ? "Aktif" : "Nonaktif"}</span>
+                                  <span className="mt-0.5 block text-[10px] leading-4 text-slate-500">Akses penuh seperti Owner</span>
+                                </span>
+                              </label>
                             </td>
                             <td className="px-5 py-4">
                               <div className="space-y-2 max-w-sm">

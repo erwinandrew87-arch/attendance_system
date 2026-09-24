@@ -1,0 +1,1 @@
+ALTER TABLE `admin_whitelist` ADD `isSuperAdmin` boolean DEFAULT false NOT NULL;

@@ -125,6 +125,7 @@ export const adminWhitelist = mysqlTable("admin_whitelist", {
   id: int("id").primaryKey().autoincrement(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   permissions: text("permissions").default('["*"]').notNull(), // JSON array of allowed menu names or "*" for full access
+  isSuperAdmin: boolean("isSuperAdmin").default(false).notNull(), // Owner-like full admin visibility and review scope
   departmentId: int("departmentId"), // Legacy single Bagian scope retained for backward compatibility
   departmentIds: varchar("departmentIds", { length: 2048 }).default("[]").notNull(), // JSON array of Bagian IDs assigned by Owner
   addedBy: varchar("addedBy", { length: 255 }),
