@@ -21,6 +21,7 @@ import {
 } from "@/lib/staffRoomCalendar";
 import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTaskCalendar";
 import { completedTaskMatchesPeriod, formatPeriodLabel } from "@/lib/taskPeriod";
+import { getTodayDateInputValue } from "@/lib/dateDefaults";
 import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -259,7 +260,7 @@ function StaffPortalDashboard() {
   const [selectedTaskSubCategory, setSelectedTaskSubCategory] = useState("");
   const [selectedTaskDepartment, setSelectedTaskDepartment] = useState("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskDueDate, setNewTaskDueDate] = useState("2026-08-25");
+  const [newTaskDueDate, setNewTaskDueDate] = useState(() => getTodayDateInputValue());
   const [newTaskPriority, setNewTaskPriority] = useState<"Rendah" | "Sedang" | "Tinggi" | "Darurat">("Sedang");
   const [newTaskDescription, setNewTaskDescription] = useState("");
   const [taskSubmittedMessage, setTaskSubmittedMessage] = useState("");
@@ -274,6 +275,7 @@ function StaffPortalDashboard() {
       setSelectedTaskCategory("");
       setSelectedTaskSubCategory("");
       setSelectedTaskDepartment("");
+      setNewTaskDueDate(getTodayDateInputValue());
       await utils.tasks.listTasks.invalidate();
     },
     onError: (err) => {
@@ -637,7 +639,7 @@ function StaffPortalDashboard() {
                       description: fullDesc,
                       categoryId,
                       departmentId,
-                      dueDate: newTaskDueDate || "2026-08-25",
+                      dueDate: newTaskDueDate || getTodayDateInputValue(),
                       priority: newTaskPriority,
                     });
                   }} disabled={createTaskMutation.isPending} className="mt-2 bg-[#17233d] text-white hover:bg-[#223252]">
