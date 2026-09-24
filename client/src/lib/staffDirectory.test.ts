@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterRealStaffRecords, getOfficialStaffNameForTask, isDemoStaffRecord, isDemoTask, taskMatchesOfficialStaff } from "./staffDirectory";
+import { dedupeStaffProfiles, filterRealStaffRecords, getOfficialStaffNameForTask, isDemoStaffRecord, isDemoTask, taskMatchesOfficialStaff } from "./staffDirectory";
 
 describe("staff directory filtering", () => {
   it("recognizes the known Staff Demo record by name or access code", () => {
@@ -34,5 +34,14 @@ describe("staff directory filtering", () => {
     expect(getOfficialStaffNameForTask(task, staffProfiles)).toBe("Owen");
     expect(taskMatchesOfficialStaff(task, "Owen", staffProfiles)).toBe(true);
     expect(taskMatchesOfficialStaff(task, "Staff Demo", staffProfiles)).toBe(false);
+  });
+
+  it("removes duplicate staff names from chat recipient options", () => {
+    const profiles = dedupeStaffProfiles([
+      { id: 1, userId: 101, personName: "Owen", divisi: "Operation" },
+      { id: 2, userId: 102, personName: " Owen ", divisi: "Operasional" },
+      { id: 3, userId: 103, personName: "Erwin", divisi: "Operation" },
+    ]);
+    expect(profiles.map((profile) => profile.personName)).toEqual(["Owen", "Erwin"]);
   });
 });

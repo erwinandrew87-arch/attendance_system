@@ -17,6 +17,16 @@ export function filterRealStaffRecords<T extends StaffRecord>(records: T[]): T[]
   return records.filter((record) => !isDemoStaffRecord(record));
 }
 
+export function dedupeStaffProfiles<T extends StaffRecord>(records: T[]): T[] {
+  const seenNames = new Set<string>();
+  return records.filter((record) => {
+    const name = String(record.personName ?? record.name ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!name || seenNames.has(name)) return false;
+    seenNames.add(name);
+    return true;
+  });
+}
+
 export function isDemoTask(task: { staffName?: string | null; staffId?: string | number | null }): boolean {
   return isDemoStaffRecord({ personName: task.staffName, accessCode: String(task.staffId ?? "") });
 }

@@ -22,6 +22,7 @@ import {
 import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTaskCalendar";
 import { completedTaskMatchesPeriod, formatPeriodLabel } from "@/lib/taskPeriod";
 import { getTodayDateInputValue } from "@/lib/dateDefaults";
+import { dedupeStaffProfiles } from "@/lib/staffDirectory";
 import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -323,7 +324,7 @@ function StaffPortalDashboard() {
   const [chatInput, setChatInput] = useState("");
   const [floatingChatOpen, setFloatingChatOpen] = useState(false);
   const staffProfilesQuery = trpc.attendance.listStaffProfiles.useQuery(undefined, { enabled: isLive && chatTab === "private" });
-  const staffList = staffProfilesQuery.data ?? [];
+  const staffList = useMemo(() => dedupeStaffProfiles(staffProfilesQuery.data ?? []), [staffProfilesQuery.data]);
 
   const handleSend = () => {
     if (!isLive || !chatInput.trim()) return;
