@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { BrandLogo } from "@/components/BrandLogo";
+import { getRoomBookingDetails, getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
 import { Search, ArrowLeft, Calendar, Clock, Building2, User, Phone, CheckCircle2, XCircle, AlertCircle, Ban } from "lucide-react";
 
 export default function PublicRoomCheck() {
@@ -153,7 +154,8 @@ export default function PublicRoomCheck() {
                           <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                           <span>{booking.rooms?.map((room: any) => `${room.roomName} (${room.branch})`).join(", ") || "Ruangan belum tercatat"}</span>
                         </div>
-                        <div className="text-xs text-slate-500">Keperluan: {booking.eventPurpose}</div>
+                        <div className="text-sm font-semibold text-slate-900">Nama Kegiatan: {getRoomBookingEventLabel(booking.eventTitle, booking.eventPurpose)}</div>
+                        {getRoomBookingDetails(booking.eventDetails, booking.eventPurpose, booking.eventTitle) && <div className="text-xs text-slate-500">Detail Keperluan: {getRoomBookingDetails(booking.eventDetails, booking.eventPurpose, booking.eventTitle)}</div>}
                         {booking.adminNotes && <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Catatan Admin: {booking.adminNotes}</div>}
                       </div>
                   </div>

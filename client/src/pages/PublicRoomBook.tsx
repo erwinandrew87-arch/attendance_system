@@ -20,7 +20,8 @@ export default function PublicRoomBook() {
   const [endTime, setEndTime] = useState<string>("12:00");
   const [applicantName, setApplicantName] = useState<string>("");
   const [applicantPhone, setApplicantPhone] = useState<string>("");
-  const [eventPurpose, setEventPurpose] = useState<string>("");
+  const [eventTitle, setEventTitle] = useState<string>("");
+  const [eventDetails, setEventDetails] = useState<string>("");
   const [conflictNotice, setConflictNotice] = useState<string | null>(null);
 
   const roomsQuery = trpc.roomBooking.listCatalogs.useQuery();
@@ -78,8 +79,8 @@ export default function PublicRoomBook() {
       toast.error("Nomor WhatsApp / Telegram ID wajib diisi.");
       return;
     }
-    if (!eventPurpose.trim()) {
-      toast.error("Keperluan peminjaman wajib diisi.");
+    if (!eventTitle.trim()) {
+      toast.error("Nama kegiatan wajib diisi.");
       return;
     }
 
@@ -90,7 +91,9 @@ export default function PublicRoomBook() {
       endTime,
       applicantName,
       applicantPhone,
-      eventPurpose,
+      eventTitle,
+      eventDetails,
+      eventPurpose: eventDetails.trim() || eventTitle.trim(),
     });
   };
 
@@ -211,8 +214,12 @@ export default function PublicRoomBook() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Keperluan / Nama Kegiatan *</Label>
-                <Textarea value={eventPurpose} onChange={(e) => setEventPurpose(e.target.value)} placeholder="Tuliskan detail kegiatan, misal: Gladi Bersih Ibadah Pemuda & Musik..." className="min-h-24 rounded-xl border-slate-200 p-3 text-sm" />
+                <Label>Nama Kegiatan *</Label>
+                <Input value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="Contoh: Cool Blessing atau GR Woman Conference" className="h-11 border-slate-200" />
+              </div>
+              <div className="space-y-2">
+                <Label>Detail Keperluan <span className="text-xs font-normal text-slate-500">(opsional)</span></Label>
+                <Textarea value={eventDetails} onChange={(e) => setEventDetails(e.target.value)} placeholder="Contoh: Menyiapkan alas duduk dan air minum untuk peserta" className="min-h-24 rounded-xl border-slate-200 p-3 text-sm" />
               </div>
               <Button type="submit" disabled={createBookingMutation.isPending} className="h-12 w-full bg-[#17233d] text-white shadow-lg shadow-slate-900/10 transition hover:bg-[#223252] sm:w-auto sm:px-8">
                 {createBookingMutation.isPending ? "Mengirim Pengajuan..." : "Ajukan Peminjaman Ruangan"}

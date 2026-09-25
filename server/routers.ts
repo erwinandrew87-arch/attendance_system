@@ -2596,6 +2596,8 @@ export const appRouter = router({
         applicantPhone: z.string().min(5),
         telegramId: z.string().optional(),
         organization: z.string().optional(),
+        eventTitle: z.string().trim().min(1).max(255),
+        eventDetails: z.string().trim().max(10000).optional().or(z.literal("")),
         eventPurpose: z.string().min(3),
         eventDate: z.string().min(5),
         startTime: z.string().min(3),
@@ -2625,6 +2627,8 @@ export const appRouter = router({
             applicantPhone: input.applicantPhone,
             telegramId: input.telegramId || null,
             organization: input.organization || "",
+            eventTitle: input.eventTitle,
+            eventDetails: input.eventDetails || null,
             eventPurpose: input.eventPurpose,
             eventDate: input.eventDate,
             startTime: input.startTime,
@@ -2696,6 +2700,8 @@ export const appRouter = router({
         if (!db) return [];
         const bookings = await db.select({
           id: roomBookings.id,
+          eventTitle: roomBookings.eventTitle,
+          eventDetails: roomBookings.eventDetails,
           eventPurpose: roomBookings.eventPurpose,
           eventDate: roomBookings.eventDate,
           startTime: roomBookings.startTime,

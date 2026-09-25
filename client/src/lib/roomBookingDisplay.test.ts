@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { getRoomBookingEventLabel, getRoomBookingReminderLabel } from "./roomBookingDisplay";
+import { getRoomBookingDetails, getRoomBookingEventLabel, getRoomBookingReminderLabel } from "./roomBookingDisplay";
 
 describe("room booking display helpers", () => {
-  it("uses event purpose instead of applicant name for calendar labels", () => {
-    expect(getRoomBookingEventLabel("  Ibadah Pemuda  ")).toBe("Ibadah Pemuda");
+  it("uses the separate event title and falls back to legacy purpose", () => {
+    expect(getRoomBookingEventLabel("  Ibadah Pemuda  ", "Detail lama")).toBe("Ibadah Pemuda");
+    expect(getRoomBookingEventLabel(null, "Detail lama")).toBe("Detail lama");
     expect(getRoomBookingEventLabel("   ")).toBe("Tanpa nama kegiatan");
     expect(getRoomBookingEventLabel(null)).toBe("Tanpa nama kegiatan");
+  });
+
+  it("keeps details separate while supporting legacy bookings", () => {
+    expect(getRoomBookingDetails("  Menyiapkan alas duduk  ", "Judul lama")).toBe("Menyiapkan alas duduk");
+    expect(getRoomBookingDetails(null, "Cool Blessing", "Cool Blessing")).toBe("");
+    expect(getRoomBookingDetails(null, "Judul lama")).toBe("Judul lama");
   });
 
   it("reports reminder delivery state without exposing applicant data", () => {

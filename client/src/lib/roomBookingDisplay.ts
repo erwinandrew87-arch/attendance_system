@@ -1,7 +1,14 @@
-export function getRoomBookingEventLabel(eventPurpose: unknown): string {
-  if (typeof eventPurpose !== "string") return "Tanpa nama kegiatan";
-  const label = eventPurpose.trim();
-  return label || "Tanpa nama kegiatan";
+export function getRoomBookingEventLabel(eventTitle: unknown, legacyPurpose?: unknown): string {
+  const title = typeof eventTitle === "string" ? eventTitle.trim() : "";
+  if (title) return title;
+  const legacy = typeof legacyPurpose === "string" ? legacyPurpose.trim() : "";
+  return legacy || "Tanpa nama kegiatan";
+}
+
+export function getRoomBookingDetails(eventDetails: unknown, legacyPurpose?: unknown, eventTitle?: unknown): string {
+  if (typeof eventDetails === "string" && eventDetails.trim()) return eventDetails.trim();
+  if (typeof eventTitle === "string" && eventTitle.trim()) return "";
+  return typeof legacyPurpose === "string" ? legacyPurpose.trim() : "";
 }
 
 export function getRoomBookingReminderLabel(input: {

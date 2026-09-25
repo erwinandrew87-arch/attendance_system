@@ -250,6 +250,8 @@ export const roomBookings = mysqlTable("room_bookings", {
   applicantPhone: varchar("applicantPhone", { length: 64 }).notNull(),
   telegramId: varchar("telegramId", { length: 128 }),
   organization: varchar("organization", { length: 255 }),
+  eventTitle: varchar("eventTitle", { length: 255 }),
+  eventDetails: text("eventDetails"),
   eventPurpose: text("eventPurpose").notNull(),
   eventDate: varchar("eventDate", { length: 64 }).notNull(),
   startTime: varchar("startTime", { length: 32 }).notNull(),

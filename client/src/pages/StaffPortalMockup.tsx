@@ -4,7 +4,7 @@ import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
 import { getStaffOperationalItems, hasStaffRoomBookingAccess } from "@/lib/staffRoomBookingAccess";
-import { getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
+import { getRoomBookingDetails, getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
 import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
 import { BrandLogo } from "@/components/BrandLogo";
 import { formatKpiScore } from "@/lib/kpiDisplay";
@@ -1276,8 +1276,8 @@ function StaffPortalDashboard() {
                               <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${dayBookings.length > 0 ? "bg-amber-100 text-amber-900" : "text-slate-500"}`}>{cell.day}</span>
                               <div className="mt-1 space-y-1">
                                 {dayBookings.slice(0, 2).map((booking) => (
-                                  <div key={booking.id} className="truncate rounded-md bg-[#17233d]/5 px-1.5 py-1 text-[10px] font-medium leading-tight text-slate-700" title={getRoomBookingEventLabel(booking.eventPurpose)}>
-                                    <span className="block truncate text-amber-800">{getRoomBookingEventLabel(booking.eventPurpose)}</span>
+                                  <div key={booking.id} className="truncate rounded-md bg-[#17233d]/5 px-1.5 py-1 text-[10px] font-medium leading-tight text-slate-700" title={getRoomBookingEventLabel(booking.eventTitle, booking.eventPurpose)}>
+                                    <span className="block truncate text-amber-800">{getRoomBookingEventLabel(booking.eventTitle, booking.eventPurpose)}</span>
                                     <span className="block truncate text-slate-500">{booking.rooms.map((room) => room.roomName).join(", ") || "Ruangan"}</span>
                                   </div>
                                 ))}
@@ -1297,7 +1297,8 @@ function StaffPortalDashboard() {
                           <div className="mt-3 grid gap-3 md:grid-cols-2">
                             {selectedCalendarBookings.map((booking) => (
                               <div key={booking.id} className="rounded-xl border border-white bg-white/80 p-3 shadow-sm">
-                                <p className="font-semibold text-slate-900">{getRoomBookingEventLabel(booking.eventPurpose)}</p>
+                                <p className="font-semibold text-slate-900">{getRoomBookingEventLabel(booking.eventTitle, booking.eventPurpose)}</p>
+                                {getRoomBookingDetails(booking.eventDetails, booking.eventPurpose, booking.eventTitle) && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{getRoomBookingDetails(booking.eventDetails, booking.eventPurpose, booking.eventTitle)}</p>}
                                 <p className="mt-1 flex items-start gap-2 text-xs text-slate-600"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />{booking.rooms.map((room) => room.roomName).join(", ") || "Ruangan belum tercatat"}</p>
                                 <p className="mt-1 flex items-center gap-2 text-xs text-slate-500"><Clock className="h-3.5 w-3.5 text-amber-700" />{booking.startTime}–{booking.endTime}</p>
                               </div>

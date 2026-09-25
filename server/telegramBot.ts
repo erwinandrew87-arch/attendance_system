@@ -8,7 +8,7 @@ interface TelegramSession {
   authenticated: boolean;
   adminAccess: boolean;
   authExpiresAt: number;
-  step: "IDLE" | "WAITING_ACCESS_CODE" | "WIZARD_NAME" | "WIZARD_PHONE" | "WIZARD_ROOMS" | "WIZARD_DATE" | "WIZARD_START" | "WIZARD_END" | "WIZARD_PURPOSE" | "WIZARD_CONFIRM";
+  step: "IDLE" | "WAITING_ACCESS_CODE" | "WIZARD_NAME" | "WIZARD_PHONE" | "WIZARD_ROOMS" | "WIZARD_DATE" | "WIZARD_START" | "WIZARD_END" | "WIZARD_TITLE" | "WIZARD_PURPOSE" | "WIZARD_CONFIRM";
   wizardData: {
     applicantName?: string;
     applicantPhone?: string;
@@ -16,6 +16,8 @@ interface TelegramSession {
     eventDate?: string;
     startTime?: string;
     endTime?: string;
+    eventTitle?: string;
+    eventDetails?: string;
     eventPurpose?: string;
   };
 }
@@ -139,8 +141,8 @@ export async function handleTelegramWebhook(update: any) {
           }
         }
 
-        session.step = "WIZARD_PURPOSE";
-        await sendTelegramMessage(chatId, "📝 Langkah 7/7 — Ketik Keperluan / Kegiatan pemesanan:");
+        session.step = "WIZARD_TITLE";
+        await sendTelegramMessage(chatId, "📝 Langkah 7/8 — Masukkan Nama Kegiatan (contoh: Cool Blessing):");
         return { ok: true };
       } else if (data.startsWith("room_")) {
         const roomId = parseInt(data.replace("room_", ""), 10);
@@ -311,17 +313,24 @@ export async function handleTelegramWebhook(update: any) {
     session.wizardData.endTime = text;
     session.step = "WIZARD_ROOMS";
     session.wizardData.selectedRoomIds = [];
-    await sendTelegramMessage(chatId, "🏛️ Langkah 6/7 — Pilih Ruangan:");
+    await sendTelegramMessage(chatId, "🏛️ Langkah 6/8 — Pilih Ruangan:");
     await renderRoomSelectionKeyboard(chatId, []);
     return { ok: true };
   }
 
-  if (session.step === "WIZARD_PURPOSE") {
+  if (session.step === "WIZARD_TITLE") {
     if (!text) {
-      await sendTelegramMessage(chatId, "⚠️ Keperluan tidak boleh kosong. Masukkan Keperluan:");
+      await sendTelegramMessage(chatId, "⚠️ Nama kegiatan tidak boleh kosong. Masukkan Nama Kegiatan:");
       return { ok: true };
     }
-    session.wizardData.eventPurpose = text;
+    session.wizardData.eventTitle = text;
+    session.step = "WIZARD_PURPOSE";
+    await sendTelegramMessage(chatId, "8. Masukkan Detail Keperluan (opsional). Ketik - jika tidak ada:");
+    return { ok: true };
+  }
+  if (session.step === "WIZARD_PURPOSE") {
+    session.wizardData.eventDetails = text === "-" ? "" : text;
+    session.wizardData.eventPurpose = session.wizardData.eventDetails || session.wizardData.eventTitle;
     session.step = "WIZARD_CONFIRM";
     
     // Show summary & confirmation
@@ -340,7 +349,8 @@ export async function handleTelegramWebhook(update: any) {
       `4. Jam Mulai: *${wd.startTime}*\n` +
       `5. Jam Selesai: *${wd.endTime}*\n` +
       `6. Ruangan: *${roomNames}*\n` +
-      `7. Keperluan: *${wd.eventPurpose}*\n\n` +
+      `7. Nama Kegiatan: *${wd.eventTitle}*\n` +
+      `8. Detail Keperluan: *${wd.eventDetails || "-"}*\n\n` +
       `Ketik *KIRIM* untuk konfirmasi dan kirim ke admin, atau *BATAL* untuk membatalkan.`;
     
     await sendTelegramMessage(chatId, summaryText);
@@ -621,7 +631,8 @@ async function checkBookingStatus(chatId: number, bookingCode: string) {
     `👤 Pemohon: ${b.applicantName}\n` +
     `🏛️ Ruangan: ${roomNames}\n` +
     `📅 Tanggal: ${b.eventDate} (${b.startTime}-${b.endTime})\n` +
-    `📝 Keperluan: ${b.eventPurpose}\n` +
+    `📝 Nama Kegiatan: ${b.eventTitle || b.eventPurpose}\n` +
+    (b.eventDetails ? `📄 Detail Keperluan: ${b.eventDetails}\n` : "") +
     `📌 Status: *${b.status}*\n` +
     (b.adminNotes ? `💬 Catatan Admin: ${b.adminNotes}\n` : "");
   await sendTelegramMessage(chatId, msg);
@@ -649,8 +660,8 @@ async function createBookingFromWizard(chatId: number, session: TelegramSession)
     return;
   }
 
-  const { applicantName, applicantPhone, selectedRoomIds, eventDate, startTime, endTime, eventPurpose } = session.wizardData;
-  if (!applicantName || !applicantPhone || !selectedRoomIds || selectedRoomIds.length === 0 || !eventDate || !startTime || !endTime || !eventPurpose) {
+  const { applicantName, applicantPhone, selectedRoomIds, eventDate, startTime, endTime, eventTitle, eventDetails, eventPurpose } = session.wizardData;
+  if (!applicantName || !applicantPhone || !selectedRoomIds || selectedRoomIds.length === 0 || !eventDate || !startTime || !endTime || !eventTitle) {
     await sendTelegramMessage(chatId, "❌ Data pemesanan tidak lengkap. Ketik /pesan untuk ulangi.");
     return;
   }
@@ -691,7 +702,9 @@ async function createBookingFromWizard(chatId: number, session: TelegramSession)
       applicantPhone,
       telegramId: String(chatId),
       organization: "Telegram User",
-      eventPurpose,
+      eventTitle,
+      eventDetails: eventDetails || null,
+      eventPurpose: eventPurpose || eventTitle,
       eventDate,
       startTime,
       endTime,

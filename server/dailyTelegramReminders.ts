@@ -23,7 +23,7 @@ export function getDatePrefix(value: string): string {
 }
 
 export function buildRoomDailyReminderMessage(
-  booking: Pick<RoomBooking, "applicantName" | "bookingCode" | "eventDate" | "startTime" | "endTime" | "eventPurpose">,
+  booking: Pick<RoomBooking, "applicantName" | "bookingCode" | "eventDate" | "startTime" | "endTime" | "eventPurpose"> & Partial<Pick<RoomBooking, "eventTitle" | "eventDetails">>,
   roomNames: string,
 ): string {
   return [
@@ -36,7 +36,8 @@ export function buildRoomDailyReminderMessage(
     `Ruangan: ${roomNames || "Ruangan Gereja"}`,
     `Tanggal: ${booking.eventDate}`,
     `Waktu: ${booking.startTime} - ${booking.endTime}`,
-    `Kegiatan: ${booking.eventPurpose}`,
+    `Kegiatan: ${booking.eventTitle || booking.eventPurpose}`,
+    ...(booking.eventDetails ? [`Detail keperluan: ${booking.eventDetails}`] : []),
     "",
     "Mohon hadir tepat waktu. Tuhan memberkati!",
   ].join("\n");

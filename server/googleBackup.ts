@@ -258,7 +258,7 @@ function getColumnWidths(sheetTitle: string, columnCount: number) {
     : sheetTitle === "Riwayat & Foto"
       ? [240, 150, 150, 90, 320, 240, 150]
       : sheetTitle === "Pemesanan Ruangan"
-        ? [150, 150, 120, 140, 95, 190, 110, 90, 90, 260, 110, 220, 160]
+        ? [150, 150, 120, 140, 95, 190, 110, 90, 90, 220, 280, 110, 220, 160]
         : sheetTitle === "KPI"
           ? [180, 130, 85, 85, 100, 85, 100, 90, 90]
           : [180, 150, 130, 130, 150, 110];
@@ -378,7 +378,7 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
 
   // 5. Pemesanan Ruangan Tab Data
   const bookingRows: Array<Array<string | number | boolean>> = [
-    ["Booking ID", "Nama", "No HP", "Telegram", "Notif Aktif", "Ruangan", "Tanggal", "Mulai", "Selesai", "Keperluan", "Status", "Alasan Tolak", "Dibuat"]
+    ["Booking ID", "Nama", "No HP", "Telegram", "Notif Aktif", "Ruangan", "Tanggal", "Mulai", "Selesai", "Nama Kegiatan", "Detail Keperluan", "Status", "Alasan Tolak", "Dibuat"]
   ];
   for (const b of bookingList) {
     bookingRows.push([
@@ -391,7 +391,8 @@ export async function uploadSnapshotToSheet(spreadsheetId: string, snapshot: Bac
       String(b.eventDate ?? ""),
       String(b.startTime ?? ""),
       String(b.endTime ?? ""),
-      String(b.eventPurpose ?? ""),
+      String(b.eventTitle ?? b.eventPurpose ?? ""),
+      String(b.eventDetails ?? (b.eventTitle ? "" : b.eventPurpose ?? "")),
       String(b.status ?? "Pending"),
       String(b.rejectionReason ?? ""),
       String(b.createdAt ?? ""),
