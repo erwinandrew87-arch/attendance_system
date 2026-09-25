@@ -11,11 +11,12 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Users, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/BrandLogo";
+import { getTodayDateInputValue } from "@/lib/dateDefaults";
 
 export default function PublicRoomBook() {
   const [selectedBranch, setSelectedBranch] = useState<string>("All");
   const [selectedRoomIds, setSelectedRoomIds] = useState<number[]>([]);
-  const [date, setDate] = useState<string>("2026-08-17");
+  const [date, setDate] = useState<string>(() => getTodayDateInputValue());
   const [startTime, setStartTime] = useState<string>("09:00");
   const [endTime, setEndTime] = useState<string>("12:00");
   const [applicantName, setApplicantName] = useState<string>("");
@@ -98,6 +99,7 @@ export default function PublicRoomBook() {
   };
 
   const filteredRooms = selectedBranch === "All" ? rooms : rooms.filter((r) => r.branch === selectedBranch);
+  const todayDate = getTodayDateInputValue();
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(253,230,138,0.32),_transparent_34%),linear-gradient(135deg,_#fffdf8_0%,_#f7f8fc_100%)] font-sans text-slate-800">
@@ -187,7 +189,8 @@ export default function PublicRoomBook() {
             <CardContent className="grid gap-6 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label>Tanggal Peminjaman *</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-11 border-slate-200" />
+                <Input type="date" min={todayDate} value={date} onChange={(e) => setDate(e.target.value)} className="h-11 border-slate-200" />
+                <p className="text-xs text-slate-500">Tanggal sebelum hari ini tidak tersedia untuk dipilih.</p>
               </div>
               <div className="space-y-2">
                 <Label>Jam Mulai *</Label>
