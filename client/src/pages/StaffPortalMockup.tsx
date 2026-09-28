@@ -23,6 +23,7 @@ import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTa
 import { completedTaskMatchesPeriod, formatPeriodLabel } from "@/lib/taskPeriod";
 import { getTodayDateInputValue } from "@/lib/dateDefaults";
 import { dedupeStaffProfiles } from "@/lib/staffDirectory";
+import { getStaffTaskStatusLabel, matchesStaffTaskStatusFilter, STAFF_TASK_STATUS_FILTERS, type StaffTaskStatusFilter } from "@/lib/staffTaskStatusFilter";
 import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -266,6 +267,7 @@ function StaffPortalDashboard() {
   const [newTaskDescription, setNewTaskDescription] = useState("");
   const [taskSubmittedMessage, setTaskSubmittedMessage] = useState("");
   const [taskErrorMessage, setTaskErrorMessage] = useState("");
+  const [staffTaskStatusFilter, setStaffTaskStatusFilter] = useState<StaffTaskStatusFilter>("Aktif");
 
   const createTaskMutation = trpc.tasks.createTask.useMutation({
     onSuccess: async () => {
@@ -410,7 +412,10 @@ function StaffPortalDashboard() {
   const attentionDays = rows.filter((row) => row.status === "Perlu perhatian").length;
   const absentDays = rows.filter((row) => row.status === "Tidak hadir").length;
   const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
-  const activeStaffTasks = useMemo(() => staffTasks.filter((task) => task.status !== "Selesai"), [staffTasks]);
+  const filteredStaffTasks = useMemo(
+    () => staffTasks.filter((task) => matchesStaffTaskStatusFilter(task.status, staffTaskStatusFilter)),
+    [staffTasks, staffTaskStatusFilter],
+  );
   const historyPeriodValid = historyStartDate <= historyEndDate;
   const historyPeriodLabel = formatPeriodLabel(historyStartDate, historyEndDate);
   const completedTaskHistory = useMemo(() => {
@@ -656,21 +661,32 @@ function StaffPortalDashboard() {
           {activeNav === "Daftar Tugas" && (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base text-slate-900">Daftar Tugas Saya</CardTitle>
                     <p className="mt-1 text-xs text-slate-500">Ubah status tugas, edit detail, tambahkan catatan, dan upload foto bukti pengerjaan.</p>
                   </div>
-                  <Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button>
+                  <div className="flex flex-col gap-2 sm:items-end">
+                    <label className="text-[11px] font-semibold text-slate-600" htmlFor="staff-task-status-filter">Filter status pekerjaan</label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <select id="staff-task-status-filter" value={staffTaskStatusFilter} onChange={(event) => setStaffTaskStatusFilter(event.target.value as StaffTaskStatusFilter)} className="h-10 min-w-52 rounded-xl border border-amber-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
+                        {STAFF_TASK_STATUS_FILTERS.map((option) => {
+                          const count = staffTasks.filter((task) => matchesStaffTaskStatusFilter(task.status, option.value)).length;
+                          return <option key={option.value} value={option.value}>{option.label} ({count})</option>;
+                        })}
+                      </select>
+                      <Button type="button" onClick={() => setActiveNav("Tambah Tugas")} className="bg-[#17233d] text-white">Tambah Tugas</Button>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {taskListQuery.isLoading ? (
                     <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Memuat daftar tugas...</div>
-                  ) : activeStaffTasks.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada tugas aktif yang perlu dikerjakan.</div>
+                  ) : filteredStaffTasks.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada tugas dengan filter “{STAFF_TASK_STATUS_FILTERS.find((option) => option.value === staffTaskStatusFilter)?.label ?? staffTaskStatusFilter}”.</div>
                   ) : (
                     <div className="grid gap-4">
-                      {activeStaffTasks.map((task) => {
+                      {filteredStaffTasks.map((task) => {
                         const statusColor = task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : task.status === "Sedang Dikerjakan" ? "border-blue-200 bg-blue-50 text-blue-800" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-800";
                         const isEditing = editingTaskId === task.id;
                         return (
@@ -702,7 +718,7 @@ function StaffPortalDashboard() {
                                 <div className="space-y-1">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="min-w-0 break-words font-semibold text-slate-900">{task.title}</span>
-                                    <Badge className={statusColor}>{task.status}</Badge>
+                                    <Badge className={statusColor}>{getStaffTaskStatusLabel(task.status)}</Badge>
                                     {task.isRecurring === 1 && <Badge variant="outline" className="text-amber-700 border-amber-300">Rutin</Badge>}
                                   </div>
                                   {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
