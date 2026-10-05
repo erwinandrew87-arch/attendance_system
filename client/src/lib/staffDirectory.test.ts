@@ -36,6 +36,12 @@ describe("staff directory filtering", () => {
     expect(taskMatchesOfficialStaff(task, "Staff Demo", staffProfiles)).toBe(false);
   });
 
+  it("keeps a legacy task with Owen's former demo code visible under Owen", () => {
+    const staffProfiles = [{ personName: "Owen", accessCode: "EMP-4NOW3N", id: 12 }];
+    expect(filterRealStaffRecords([{ personName: "Owen", accessCode: "EMP-4NOW3N" }])).toHaveLength(1);
+    expect(taskMatchesOfficialStaff({ staffName: "Owen", staffId: "EMP-4NOW3N" }, "Owen", staffProfiles)).toBe(true);
+  });
+
   it("removes duplicate staff names from chat recipient options", () => {
     const profiles = dedupeStaffProfiles([
       { id: 1, userId: 101, personName: "Owen", divisi: "Operation" },

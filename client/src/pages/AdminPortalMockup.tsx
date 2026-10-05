@@ -61,6 +61,7 @@ import {
   LayoutGrid,
   List,
   ChevronUp,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -495,7 +496,7 @@ export default function AdminPortalMockup() {
     },
     onError: (error) => toast.error("Pesan gagal dikirim: " + error.message),
   });
-  const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const tasksQuery = trpc.tasks.listTasks.useQuery(undefined, { enabled: isLiveAdmin, retry: false, refetchOnWindowFocus: true, refetchOnReconnect: true });
   const taskCategoriesQuery = trpc.tasks.listCategories.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const departmentsQuery = trpc.tasks.listDepartments.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const [categoryNameInput, setCategoryNameInput] = useState("");
@@ -2901,6 +2902,7 @@ export default function AdminPortalMockup() {
                     <div className="flex flex-wrap items-center gap-2">
                       <select value={taskStaffFilter} onChange={(event) => setTaskStaffFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400"><option>Semua karyawan</option>{taskStaffOptions.map((staffName) => <option key={staffName}>{staffName}</option>)}</select>
                       <select value={taskStatusFilter} onChange={(event) => setTaskStatusFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-400"><option>Semua status</option><option>Dalam Proses</option><option>Submit Done</option><option>Tertunda</option><option>Selesai</option><option>Terlambat</option></select>
+                      <Button type="button" size="sm" variant="outline" onClick={() => { void tasksQuery.refetch(); }} disabled={tasksQuery.isFetching} className="h-10 border-amber-200 text-slate-700 hover:bg-amber-50" title="Muat ulang tugas terbaru"><RefreshCw className={`mr-1.5 h-4 w-4 ${tasksQuery.isFetching ? "animate-spin" : ""}`} />{tasksQuery.isFetching ? "Memuat..." : "Refresh"}</Button>
                       <div className="flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => setTaskViewMode("list")} className={`rounded-lg p-2 ${taskViewMode === "list" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan daftar"><List className="h-4 w-4" /></button><button type="button" onClick={() => setTaskViewMode("grid")} className={`rounded-lg p-2 ${taskViewMode === "grid" ? "bg-[#17233d] text-white" : "text-slate-500 hover:bg-slate-50"}`} aria-label="Tampilan grid"><LayoutGrid className="h-4 w-4" /></button></div>
                     </div>
                   </div>

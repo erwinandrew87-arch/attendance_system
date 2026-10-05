@@ -28,7 +28,13 @@ export function dedupeStaffProfiles<T extends StaffRecord>(records: T[]): T[] {
 }
 
 export function isDemoTask(task: { staffName?: string | null; staffId?: string | number | null }): boolean {
-  return isDemoStaffRecord({ personName: task.staffName, accessCode: String(task.staffId ?? "") });
+  const taskName = String(task.staffName ?? "").trim();
+  // A legacy task may carry the former demo access code after the backend has
+  // already canonicalized its name to a real employee (for example Owen).
+  // Keep that real employee's task visible; only an explicit demo name, or an
+  // unnamed record carrying the demo code, is considered demo data.
+  if (isDemoStaffRecord({ personName: taskName })) return true;
+  return !taskName && isDemoStaffRecord({ accessCode: String(task.staffId ?? "") });
 }
 
 export function filterAdminTaskReport<T extends { staffName?: string | null; staffId?: string | number | null }>(tasks: T[]): T[] {
@@ -59,5 +65,17 @@ export function taskMatchesOfficialStaff(
   selectedStaffName: string,
   staffProfiles: Array<{ personName?: string | null; name?: string | null; accessCode?: string | null; userId?: string | number | null; id?: string | number | null }>,
 ): boolean {
-  return getOfficialStaffNameForTask(task, staffProfiles) === selectedStaffName;
+  const selectedName = normalizeIdentity(selectedStaffName);
+  const selectedProfile = staffProfiles.find((candidate) => normalizeIdentity(candidate.personName ?? candidate.name) === selectedName);
+  if (!selectedProfile) return false;
+
+  const taskId = normalizeIdentity(task.staffId);
+  const taskName = normalizeIdentity(task.staffName);
+  const selectedIds = [selectedProfile.accessCode, selectedProfile.userId, selectedProfile.id]
+    .map(normalizeIdentity)
+    .filter(Boolean);
+
+  // Prefer the selected profile's own identifiers, while retaining a name
+  // fallback for older task rows whose staffId was not stored consistently.
+  return (Boolean(taskId) && selectedIds.includes(taskId)) || taskName === selectedName;
 }
