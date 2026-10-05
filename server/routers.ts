@@ -122,7 +122,7 @@ async function assertAdminCanReviewTask(database: any, user: any, task: any) {
   if (user?.role !== "admin") throw new Error("Akses khusus admin");
   const allowedIds = await getAdminAllowedDepartmentIds(database, user);
   const scopedTask = await resolveTaskReviewScope(database, task);
-  if (!canAdminReviewTask(scopedTask, allowedIds)) {
+  if (!canAdminReviewTask({ ...scopedTask, createdByAdminEmail: task?.createdByAdminEmail }, allowedIds, user?.email)) {
     throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
   }
 }
@@ -1780,7 +1780,7 @@ export const appRouter = router({
         const allowedDepartmentIds = await getAdminAllowedDepartmentIds(db, ctx.user);
         if (allowedDepartmentIds === null) return canonicalizedTasks;
         const scopedTasks = await Promise.all(canonicalizedTasks.map((task) => resolveTaskReviewScope(db, task)));
-        return filterTasksForAdminScope(scopedTasks, allowedDepartmentIds);
+        return filterTasksForAdminScope(scopedTasks, allowedDepartmentIds, ctx.user.email);
       }
       // Resolve the staff profile once so visibility and mutations use the same identity rule.
       const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
@@ -1925,6 +1925,9 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
 
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        await assertAdminCanReviewTask(db, ctx.user, task);
         await db.update(tasks).set({ dueDate: input.dueDate }).where(eq(tasks.id, input.id));
         return { success: true, message: "Deadline tugas berhasil diperbarui." };
       }),
@@ -1994,6 +1997,7 @@ export const appRouter = router({
           description: input.description || null,
           categoryId: input.categoryId,
           departmentId: input.departmentId ?? assignedProfile?.departmentId ?? null,
+          createdByAdminEmail: ctx.user.email?.trim().toLowerCase() || null,
           dueDate: input.dueDate,
           priority: input.priority,
           status: "Belum Mulai",
@@ -2130,6 +2134,9 @@ export const appRouter = router({
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        await assertAdminCanReviewTask(db, ctx.user, task);
 
         if (input.delayed) {
           await db.update(tasks).set({

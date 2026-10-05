@@ -37,6 +37,13 @@ describe("task review department isolation", () => {
     expect(canAdminReviewTask(multiFieldTask, [3])).toBe(false);
   });
 
+  it("allows the Admin who created a task to review it outside their assigned fields", () => {
+    const createdByIrma = { ...communityTask, createdByAdminEmail: "irmadharmawirya@gmail.com" };
+    expect(canAdminReviewTask(createdByIrma, [3, 4, 5], "irmadharmawirya@gmail.com")).toBe(true);
+    expect(canAdminReviewTask(createdByIrma, [3, 4, 5], "other-admin@example.com")).toBe(false);
+    expect(filterTasksForAdminScope([createdByIrma], [3, 4, 5], "irmadharmawirya@gmail.com")).toEqual([createdByIrma]);
+  });
+
   it("never treats a menu wildcard as field-review access", () => {
     expect(canAdminReviewTask(communityTask, [])).toBe(false);
     expect(canAdminReviewTask(communityTask, [0])).toBe(false);

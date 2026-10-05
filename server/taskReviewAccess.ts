@@ -1,6 +1,7 @@
 export type TaskDepartmentScoped = {
   departmentId?: number | null;
   departmentIds?: number[] | null;
+  createdByAdminEmail?: string | null;
 };
 
 /**
@@ -10,8 +11,10 @@ export type TaskDepartmentScoped = {
 export function canAdminReviewTask(
   task: TaskDepartmentScoped,
   allowedDepartmentIds: number[] | null,
+  adminEmail?: string | null,
 ): boolean {
   if (allowedDepartmentIds === null) return true;
+  if (adminEmail && task.createdByAdminEmail && adminEmail.trim().toLowerCase() === task.createdByAdminEmail.trim().toLowerCase()) return true;
   const taskDepartmentIds = Array.isArray(task.departmentIds)
     ? task.departmentIds.map(Number).filter((id) => Number.isInteger(id) && id > 0)
     : [];
@@ -23,7 +26,8 @@ export function canAdminReviewTask(
 export function filterTasksForAdminScope<T extends TaskDepartmentScoped>(
   tasks: T[],
   allowedDepartmentIds: number[] | null,
+  adminEmail?: string | null,
 ): T[] {
   if (allowedDepartmentIds === null) return tasks;
-  return tasks.filter((task) => canAdminReviewTask(task, allowedDepartmentIds));
+  return tasks.filter((task) => canAdminReviewTask(task, allowedDepartmentIds, adminEmail));
 }

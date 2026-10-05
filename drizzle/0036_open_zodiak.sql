@@ -1,0 +1,1 @@
+ALTER TABLE `tasks` ADD `createdByAdminEmail` varchar(255);

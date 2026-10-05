@@ -174,6 +174,7 @@ export const tasks = mysqlTable("tasks", {
   status: mysqlEnum("status", ["Belum Mulai", "Sedang Dikerjakan", "Tertunda", "Selesai", "Draft", "Dalam Proses", "Submit Done"]).default("Belum Mulai").notNull(),
   staffId: varchar("staffId", { length: 128 }).notNull(), // Creator / Assignee staff
   staffName: varchar("staffName", { length: 255 }).notNull(),
+  createdByAdminEmail: varchar("createdByAdminEmail", { length: 255 }), // Admin who assigned the task; used for creator-only review access
   // KPI & Review fields
   hasCommunication: int("hasCommunication").default(0), // 0 or 1
   hasCreativity: int("hasCreativity").default(0), // 0 or 1

@@ -253,6 +253,13 @@
       "when": 1790306910242,
       "tag": "0035_damp_nitro",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "5",
+      "when": 1791191238032,
+      "tag": "0036_open_zodiak",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
 import { CopyableEvidenceLink, TaskConversationPanel } from "@/components/TaskConversationPanel";
 import { buildIndividualKinerjaStaffPrintHtml, buildKinerjaStaffCsv, buildKinerjaStaffPrintHtml, formatReportPercent, type KinerjaStaffReportRow, type KinerjaStaffTaskReportItem } from "@/lib/kinerjaStaffReport";
 import { filterAdminTaskReport, filterRealStaffRecords, taskMatchesOfficialStaff } from "@/lib/staffDirectory";
+import { matchesAdminTaskStatusFilter } from "@/lib/adminTaskStatusFilter";
 import { formatPeriodLabel, taskMatchesPeriod } from "@/lib/taskPeriod";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
@@ -829,7 +830,7 @@ export default function AdminPortalMockup() {
       setTaskStaffFilter("Semua karyawan");
     }
   }, [taskStaffFilter, taskStaffOptions]);
-  const filteredTasks = useMemo(() => liveTasksForStaffViews.filter((task) => (taskStatusFilter === "Semua status" || task.status === taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || taskMatchesOfficialStaff(task, taskStaffFilter, visibleStaffProfiles))), [liveTasksForStaffViews, taskStatusFilter, taskStaffFilter, visibleStaffProfiles]);
+  const filteredTasks = useMemo(() => liveTasksForStaffViews.filter((task) => matchesAdminTaskStatusFilter(task, taskStatusFilter) && (taskStaffFilter === "Semua karyawan" || taskMatchesOfficialStaff(task, taskStaffFilter, visibleStaffProfiles))), [liveTasksForStaffViews, taskStatusFilter, taskStaffFilter, visibleStaffProfiles]);
   const reviewedTasks = useMemo(() => liveTasksForStaffViews.filter(isAdminReviewedTask), [liveTasksForStaffViews]);
   const averageKpi = useMemo(() => {
     const scores = reviewedTasks.map((task: any) => Number.parseFloat(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score));
@@ -1071,7 +1072,7 @@ export default function AdminPortalMockup() {
             const staffList = taskStaffOptions;
             const filteredWorkloadTasks = rawTasks.filter((t: any) => {
               if (calendarStaffFilter !== "Semua" && !taskMatchesOfficialStaff(t, calendarStaffFilter, visibleStaffProfiles)) return false;
-              if (calendarStatusFilter !== "Semua" && t.status !== calendarStatusFilter) return false;
+              if (calendarStatusFilter !== "Semua" && !matchesAdminTaskStatusFilter(t, calendarStatusFilter)) return false;
               return true;
             });
 
@@ -2187,7 +2188,7 @@ export default function AdminPortalMockup() {
 
             const filteredWorkloadTasks = rawTasks.filter((t: any) => {
               if (calendarStaffFilter !== "Semua" && !taskMatchesOfficialStaff(t, calendarStaffFilter, visibleStaffProfiles)) return false;
-              if (calendarStatusFilter !== "Semua" && t.status !== calendarStatusFilter) return false;
+              if (calendarStatusFilter !== "Semua" && !matchesAdminTaskStatusFilter(t, calendarStatusFilter)) return false;
               return true;
             });
 
