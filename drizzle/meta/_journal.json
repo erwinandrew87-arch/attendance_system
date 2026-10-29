@@ -260,6 +260,13 @@
       "when": 1791191238032,
       "tag": "0036_open_zodiak",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "5",
+      "when": 1793240708317,
+      "tag": "0037_real_jack_power",
+      "breakpoints": true
     }
   ]
 }

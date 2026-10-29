@@ -30,6 +30,7 @@ describe("attendance router contract", () => {
     expect(tasksRouter.reviewAndCompleteTask?._def?.type).toBe("mutation");
     expect(tasksRouter.setTaskDelayed?._def?.type).toBe("mutation");
     expect(tasksRouter.submitTaskProof?._def?.type).toBe("mutation");
+    expect(tasksRouter.updateChecklistItem?._def?.type).toBe("mutation");
     expect(tasksRouter.deleteTask?._def?.type).toBe("mutation");
   });
 

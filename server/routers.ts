@@ -11,7 +11,7 @@ import ExcelJS from "exceljs";
 import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
 import { sendTelegramNotification } from "./telegram";
-import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, inventoryHistory, taskCategories, taskDepartments, tasks, taskActivities, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
+import { attendanceFiles, attendanceReports, staffProfiles, leaveRequests, itemRequests, users, adminWhitelist, inventory, inventoryHistory, taskCategories, taskDepartments, tasks, taskActivities, taskChecklistItems, chatMessages, roomCatalogs, roomBookings, bookingRooms, telegramAccessCodes, announcements } from "../drizzle/schema";
 import { and, asc, desc, eq, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { readFileSync, writeFileSync, unlinkSync } from "fs";
 import { join, dirname } from "path";
@@ -1754,13 +1754,15 @@ export const appRouter = router({
       if (!db) return [];
       const list = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
       const allActivities = await db.select().from(taskActivities).orderBy(desc(taskActivities.activityDate));
+      const allChecklistItems = await db.select().from(taskChecklistItems).orderBy(asc(taskChecklistItems.id));
 
       const combined = sanitizeTaskKpiResponses(list.map(t => ({
         ...t,
         // Keep the stored value intact. The client derives an internal proxy URL
         // only when the value is an application storage path.
         proofPhotoUrl: t.proofPhotoUrl,
-        activities: allActivities.filter(a => a.taskId === t.id)
+        activities: allActivities.filter(a => a.taskId === t.id),
+        checklistItems: allChecklistItems.filter(item => item.taskId === t.id),
       })));
       const staffDirectory = await db.select({ personName: staffProfiles.personName, accessCode: staffProfiles.accessCode, userId: staffProfiles.userId, id: staffProfiles.id }).from(staffProfiles);
       const normalizeIdentity = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -1852,6 +1854,13 @@ export const appRouter = router({
           updateData.kpiResponsivenessScore = responsivenessScoreFromDates(existingTask.createdAt, now);
         }
         if (nextStatus === "Submit Done") {
+          const checklist = await db.select().from(taskChecklistItems).where(eq(taskChecklistItems.taskId, input.id));
+          if (checklist.length > 0 && checklist.some((item) => item.status !== "Ready")) {
+            throw new Error("Semua item checklist harus berstatus Ready sebelum tugas dikirim.");
+          }
+          if (!String(existingTask.proofPhotoUrl ?? "").trim()) {
+            throw new Error("Foto kondisi nyata wajib diunggah atau link bukti disimpan sebelum submit.");
+          }
           updateData.completedAt = null;
           updateData.kpiScore = null;
           updateData.kpiAccuracyScore = 0;
@@ -1981,6 +1990,11 @@ export const appRouter = router({
                 staffName: z.string().min(1),
         isRecurring: z.number().int().optional(),
         departmentId: z.number().int().positive().nullable().optional(),
+        checklistItems: z.array(z.object({
+          categoryName: z.string().trim().min(1).max(128),
+          subCategoryName: z.string().trim().max(128).optional(),
+          itemName: z.string().trim().min(1).max(255),
+        })).max(100).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
@@ -1990,7 +2004,7 @@ export const appRouter = router({
         const staffConditions = [eq(staffProfiles.personId, input.staffId)];
         if (Number.isInteger(staffIdNumber) && staffIdNumber > 0) staffConditions.push(eq(staffProfiles.userId, staffIdNumber));
         const [assignedProfile] = await db.select({ departmentId: staffProfiles.departmentId }).from(staffProfiles).where(or(...staffConditions)).limit(1);
-        await db.insert(tasks).values({
+        const [createdTask] = await db.insert(tasks).values({
           staffId: input.staffId,
           staffName: input.staffName,
           title: input.title,
@@ -2011,6 +2025,33 @@ export const appRouter = router({
           kpiResponsivenessScore: 0,
           kpiDocumentationScore: 0,
         });
+        const checklistItems = input.checklistItems ?? [];
+        if (checklistItems.length > 0) {
+          await db.insert(taskChecklistItems).values(checklistItems.map((item) => ({
+            taskId: Number(createdTask.insertId),
+            categoryName: item.categoryName,
+            subCategoryName: item.subCategoryName || null,
+            itemName: item.itemName,
+            status: "Belum dicek" as const,
+          })));
+        }
+        return { success: true };
+      }),
+
+    updateChecklistItem: protectedProcedure
+      .input(z.object({ id: z.number().int().positive(), status: z.enum(["Ready", "Tidak Ready"]) }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+        const [item] = await db.select().from(taskChecklistItems).where(eq(taskChecklistItems.id, input.id)).limit(1);
+        if (!item) throw new Error("Item checklist tidak ditemukan");
+        const [task] = await db.select().from(tasks).where(eq(tasks.id, item.taskId)).limit(1);
+        if (!task) throw new Error("Tugas tidak ditemukan");
+        if (ctx.user.role !== "admin") {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(task, ctx.user, profile)) throw new Error("Anda tidak memiliki akses ke checklist ini");
+        }
+        await db.update(taskChecklistItems).set({ status: input.status, checkedAt: new Date(), checkedBy: String(ctx.user.id) }).where(eq(taskChecklistItems.id, input.id));
         return { success: true };
       }),
 
@@ -2022,6 +2063,17 @@ export const appRouter = router({
 
         const [existingTask] = await db.select().from(tasks).where(eq(tasks.id, input.id)).limit(1);
         if (!existingTask) throw new Error("Tugas tidak ditemukan");
+        if (ctx.user.role !== "admin") {
+          const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+          if (!isTaskAssignedToStaff(existingTask, ctx.user, profile)) throw new Error("Anda tidak memiliki akses ke tugas ini");
+        }
+        const checklist = await db.select().from(taskChecklistItems).where(eq(taskChecklistItems.taskId, input.id));
+        if (checklist.length > 0 && checklist.some((item) => item.status !== "Ready")) {
+          throw new Error("Semua item checklist harus berstatus Ready sebelum tugas dikirim.");
+        }
+        if (!String(existingTask.proofPhotoUrl ?? "").trim()) {
+          throw new Error("Foto kondisi nyata wajib diunggah atau link bukti disimpan sebelum submit.");
+        }
         // Submission is intentionally kept pending. Final KPI values are written only by reviewAndCompleteTask.
         await db.update(tasks).set({
           status: "Submit Done",

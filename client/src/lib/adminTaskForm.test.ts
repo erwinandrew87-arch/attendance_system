@@ -34,6 +34,22 @@ describe("buildAdminTaskPayload", () => {
     expect(payload.description).toContain("Subkategori: Multimedia.");
   });
 
+  it("includes normalized event checklist items when supplied", () => {
+    const payload = buildAdminTaskPayload({
+      ...baseForm,
+      checklistItems: [
+        { categoryName: " Media ", subCategoryName: " Soundsystem ", itemName: " Mic " },
+        { categoryName: "Gedung", subCategoryName: "", itemName: "Bangku" },
+        { categoryName: "Media", subCategoryName: "", itemName: "   " },
+      ],
+    }, 7);
+
+    expect(payload.checklistItems).toEqual([
+      { categoryName: "Media", subCategoryName: "Soundsystem", itemName: "Mic" },
+      { categoryName: "Gedung", subCategoryName: undefined, itemName: "Bangku" },
+    ]);
+  });
+
   it("builds a recurring task payload with its schedule in the description", () => {
     const payload = buildAdminTaskPayload({ ...baseForm, isRoutine: true }, 7);
     expect(payload.isRecurring).toBe(1);

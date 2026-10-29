@@ -311,6 +311,20 @@ function StaffPortalDashboard() {
     },
   });
 
+  const updateChecklistItemMutation = trpc.tasks.updateChecklistItem.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+    },
+    onError: (error) => alert(error.message),
+  });
+
+  const submitDoneTaskMutation = trpc.tasks.submitDoneTask.useMutation({
+    onSuccess: async () => {
+      await utils.tasks.listTasks.invalidate();
+    },
+    onError: (error) => alert(error.message),
+  });
+
   const addActivityMutation = trpc.tasks.addActivity.useMutation({
     onSuccess: async () => {
       setActivityTitle("");
@@ -724,6 +738,15 @@ function StaffPortalDashboard() {
                                   {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
                                   <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
                                   {task.adminReviewNotes && <p className="mt-1 text-xs text-amber-800 bg-amber-50 p-2 rounded-lg">Catatan: {task.adminReviewNotes}</p>}
+                                  {Array.isArray((task as any).checklistItems) && (task as any).checklistItems.length > 0 && (
+                                    <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
+                                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-950">Checklist kebutuhan acara</span><span className="text-[10px] text-violet-700">{(task as any).checklistItems.filter((item: any) => item.status === "Ready").length}/{(task as any).checklistItems.length} Ready</span></div>
+                                      <div className="mt-2 space-y-2">{(task as any).checklistItems.map((item: any) => <div key={item.id} className="flex flex-col gap-2 rounded-lg border border-violet-100 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="min-w-0"><p className="text-xs font-medium text-slate-900">{item.itemName}</p><p className="text-[10px] text-slate-500">{item.categoryName}{item.subCategoryName ? ` · ${item.subCategoryName}` : ""}</p></div>
+                                        <div className="flex shrink-0 gap-1"><Button type="button" size="sm" variant="outline" disabled={updateChecklistItemMutation.isPending || task.status === "Submit Done" || task.status === "Selesai"} className={`h-7 px-2 text-[10px] ${item.status === "Ready" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : ""}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Ready" })}>Ready</Button><Button type="button" size="sm" variant="outline" disabled={updateChecklistItemMutation.isPending || task.status === "Submit Done" || task.status === "Selesai"} className={`h-7 px-2 text-[10px] ${item.status === "Tidak Ready" ? "border-rose-300 bg-rose-50 text-rose-700" : ""}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Tidak Ready" })}>Tidak Ready</Button></div>
+                                      </div>)}</div>
+                                    </div>
+                                  )}
                                   {task.proofPhotoUrl && (
                                     <div className="mt-2 space-y-2">
                                       <span className="text-[11px] font-medium text-emerald-700">Link bukti tersimpan</span>
@@ -810,7 +833,23 @@ function StaffPortalDashboard() {
 
 
                                   <div className="w-full min-w-0 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
-                                    <Label className="text-[11px] font-semibold text-amber-950">Link bukti foto / dokumen</Label>
+                                    <Label className="text-[11px] font-semibold text-amber-950">Foto kondisi nyata / link bukti</Label>
+                                    <div className="mt-2 rounded-lg border border-dashed border-amber-300 bg-white p-2.5">
+                                      <Input type="file" accept="image/*" className="h-9 cursor-pointer text-xs" disabled={submitTaskProofMutation.isPending} onChange={(event) => {
+                                        const file = event.target.files?.[0];
+                                        if (!file) return;
+                                        if (!file.type.startsWith("image/")) { alert("Pilih file foto/gambar."); return; }
+                                        if (file.size > 8 * 1024 * 1024) { alert("Ukuran foto maksimal 8 MB."); return; }
+                                        const reader = new FileReader();
+                                        reader.onload = () => {
+                                          const value = String(reader.result ?? "");
+                                          if (value) submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: value });
+                                        };
+                                        reader.readAsDataURL(file);
+                                        event.target.value = "";
+                                      }} />
+                                      <p className="mt-1 text-[10px] text-slate-500">Unggah foto kondisi real. Foto tersimpan aman dan menjadi syarat submit tugas.</p>
+                                    </div>
                                     <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                                       <Input
                                         value={proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? ""}
@@ -828,7 +867,7 @@ function StaffPortalDashboard() {
                                         {submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id ? "Menyimpan..." : "Simpan Link"}
                                       </Button>
                                     </div>
-                                    <p className="mt-1 text-[10px] text-slate-500">Link disimpan sesuai yang Anda masukkan. Foto yang diunggah ke aplikasi tetap menggunakan jalur aman internal.</p>
+                                    <p className="mt-1 text-[10px] text-slate-500">Link disimpan sesuai yang Anda masukkan. Salah satu bukti wajib tersedia sebelum tugas dikirim untuk review.</p>
                                   </div>
 
                                   {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && task.status !== "Submit Done" && (
@@ -838,7 +877,7 @@ function StaffPortalDashboard() {
                                   )}
 
                                   {task.status !== "Selesai" && task.status !== "Submit Done" && (
-                                    <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Selesai" })}>
+                                    <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" disabled={submitDoneTaskMutation.isPending} onClick={() => submitDoneTaskMutation.mutate({ id: task.id })}>
                                       Selesai
                                     </Button>
                                   )}

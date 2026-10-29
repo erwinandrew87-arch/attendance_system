@@ -15,6 +15,7 @@ export type AdminTaskFormState = {
   routineFrequency: RoutineFrequency;
   routineDetail: string;
   isRoutine: boolean;
+  checklistItems: Array<{ categoryName: string; subCategoryName: string; itemName: string }>;
 };
 
 export type AdminTaskPayload = {
@@ -26,6 +27,7 @@ export type AdminTaskPayload = {
   staffId: string;
   staffName: string;
   isRecurring: number;
+  checklistItems?: Array<{ categoryName: string; subCategoryName?: string; itemName: string }>;
 };
 
 export function buildAdminTaskPayload(form: AdminTaskFormState, categoryId: number): AdminTaskPayload {
@@ -47,6 +49,12 @@ export function buildAdminTaskPayload(form: AdminTaskFormState, categoryId: numb
       (form.routineEndDate.trim() ? ` Berakhir ${form.routineEndDate.trim()}.` : "")
     : "";
 
+  const checklistItems = (form.checklistItems ?? []).filter((item) => item.itemName.trim()).map((item) => ({
+    categoryName: item.categoryName.trim(),
+    subCategoryName: item.subCategoryName.trim() || undefined,
+    itemName: item.itemName.trim(),
+  }));
+
   return {
     title,
     description: `${description}${subCategoryNote}${routineNotes}`,
@@ -56,5 +64,6 @@ export function buildAdminTaskPayload(form: AdminTaskFormState, categoryId: numb
     staffId,
     staffName,
     isRecurring: form.isRoutine ? 1 : 0,
+    ...(checklistItems.length > 0 ? { checklistItems } : {}),
   };
 }

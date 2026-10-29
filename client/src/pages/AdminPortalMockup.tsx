@@ -92,6 +92,7 @@ const emptyAdminTaskForm: AdminTaskFormState = {
   routineFrequency: "Mingguan",
   routineDetail: "Setiap Senin",
   isRoutine: false,
+  checklistItems: [],
 };
 
 
@@ -2813,6 +2814,19 @@ export default function AdminPortalMockup() {
                             <option value="">{selectedTaskAdminCategory ? "Pilih subkategori" : "Pilih kategori terlebih dahulu"}</option>{categoriesList.filter((category: any) => category.categoryName === selectedTaskAdminCategory && Boolean(category.subCategoryName)).map((category: any) => <option key={category.id} value={String(category.subCategoryName)}>{String(category.subCategoryName)}</option>)}
                           </select>
                         </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <div><Label className="text-sm font-semibold text-violet-950">Checklist kebutuhan acara</Label><p className="mt-1 text-xs leading-5 text-violet-800">Tambahkan item yang harus dicek oleh staff. Contoh: Media / Soundsystem / Mic.</p></div>
+                          <Button type="button" size="sm" variant="outline" className="border-violet-300 text-violet-900 hover:bg-white" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: [...current.checklistItems, { categoryName: selectedTaskAdminCategory || "Umum", subCategoryName: selectedTaskAdminSubCategory || "", itemName: "" }] }))}>+ Tambah Item</Button>
+                        </div>
+                        {taskForm.checklistItems.length > 0 ? <div className="mt-4 space-y-2">{taskForm.checklistItems.map((item, index) => <div key={index} className="grid gap-2 rounded-xl border border-violet-100 bg-white p-3 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
+                          <Input value={item.categoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.map((row, rowIndex) => rowIndex === index ? { ...row, categoryName: event.target.value } : row) }))} placeholder="Kategori: Media" className="h-9 text-xs" />
+                          <Input value={item.subCategoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.map((row, rowIndex) => rowIndex === index ? { ...row, subCategoryName: event.target.value } : row) }))} placeholder="Subkategori: Soundsystem" className="h-9 text-xs" />
+                          <Input value={item.itemName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.map((row, rowIndex) => rowIndex === index ? { ...row, itemName: event.target.value } : row) }))} placeholder="Item: Mic" className="h-9 text-xs" />
+                          <Button type="button" size="sm" variant="outline" className="h-9 border-rose-200 text-rose-700" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.filter((_, rowIndex) => rowIndex !== index) }))}>Hapus</Button>
+                        </div>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-violet-200 bg-white/70 p-3 text-xs text-violet-700">Belum ada item checklist. Jika ditambahkan, staff wajib menyelesaikannya sebelum submit.</p>}
                       </div>
 
                       {!isRoutine ? (

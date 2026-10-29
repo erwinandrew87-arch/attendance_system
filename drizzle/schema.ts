@@ -217,6 +217,21 @@ export const taskActivities = mysqlTable("task_activities", {
 export type TaskActivity = typeof taskActivities.$inferSelect;
 export type InsertTaskActivity = typeof taskActivities.$inferInsert;
 
+export const taskChecklistItems = mysqlTable("task_checklist_items", {
+  id: int("id").primaryKey().autoincrement(),
+  taskId: int("taskId").notNull(),
+  categoryName: varchar("categoryName", { length: 128 }).notNull(),
+  subCategoryName: varchar("subCategoryName", { length: 128 }),
+  itemName: varchar("itemName", { length: 255 }).notNull(),
+  status: mysqlEnum("status", ["Belum dicek", "Ready", "Tidak Ready"]).default("Belum dicek").notNull(),
+  checkedAt: timestamp("checkedAt"),
+  checkedBy: varchar("checkedBy", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type TaskChecklistItem = typeof taskChecklistItems.$inferSelect;
+export type InsertTaskChecklistItem = typeof taskChecklistItems.$inferInsert;
+
 export const chatMessages = mysqlTable("chat_messages", {
   id: int("id").primaryKey().autoincrement(),
   taskId: int("taskId"), // null for general/direct chat; set for task documentation threads
