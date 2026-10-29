@@ -21,6 +21,14 @@ export type StaffTaskCalendarItem = {
   kpiCreativityScore?: number | null;
   kpiScore?: string | null;
   activities?: any[];
+  checklistItems?: Array<{
+    id: number;
+    categoryName: string;
+    subCategoryName?: string | null;
+    itemName: string;
+    status: "Belum dicek" | "Ready" | "Tidak Ready";
+    checkedAt?: string | Date | null;
+  }>;
 };
 
 export function getStaffTaskDateKey(dueDate: string | null | undefined) {

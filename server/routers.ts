@@ -22,6 +22,7 @@ import { approveTask, returnForRevision, isExcludedFromKpi, timelinessScoreFromD
 import { sanitizeTaskKpiResponses } from "./kpiResponse";
 import { isTaskAssignedToStaff } from "./taskAuthorization";
 import { filterTasksForAdminScope, canAdminReviewTask } from "./taskReviewAccess";
+import { groupChecklistItemsByAssignee } from "./checklistAssignment";
 import { buildAdminTaskUpdate, buildStaffTaskUpdate, canDeleteTask, canReturnTaskForRevision, isTaskKpiFinalized } from "./taskMutationPolicy";
 import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBookingMutationPolicy";
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
@@ -1923,6 +1924,7 @@ export const appRouter = router({
         // Activities are deliberately deleted first so task removal also works on
         // databases that enforce a foreign key from task_activities to tasks.
         await db.delete(taskActivities).where(eq(taskActivities.taskId, input.id));
+        await db.delete(taskChecklistItems).where(eq(taskChecklistItems.taskId, input.id));
         await db.delete(tasks).where(eq(tasks.id, input.id));
         return { success: true, deletedTaskId: input.id };
       }),
@@ -1976,6 +1978,7 @@ export const appRouter = router({
           kpiDocumentationScore: 0,
           isDelayedForOther: 0,
         });
+        await db.update(taskChecklistItems).set({ status: "Belum dicek", checkedAt: null, checkedBy: null });
         return { success: true, message: "Seluruh tugas berhasil di-reset ke status Belum Mulai dan nilai KPI di-reset." };
       }),
 
@@ -1986,56 +1989,82 @@ export const appRouter = router({
         categoryId: z.number().int(),
         dueDate: z.string().min(1),
         priority: z.enum(["Rendah", "Sedang", "Tinggi", "Darurat"]).default("Sedang"),
-        staffId: z.string().min(1),
-                staffName: z.string().min(1),
+        staffId: z.string().min(1).optional(),
+        staffName: z.string().min(1).optional(),
         isRecurring: z.number().int().optional(),
         departmentId: z.number().int().positive().nullable().optional(),
         checklistItems: z.array(z.object({
           categoryName: z.string().trim().min(1).max(128),
           subCategoryName: z.string().trim().max(128).optional(),
           itemName: z.string().trim().min(1).max(255),
+          staffId: z.string().trim().min(1),
+          staffName: z.string().trim().min(1).max(255),
         })).max(100).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== 'admin') throw new Error("Akses khusus admin");
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
-        const staffIdNumber = Number(input.staffId);
-        const staffConditions = [eq(staffProfiles.personId, input.staffId)];
-        if (Number.isInteger(staffIdNumber) && staffIdNumber > 0) staffConditions.push(eq(staffProfiles.userId, staffIdNumber));
-        const [assignedProfile] = await db.select({ departmentId: staffProfiles.departmentId }).from(staffProfiles).where(or(...staffConditions)).limit(1);
-        const [createdTask] = await db.insert(tasks).values({
-          staffId: input.staffId,
-          staffName: input.staffName,
-          title: input.title,
-          description: input.description || null,
-          categoryId: input.categoryId,
-          departmentId: input.departmentId ?? assignedProfile?.departmentId ?? null,
-          createdByAdminEmail: ctx.user.email?.trim().toLowerCase() || null,
-          dueDate: input.dueDate,
-          priority: input.priority,
-          status: "Belum Mulai",
-          isRecurring: input.isRecurring || 0,
-          kpiScore: null,
-          kpiAccuracyScore: 0,
-          kpiCommunicationScore: 0,
-          kpiCreativityScore: 0,
-          kpiQualityScore: 0,
-          kpiTimelinessScore: 0,
-          kpiResponsivenessScore: 0,
-          kpiDocumentationScore: 0,
-        });
         const checklistItems = input.checklistItems ?? [];
-        if (checklistItems.length > 0) {
-          await db.insert(taskChecklistItems).values(checklistItems.map((item) => ({
-            taskId: Number(createdTask.insertId),
-            categoryName: item.categoryName,
-            subCategoryName: item.subCategoryName || null,
-            itemName: item.itemName,
-            status: "Belum dicek" as const,
-          })));
+        const assignments = checklistItems.length > 0 ? groupChecklistItemsByAssignee(checklistItems) : (() => {
+          const staffId = input.staffId?.trim() ?? "";
+          const staffName = input.staffName?.trim() ?? "";
+          if (!staffId || !staffName) throw new Error("Pilih karyawan yang dituju.");
+          return [{ staffId, staffName, items: [] as typeof checklistItems }];
+        })();
+
+        const resolvedAssignments: Array<{ staffId: string; staffName: string; departmentId: number | null; items: typeof checklistItems }> = [];
+        for (const assignment of assignments) {
+          const staffIdNumber = Number(assignment.staffId);
+          const staffConditions = [eq(staffProfiles.personId, assignment.staffId)];
+          if (Number.isInteger(staffIdNumber) && staffIdNumber > 0) staffConditions.push(eq(staffProfiles.userId, staffIdNumber));
+          const [assignedProfile] = await db.select({ departmentId: staffProfiles.departmentId, personName: staffProfiles.personName, status: staffProfiles.status }).from(staffProfiles).where(or(...staffConditions)).limit(1);
+          if (!assignedProfile || assignedProfile.status !== "Aktif") throw new Error(`Staff penanggung jawab ${assignment.staffName} tidak ditemukan atau tidak aktif.`);
+          resolvedAssignments.push({
+            staffId: assignment.staffId,
+            staffName: assignedProfile.personName,
+            departmentId: input.departmentId ?? assignedProfile.departmentId ?? null,
+            items: assignment.items,
+          });
         }
-        return { success: true };
+        const createdTaskIds: number[] = [];
+        await db.transaction(async (tx: any) => {
+          for (const assignment of resolvedAssignments) {
+            const [createdTask] = await tx.insert(tasks).values({
+              staffId: assignment.staffId,
+              staffName: assignment.staffName,
+              title: input.title,
+              description: input.description || null,
+              categoryId: input.categoryId,
+              departmentId: assignment.departmentId,
+              createdByAdminEmail: ctx.user.email?.trim().toLowerCase() || null,
+              dueDate: input.dueDate,
+              priority: input.priority,
+              status: "Belum Mulai",
+              isRecurring: input.isRecurring || 0,
+              kpiScore: null,
+              kpiAccuracyScore: 0,
+              kpiCommunicationScore: 0,
+              kpiCreativityScore: 0,
+              kpiQualityScore: 0,
+              kpiTimelinessScore: 0,
+              kpiResponsivenessScore: 0,
+              kpiDocumentationScore: 0,
+            });
+            const taskId = Number(createdTask.insertId);
+            createdTaskIds.push(taskId);
+            if (assignment.items.length > 0) {
+              await tx.insert(taskChecklistItems).values(assignment.items.map((item: typeof checklistItems[number]) => ({
+                taskId,
+                categoryName: item.categoryName,
+                subCategoryName: item.subCategoryName || null,
+                itemName: item.itemName,
+                status: "Belum dicek" as const,
+              })));
+            }
+          }
+        });
+        return { success: true, createdTaskCount: createdTaskIds.length, createdTaskIds };
       }),
 
     updateChecklistItem: protectedProcedure

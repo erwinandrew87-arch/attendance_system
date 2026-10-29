@@ -38,16 +38,30 @@ describe("buildAdminTaskPayload", () => {
     const payload = buildAdminTaskPayload({
       ...baseForm,
       checklistItems: [
-        { categoryName: " Media ", subCategoryName: " Soundsystem ", itemName: " Mic " },
-        { categoryName: "Gedung", subCategoryName: "", itemName: "Bangku" },
-        { categoryName: "Media", subCategoryName: "", itemName: "   " },
+        { categoryName: " Media ", subCategoryName: " Soundsystem ", itemName: " Mic ", staffId: "11", staffName: " Erwin " },
+        { categoryName: "Gedung", subCategoryName: "", itemName: "Bangku", staffId: "12", staffName: "Ida" },
+        { categoryName: "Media", subCategoryName: "", itemName: "   ", staffId: "13", staffName: "Reynhard" },
       ],
     }, 7);
 
     expect(payload.checklistItems).toEqual([
-      { categoryName: "Media", subCategoryName: "Soundsystem", itemName: "Mic" },
-      { categoryName: "Gedung", subCategoryName: undefined, itemName: "Bangku" },
+      { categoryName: "Media", subCategoryName: "Soundsystem", itemName: "Mic", staffId: "11", staffName: "Erwin" },
+      { categoryName: "Gedung", subCategoryName: "", itemName: "Bangku", staffId: "12", staffName: "Ida" },
     ]);
+  });
+
+  it("allows an event to assign separate checklist sections without one main assignee", () => {
+    const payload = buildAdminTaskPayload({
+      ...baseForm,
+      staffId: "",
+      staffName: "",
+      checklistItems: [
+        { categoryName: "Media", subCategoryName: "Soundsystem", itemName: "Mic", staffId: "11", staffName: "Erwin" },
+        { categoryName: "Media", subCategoryName: "Multimedia", itemName: "Kamera", staffId: "12", staffName: "Reynhard" },
+      ],
+    }, 7);
+    expect(payload.staffId).toBeUndefined();
+    expect(payload.checklistItems?.map((item) => item.staffName)).toEqual(["Erwin", "Reynhard"]);
   });
 
   it("builds a recurring task payload with its schedule in the description", () => {
@@ -62,5 +76,6 @@ describe("buildAdminTaskPayload", () => {
     expect(() => buildAdminTaskPayload({ ...baseForm, staffId: "", staffName: "" }, 7)).toThrow("Pilih karyawan");
     expect(() => buildAdminTaskPayload({ ...baseForm, isRoutine: true, routineStartDate: "" }, 7)).toThrow("Tanggal mulai");
     expect(() => buildAdminTaskPayload(baseForm, 0)).toThrow("Pilih kategori");
+    expect(() => buildAdminTaskPayload({ ...baseForm, checklistItems: [{ categoryName: "Media", subCategoryName: "", itemName: "Mic", staffId: "", staffName: "" }] }, 7)).toThrow("Pilih staff penanggung jawab");
   });
 });

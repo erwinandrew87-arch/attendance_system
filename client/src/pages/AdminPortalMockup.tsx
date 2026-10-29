@@ -2780,12 +2780,12 @@ export default function AdminPortalMockup() {
 
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>Ditujukan kepada karyawan *</Label>
+                          <Label>Penugasan biasa <span className="font-normal text-slate-400">(opsional bila memakai checklist acara)</span></Label>
                           <select value={taskForm.staffId} onChange={(event) => {
                             const staff = visibleStaffProfiles.find((item: any) => String(item.userId ?? item.id) === event.target.value);
                             setTaskForm((current) => ({ ...current, staffId: event.target.value, staffName: staff?.personName ?? "" }));
-                          }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400" required>
-                            <option value="">Pilih karyawan</option>
+                          }} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-amber-400">
+                            <option value="">Pilih karyawan untuk tugas biasa</option>
                             {visibleStaffProfiles.map((staff: any) => <option key={staff.userId ?? staff.id} value={String(staff.userId ?? staff.id)}>{formatDepartmentOption(staff, staff.personName, departmentsQuery.data ?? [], staff.divisi)}</option>)}
                           </select>
                           {selectedAssignee && <div className="rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2 text-xs text-violet-900"><span className="font-semibold">Bagian:</span> {selectedAssigneeDepartment}</div>}
@@ -2818,15 +2818,16 @@ export default function AdminPortalMockup() {
 
                       <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                          <div><Label className="text-sm font-semibold text-violet-950">Checklist kebutuhan acara</Label><p className="mt-1 text-xs leading-5 text-violet-800">Tambahkan item yang harus dicek oleh staff. Contoh: Media / Soundsystem / Mic.</p></div>
-                          <Button type="button" size="sm" variant="outline" className="border-violet-300 text-violet-900 hover:bg-white" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: [...current.checklistItems, { categoryName: selectedTaskAdminCategory || "Umum", subCategoryName: selectedTaskAdminSubCategory || "", itemName: "" }] }))}>+ Tambah Item</Button>
+                          <div><Label className="text-sm font-semibold text-violet-950">Checklist kebutuhan acara per staff</Label><p className="mt-1 text-xs leading-5 text-violet-800">Setiap baris dikirim sebagai checklist tugas ke staff yang dipilih. Contoh: Soundsystem → Erwin, Multimedia → Reynhard, Support → Ida.</p></div>
+                          <Button type="button" size="sm" variant="outline" className="border-violet-300 text-violet-900 hover:bg-white" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: [...(current.checklistItems ?? []), { categoryName: selectedTaskAdminCategory || "Umum", subCategoryName: selectedTaskAdminSubCategory || "", itemName: "", staffId: "", staffName: "" }] }))}>+ Tambah Item</Button>
                         </div>
-                        {taskForm.checklistItems.length > 0 ? <div className="mt-4 space-y-2">{taskForm.checklistItems.map((item, index) => <div key={index} className="grid gap-2 rounded-xl border border-violet-100 bg-white p-3 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
-                          <Input value={item.categoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.map((row, rowIndex) => rowIndex === index ? { ...row, categoryName: event.target.value } : row) }))} placeholder="Kategori: Media" className="h-9 text-xs" />
-                          <Input value={item.subCategoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.map((row, rowIndex) => rowIndex === index ? { ...row, subCategoryName: event.target.value } : row) }))} placeholder="Subkategori: Soundsystem" className="h-9 text-xs" />
-                          <Input value={item.itemName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.map((row, rowIndex) => rowIndex === index ? { ...row, itemName: event.target.value } : row) }))} placeholder="Item: Mic" className="h-9 text-xs" />
-                          <Button type="button" size="sm" variant="outline" className="h-9 border-rose-200 text-rose-700" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: current.checklistItems.filter((_, rowIndex) => rowIndex !== index) }))}>Hapus</Button>
-                        </div>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-violet-200 bg-white/70 p-3 text-xs text-violet-700">Belum ada item checklist. Jika ditambahkan, staff wajib menyelesaikannya sebelum submit.</p>}
+                        {(taskForm.checklistItems ?? []).length > 0 ? <div className="mt-4 space-y-2">{(taskForm.checklistItems ?? []).map((item, index) => <div key={index} className="grid gap-2 rounded-xl border border-violet-100 bg-white p-3 md:grid-cols-[0.9fr_0.9fr_1.2fr_1.2fr_auto]">
+                          <Input value={item.categoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).map((row, rowIndex) => rowIndex === index ? { ...row, categoryName: event.target.value } : row) }))} placeholder="Bagian: Media" className="h-9 text-xs" />
+                          <Input value={item.subCategoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).map((row, rowIndex) => rowIndex === index ? { ...row, subCategoryName: event.target.value } : row) }))} placeholder="Sub: Soundsystem" className="h-9 text-xs" />
+                          <select value={item.staffId} onChange={(event) => { const staff = visibleStaffProfiles.find((profile: any) => String(profile.userId ?? profile.id) === event.target.value); setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).map((row, rowIndex) => rowIndex === index ? { ...row, staffId: event.target.value, staffName: staff?.personName ?? "" } : row) })); }} className="h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-violet-400"><option value="">Pilih staff penanggung jawab</option>{visibleStaffProfiles.map((staff: any) => <option key={staff.userId ?? staff.id} value={String(staff.userId ?? staff.id)}>{staff.personName}</option>)}</select>
+                          <Input value={item.itemName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).map((row, rowIndex) => rowIndex === index ? { ...row, itemName: event.target.value } : row) }))} placeholder="Item: Mic" className="h-9 text-xs" />
+                          <Button type="button" size="sm" variant="outline" className="h-9 border-rose-200 text-rose-700" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).filter((_, rowIndex) => rowIndex !== index) }))}>Hapus</Button>
+                        </div>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-violet-200 bg-white/70 p-3 text-xs text-violet-700">Belum ada checklist acara. Klik “Tambah Item”, tentukan bagian, staff penanggung jawab, dan item yang harus diperiksa.</p>}
                       </div>
 
                       {!isRoutine ? (
