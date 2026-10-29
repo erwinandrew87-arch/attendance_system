@@ -267,6 +267,13 @@
       "when": 1793240708317,
       "tag": "0037_real_jack_power",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "5",
+      "when": 1793244564246,
+      "tag": "0038_awesome_mephistopheles",
+      "breakpoints": true
     }
   ]
 }

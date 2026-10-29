@@ -11,6 +11,8 @@ export type StaffTaskCalendarItem = {
   isRecurring?: number | null;
   adminReviewNotes?: string | null;
   proofPhotoUrl?: string | null;
+  eventAt?: string | Date | null;
+  submittedAt?: string | Date | null;
   revisionCount?: number | null;
   kpiQualityScore?: number | null;
   kpiTimelinessScore?: number | null;

@@ -26,6 +26,7 @@ import { dedupeStaffProfiles } from "@/lib/staffDirectory";
 import { getStaffTaskStatusLabel, matchesStaffTaskStatusFilter, STAFF_TASK_STATUS_FILTERS, type StaffTaskStatusFilter } from "@/lib/staffTaskStatusFilter";
 import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { formatJakartaEventDateTime, getChecklistDisciplineStats, getEventChecklistCutoff, isEventChecklistSubmissionOpen } from "@shared/eventChecklistDiscipline";
 import {
   Users,
   CalendarDays,
@@ -204,11 +205,16 @@ function StaffPortalDashboard() {
   };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("Ringkasan");
+  const [checklistNow, setChecklistNow] = useState(() => new Date());
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     Tugas: true,
     Absensi: true,
     Operasional: true,
   });
+  useEffect(() => {
+    const timer = window.setInterval(() => setChecklistNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [showLeaveForm, setShowLeaveForm] = useState(false);
   const [leaveSubmitted, setLeaveSubmitted] = useState(false);
   const [leaveStart, setLeaveStart] = useState("");
@@ -433,6 +439,10 @@ function StaffPortalDashboard() {
   const eventChecklistTasks = useMemo(
     () => staffTasks.filter((task) => (task.checklistItems?.length ?? 0) > 0),
     [staffTasks],
+  );
+  const checklistDiscipline = useMemo(
+    () => getChecklistDisciplineStats(staffTasks, { now: checklistNow }),
+    [staffTasks, checklistNow],
   );
   const historyPeriodValid = historyStartDate <= historyEndDate;
   const historyPeriodLabel = formatPeriodLabel(historyStartDate, historyEndDate);
@@ -707,6 +717,10 @@ function StaffPortalDashboard() {
                       {filteredStaffTasks.map((task) => {
                         const statusColor = task.status === "Selesai" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : task.status === "Sedang Dikerjakan" ? "border-blue-200 bg-blue-50 text-blue-800" : task.status === "Tertunda" ? "border-slate-200 bg-slate-100 text-slate-600" : "border-amber-200 bg-amber-50 text-amber-800";
                         const isEditing = editingTaskId === task.id;
+                        const hasEventChecklist = (task.checklistItems?.length ?? 0) > 0 && Boolean(task.eventAt);
+                        const eventChecklistOpen = isEventChecklistSubmissionOpen(task, checklistNow);
+                        const eventChecklistCutoff = getEventChecklistCutoff(task.eventAt);
+                        const checklistInteractionLocked = hasEventChecklist && !eventChecklistOpen;
                         return (
                           <div key={task.id} className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
                             {isEditing ? (
@@ -741,13 +755,14 @@ function StaffPortalDashboard() {
                                   </div>
                                   {task.description && <p className="text-xs leading-5 text-slate-600">{task.description}</p>}
                                   <p className="text-[11px] text-slate-400">Deadline: {task.dueDate} · Prioritas: <span className="font-semibold text-slate-700">{task.priority}</span>{task.status === "Tertunda" && <span className="ml-2 font-medium text-amber-800">(Tertunda - Tidak masuk hitungan KPI)</span>}</p>
+                                  {hasEventChecklist && <p className={`mt-1 text-[11px] font-medium ${eventChecklistOpen ? "text-violet-700" : "text-rose-700"}`}>Acara: {formatJakartaEventDateTime(task.eventAt)} · Batas bukti: {eventChecklistCutoff ? formatJakartaEventDateTime(eventChecklistCutoff) : "-"}{checklistInteractionLocked ? " · Pengumpulan ditutup" : ""}</p>}
                                   {task.adminReviewNotes && <p className="mt-1 text-xs text-amber-800 bg-amber-50 p-2 rounded-lg">Catatan: {task.adminReviewNotes}</p>}
                                   {Array.isArray((task as any).checklistItems) && (task as any).checklistItems.length > 0 && (
                                     <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
                                       <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-950">Checklist kebutuhan acara</span><span className="text-[10px] text-violet-700">{(task as any).checklistItems.filter((item: any) => item.status === "Ready").length}/{(task as any).checklistItems.length} Ready</span></div>
                                       <div className="mt-2 space-y-2">{(task as any).checklistItems.map((item: any) => <div key={item.id} className="flex flex-col gap-2 rounded-lg border border-violet-100 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="min-w-0"><p className="text-xs font-medium text-slate-900">{item.itemName}</p><p className="text-[10px] text-slate-500">{item.categoryName}{item.subCategoryName ? ` · ${item.subCategoryName}` : ""}</p></div>
-                                        <div className="flex shrink-0 gap-1"><Button type="button" size="sm" variant="outline" disabled={updateChecklistItemMutation.isPending || task.status === "Submit Done" || task.status === "Selesai"} className={`h-7 px-2 text-[10px] ${item.status === "Ready" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : ""}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Ready" })}>Ready</Button><Button type="button" size="sm" variant="outline" disabled={updateChecklistItemMutation.isPending || task.status === "Submit Done" || task.status === "Selesai"} className={`h-7 px-2 text-[10px] ${item.status === "Tidak Ready" ? "border-rose-300 bg-rose-50 text-rose-700" : ""}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Tidak Ready" })}>Tidak Ready</Button></div>
+                                        <div className="flex shrink-0 gap-1"><Button type="button" size="sm" variant="outline" disabled={checklistInteractionLocked || updateChecklistItemMutation.isPending || task.status === "Submit Done" || task.status === "Selesai"} className={`h-7 px-2 text-[10px] ${item.status === "Ready" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : ""}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Ready" })}>Ready</Button><Button type="button" size="sm" variant="outline" disabled={checklistInteractionLocked || updateChecklistItemMutation.isPending || task.status === "Submit Done" || task.status === "Selesai"} className={`h-7 px-2 text-[10px] ${item.status === "Tidak Ready" ? "border-rose-300 bg-rose-50 text-rose-700" : ""}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Tidak Ready" })}>Tidak Ready</Button></div>
                                       </div>)}</div>
                                     </div>
                                   )}
@@ -839,7 +854,7 @@ function StaffPortalDashboard() {
                                   <div className="w-full min-w-0 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
                                     <Label className="text-[11px] font-semibold text-amber-950">Foto kondisi nyata / link bukti</Label>
                                     <div className="mt-2 rounded-lg border border-dashed border-amber-300 bg-white p-2.5">
-                                      <Input type="file" accept="image/*" className="h-9 cursor-pointer text-xs" disabled={submitTaskProofMutation.isPending} onChange={(event) => {
+                                      <Input type="file" accept="image/*" className="h-9 cursor-pointer text-xs" disabled={checklistInteractionLocked || submitTaskProofMutation.isPending} onChange={(event) => {
                                         const file = event.target.files?.[0];
                                         if (!file) return;
                                         if (!file.type.startsWith("image/")) { alert("Pilih file foto/gambar."); return; }
@@ -859,29 +874,30 @@ function StaffPortalDashboard() {
                                         value={proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? ""}
                                         onChange={(event) => setProofLinkDrafts((current) => ({ ...current, [task.id]: event.target.value }))}
                                         placeholder="Tempel link bukti di sini"
+                                        disabled={checklistInteractionLocked}
                                         className="h-8 min-w-0 flex-1 bg-white text-xs"
                                       />
                                       <Button
                                         type="button"
                                         size="sm"
                                         className="h-8 bg-amber-700 text-xs text-white hover:bg-amber-800"
-                                        disabled={submitTaskProofMutation.isPending || !(proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim()}
+                                        disabled={checklistInteractionLocked || submitTaskProofMutation.isPending || !(proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim()}
                                         onClick={() => submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: (proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim() })}
                                       >
                                         {submitTaskProofMutation.isPending && (submitTaskProofMutation.variables as any)?.id === task.id ? "Menyimpan..." : "Simpan Link"}
                                       </Button>
                                     </div>
-                                    <p className="mt-1 text-[10px] text-slate-500">Link disimpan sesuai yang Anda masukkan. Salah satu bukti wajib tersedia sebelum tugas dikirim untuk review.</p>
+                                    <p className={`mt-1 text-[10px] ${checklistInteractionLocked ? "font-medium text-rose-700" : "text-slate-500"}`}>{checklistInteractionLocked ? "Pengumpulan bukti sudah ditutup 30 menit sebelum acara." : "Link disimpan sesuai yang Anda masukkan. Salah satu bukti wajib tersedia sebelum tugas dikirim untuk review."}</p>
                                   </div>
 
                                   {task.status !== "Sedang Dikerjakan" && task.status !== "Selesai" && task.status !== "Submit Done" && (
-                                    <Button type="button" size="sm" variant="outline" className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
+                                    <Button type="button" size="sm" variant="outline" disabled={checklistInteractionLocked} className="border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100" onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: "Sedang Dikerjakan" })}>
                                       Mulai
                                     </Button>
                                   )}
 
                                   {task.status !== "Selesai" && task.status !== "Submit Done" && (
-                                    <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" disabled={submitDoneTaskMutation.isPending} onClick={() => submitDoneTaskMutation.mutate({ id: task.id })}>
+                                    <Button type="button" size="sm" className="bg-emerald-700 text-white hover:bg-emerald-800" disabled={checklistInteractionLocked || submitDoneTaskMutation.isPending} onClick={() => submitDoneTaskMutation.mutate({ id: task.id })}>
                                       Selesai
                                     </Button>
                                   )}
@@ -909,17 +925,21 @@ function StaffPortalDashboard() {
               <Card className="border-violet-200 bg-white/90 shadow-sm backdrop-blur-sm">
                 <CardHeader className="flex flex-col gap-3 border-b border-violet-100 pb-4 sm:flex-row sm:items-start sm:justify-between">
                   <div><CardTitle className="flex items-center gap-2 text-base text-slate-900"><CheckCircle2 className="h-5 w-5 text-violet-700" />Checklist Acara Saya</CardTitle><p className="mt-1 text-xs leading-5 text-slate-500">Berisi bagian acara yang Admin tugaskan khusus kepada Anda. Lengkapi semua item sebagai Ready, unggah foto kondisi nyata, lalu kirim untuk review.</p></div>
-                  <Badge className="w-fit border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">{eventChecklistTasks.length} penugasan checklist</Badge>
+                  <div className="flex flex-wrap gap-2"><Badge className="w-fit border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50">{eventChecklistTasks.length} penugasan checklist</Badge><Badge className={`w-fit ${checklistDiscipline.needsAttention ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>Disiplin: {checklistDiscipline.percent === null ? "Belum ada data" : `${checklistDiscipline.percent}% (${checklistDiscipline.timely}/${checklistDiscipline.total})`}</Badge></div>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-5">
                   {eventChecklistTasks.length === 0 ? <div className="rounded-xl border border-dashed border-violet-200 bg-violet-50/40 p-8 text-center"><CheckCircle2 className="mx-auto h-9 w-9 text-violet-300" /><p className="mt-3 text-sm font-medium text-slate-700">Belum ada checklist acara untuk Anda.</p><p className="mt-1 text-xs text-slate-500">Checklist akan muncul otomatis ketika Admin menugaskan bagian acara kepada Anda.</p></div> : eventChecklistTasks.map((task) => {
                     const checklistItems = task.checklistItems ?? [];
                     const readyCount = checklistItems.filter((item) => item.status === "Ready").length;
                     const taskFinalized = task.status === "Selesai" || task.status === "Submit Done";
+                    const hasEventTime = Boolean(task.eventAt);
+                    const eventOpen = isEventChecklistSubmissionOpen(task, checklistNow);
+                    const cutoff = getEventChecklistCutoff(task.eventAt);
+                    const interactionLocked = hasEventTime && !eventOpen;
                     return <div key={task.id} className="rounded-2xl border border-violet-200 bg-violet-50/35 p-4 shadow-sm">
-                      <div className="flex flex-col gap-3 border-b border-violet-100 pb-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-base font-semibold text-slate-950">{task.title}</p>{task.description && <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">{task.description}</p>}<p className="mt-2 text-[11px] text-slate-500">Deadline: {task.dueDate} · {readyCount}/{checklistItems.length} item siap</p></div><Badge className={taskFinalized ? "w-fit border-emerald-200 bg-emerald-50 text-emerald-700" : "w-fit border-violet-200 bg-white text-violet-700"}>{task.status === "Submit Done" ? "Menunggu Review" : task.status}</Badge></div>
-                      <div className="mt-3 grid gap-2">{checklistItems.map((item) => <div key={item.id} className="flex flex-col gap-2 rounded-xl border border-violet-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-medium text-slate-900">{item.itemName}</p><p className="mt-0.5 text-[11px] text-slate-500">{item.categoryName}{item.subCategoryName ? ` · ${item.subCategoryName}` : ""}</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={taskFinalized || updateChecklistItemMutation.isPending} className={`h-8 ${item.status === "Ready" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200"}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Ready" })}>Ready</Button><Button type="button" size="sm" variant="outline" disabled={taskFinalized || updateChecklistItemMutation.isPending} className={`h-8 ${item.status === "Tidak Ready" ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200"}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Tidak Ready" })}>Tidak Ready</Button></div></div>)}</div>
-                      {!taskFinalized && <div className="mt-4 grid gap-3 border-t border-violet-100 pt-4 lg:grid-cols-[minmax(0,1fr)_auto]"><div className="rounded-xl border border-dashed border-violet-300 bg-white p-3"><Label className="text-xs font-semibold text-violet-950">Foto kondisi nyata *</Label><Input type="file" accept="image/*" className="mt-2 h-9 cursor-pointer text-xs" disabled={submitTaskProofMutation.isPending} onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/")) { alert("Pilih file foto/gambar."); return; } if (file.size > 8 * 1024 * 1024) { alert("Ukuran foto maksimal 8 MB."); return; } const reader = new FileReader(); reader.onload = () => { const result = String(reader.result ?? ""); if (result) submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: result }); }; reader.readAsDataURL(file); event.target.value = ""; }} /><div className="mt-2 flex flex-col gap-2 sm:flex-row"><Input value={proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? ""} onChange={(event) => setProofLinkDrafts((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="Atau tempel link foto bukti" className="h-8 bg-white text-xs" /><Button type="button" size="sm" variant="outline" disabled={submitTaskProofMutation.isPending || !(proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim()} onClick={() => submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: (proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim() })}>Simpan Link</Button></div></div><div className="flex flex-col justify-end gap-2"><Button type="button" variant="outline" className="border-violet-200 text-violet-800" onClick={() => setActiveNav("Daftar Tugas")}>Buka detail tugas</Button><Button type="button" className="bg-emerald-700 text-white hover:bg-emerald-800" disabled={submitDoneTaskMutation.isPending} onClick={() => submitDoneTaskMutation.mutate({ id: task.id })}>Kirim untuk Review</Button></div></div>}
+                      <div className="flex flex-col gap-3 border-b border-violet-100 pb-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-base font-semibold text-slate-950">{task.title}</p>{task.description && <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">{task.description}</p>}<p className="mt-2 text-[11px] text-slate-500">Deadline: {task.dueDate} · {readyCount}/{checklistItems.length} item siap</p>{hasEventTime ? <p className={`mt-1 text-[11px] font-medium ${eventOpen ? "text-violet-700" : "text-rose-700"}`}>Acara {formatJakartaEventDateTime(task.eventAt)} · Batas kumpul {cutoff ? formatJakartaEventDateTime(cutoff) : "-"}{interactionLocked ? " · Pengumpulan ditutup" : ""}</p> : <p className="mt-1 text-[11px] text-amber-700">Jam acara belum ditentukan untuk checklist lama.</p>}</div><Badge className={taskFinalized ? "w-fit border-emerald-200 bg-emerald-50 text-emerald-700" : "w-fit border-violet-200 bg-white text-violet-700"}>{task.status === "Submit Done" ? "Menunggu Review" : task.status}</Badge></div>
+                      <div className="mt-3 grid gap-2">{checklistItems.map((item) => <div key={item.id} className="flex flex-col gap-2 rounded-xl border border-violet-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-medium text-slate-900">{item.itemName}</p><p className="mt-0.5 text-[11px] text-slate-500">{item.categoryName}{item.subCategoryName ? ` · ${item.subCategoryName}` : ""}</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={interactionLocked || taskFinalized || updateChecklistItemMutation.isPending} className={`h-8 ${item.status === "Ready" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200"}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Ready" })}>Ready</Button><Button type="button" size="sm" variant="outline" disabled={interactionLocked || taskFinalized || updateChecklistItemMutation.isPending} className={`h-8 ${item.status === "Tidak Ready" ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200"}`} onClick={() => updateChecklistItemMutation.mutate({ id: item.id, status: "Tidak Ready" })}>Tidak Ready</Button></div></div>)}</div>
+                      {!taskFinalized && <div className="mt-4 grid gap-3 border-t border-violet-100 pt-4 lg:grid-cols-[minmax(0,1fr)_auto]"><div className="rounded-xl border border-dashed border-violet-300 bg-white p-3"><Label className="text-xs font-semibold text-violet-950">Foto kondisi nyata *</Label><Input type="file" accept="image/*" className="mt-2 h-9 cursor-pointer text-xs" disabled={interactionLocked || submitTaskProofMutation.isPending} onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/")) { alert("Pilih file foto/gambar."); return; } if (file.size > 8 * 1024 * 1024) { alert("Ukuran foto maksimal 8 MB."); return; } const reader = new FileReader(); reader.onload = () => { const result = String(reader.result ?? ""); if (result) submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: result }); }; reader.readAsDataURL(file); event.target.value = ""; }} /><div className="mt-2 flex flex-col gap-2 sm:flex-row"><Input value={proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? ""} onChange={(event) => setProofLinkDrafts((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="Atau tempel link foto bukti" disabled={interactionLocked} className="h-8 bg-white text-xs" /><Button type="button" size="sm" variant="outline" disabled={interactionLocked || submitTaskProofMutation.isPending || !(proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim()} onClick={() => submitTaskProofMutation.mutate({ id: task.id, proofPhotoUrl: (proofLinkDrafts[task.id] ?? task.proofPhotoUrl ?? "").trim() })}>Simpan Link</Button></div>{interactionLocked && <p className="mt-2 text-[11px] font-medium text-rose-700">Pengumpulan bukti sudah ditutup 30 menit sebelum acara.</p>}</div><div className="flex flex-col justify-end gap-2"><Button type="button" variant="outline" className="border-violet-200 text-violet-800" onClick={() => setActiveNav("Daftar Tugas")}>Buka detail tugas</Button><Button type="button" className="bg-emerald-700 text-white hover:bg-emerald-800" disabled={interactionLocked || submitDoneTaskMutation.isPending} onClick={() => submitDoneTaskMutation.mutate({ id: task.id })}>Kirim untuk Review</Button></div></div>}
                       {taskFinalized && <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">{task.status === "Selesai" ? "Checklist telah disetujui Admin." : "Checklist sudah dikirim dan sedang menunggu review Admin."}</p>}
                     </div>;
                   })}

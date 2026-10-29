@@ -13,6 +13,7 @@ const baseForm: AdminTaskFormState = {
   routineFrequency: "Mingguan",
   routineDetail: "Setiap Senin",
   isRoutine: false,
+  eventAt: "2026-08-20T10:00",
 };
 
 describe("buildAdminTaskPayload", () => {
@@ -48,6 +49,7 @@ describe("buildAdminTaskPayload", () => {
       { categoryName: "Media", subCategoryName: "Soundsystem", itemName: "Mic", staffId: "11", staffName: "Erwin" },
       { categoryName: "Gedung", subCategoryName: "", itemName: "Bangku", staffId: "12", staffName: "Ida" },
     ]);
+    expect(payload.eventAt).toBe("2026-08-20T10:00");
   });
 
   it("allows an event to assign separate checklist sections without one main assignee", () => {
@@ -77,5 +79,6 @@ describe("buildAdminTaskPayload", () => {
     expect(() => buildAdminTaskPayload({ ...baseForm, isRoutine: true, routineStartDate: "" }, 7)).toThrow("Tanggal mulai");
     expect(() => buildAdminTaskPayload(baseForm, 0)).toThrow("Pilih kategori");
     expect(() => buildAdminTaskPayload({ ...baseForm, checklistItems: [{ categoryName: "Media", subCategoryName: "", itemName: "Mic", staffId: "", staffName: "" }] }, 7)).toThrow("Pilih staff penanggung jawab");
+    expect(() => buildAdminTaskPayload({ ...baseForm, eventAt: "", checklistItems: [{ categoryName: "Media", subCategoryName: "", itemName: "Mic", staffId: "11", staffName: "Erwin" }] }, 7)).toThrow("tanggal dan jam mulai acara");
   });
 });

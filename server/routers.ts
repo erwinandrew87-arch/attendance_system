@@ -28,6 +28,7 @@ import { canDeleteRoomBooking, roomBookingDeleteDeniedMessage } from "./roomBook
 import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } from "./roomBookingValidation";
 import { isInlineTaskProofImage, preserveTaskProofLink } from "./taskProofLink";
 import { hasOwnerLikeAdminScope } from "./adminAuthorization";
+import { formatJakartaEventDateTime, getEventChecklistCutoff, parseJakartaDateTimeInput } from "../shared/eventChecklistDiscipline";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -126,6 +127,12 @@ async function assertAdminCanReviewTask(database: any, user: any, task: any) {
   if (!canAdminReviewTask({ ...scopedTask, createdByAdminEmail: task?.createdByAdminEmail }, allowedIds, user?.email)) {
     throw new Error("Tugas ini berada di Bagian lain dan tidak termasuk kewenangan review Anda");
   }
+}
+
+function assertStaffChecklistEventOpen(task: any, now: Date = new Date()) {
+  const cutoff = getEventChecklistCutoff(task?.eventAt);
+  if (!cutoff || now.getTime() < cutoff.getTime()) return;
+  throw new Error(`Pengumpulan checklist acara telah ditutup. Batas pengumpulan adalah ${formatJakartaEventDateTime(cutoff)} (30 menit sebelum acara).`);
 }
 
 async function assertTaskConversationAccess(database: any, user: any, task: any) {
@@ -1840,6 +1847,9 @@ export const appRouter = router({
           if (!isTaskAssignedToStaff(existingTask, ctx.user, profile)) {
             throw new Error("Akses ditolak");
           }
+          assertStaffChecklistEventOpen(existingTask);
+        } else {
+          await assertAdminCanReviewTask(db, ctx.user, existingTask);
         }
 
         if ((existingTask.status === "Selesai" || existingTask.status === "Submit Done") && ctx.user.role !== "admin") {
@@ -1871,6 +1881,7 @@ export const appRouter = router({
           updateData.kpiTimelinessScore = 0;
           updateData.kpiResponsivenessScore = 0;
           updateData.kpiDocumentationScore = 0;
+          updateData.submittedAt = existingTask.submittedAt ?? now;
         }
         if (nextStatus === "Tertunda") {
           updateData.isDelayedForOther = 1;
@@ -1968,6 +1979,7 @@ export const appRouter = router({
           status: "Belum Mulai",
           startedAt: null,
           completedAt: null,
+          submittedAt: null,
           kpiScore: null,
           kpiAccuracyScore: 0,
           kpiQualityScore: 0,
@@ -1993,6 +2005,7 @@ export const appRouter = router({
         staffName: z.string().min(1).optional(),
         isRecurring: z.number().int().optional(),
         departmentId: z.number().int().positive().nullable().optional(),
+        eventAt: z.string().trim().optional(),
         checklistItems: z.array(z.object({
           categoryName: z.string().trim().min(1).max(128),
           subCategoryName: z.string().trim().max(128).optional(),
@@ -2006,6 +2019,14 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database tidak tersedia");
         const checklistItems = input.checklistItems ?? [];
+        const eventAt = checklistItems.length > 0 ? parseJakartaDateTimeInput(input.eventAt ?? "") : null;
+        if (checklistItems.length > 0 && (!eventAt || (input.isRecurring ?? 0) === 1)) {
+          throw new Error("Checklist acara memerlukan tanggal dan jam acara yang valid (WIB), serta tidak dapat dibuat sebagai tugas rutin.");
+        }
+        const eventCutoff = getEventChecklistCutoff(eventAt);
+        if (checklistItems.length > 0 && eventCutoff && eventCutoff.getTime() <= Date.now()) {
+          throw new Error("Jam acara harus lebih dari 30 menit dari sekarang agar Staff masih memiliki waktu untuk mengirim checklist.");
+        }
         const assignments = checklistItems.length > 0 ? groupChecklistItemsByAssignee(checklistItems) : (() => {
           const staffId = input.staffId?.trim() ?? "";
           const staffName = input.staffName?.trim() ?? "";
@@ -2039,6 +2060,7 @@ export const appRouter = router({
               departmentId: assignment.departmentId,
               createdByAdminEmail: ctx.user.email?.trim().toLowerCase() || null,
               dueDate: input.dueDate,
+              eventAt,
               priority: input.priority,
               status: "Belum Mulai",
               isRecurring: input.isRecurring || 0,
@@ -2079,6 +2101,9 @@ export const appRouter = router({
         if (ctx.user.role !== "admin") {
           const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
           if (!isTaskAssignedToStaff(task, ctx.user, profile)) throw new Error("Anda tidak memiliki akses ke checklist ini");
+          assertStaffChecklistEventOpen(task);
+        } else {
+          await assertAdminCanReviewTask(db, ctx.user, task);
         }
         await db.update(taskChecklistItems).set({ status: input.status, checkedAt: new Date(), checkedBy: String(ctx.user.id) }).where(eq(taskChecklistItems.id, input.id));
         return { success: true };
@@ -2095,6 +2120,9 @@ export const appRouter = router({
         if (ctx.user.role !== "admin") {
           const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
           if (!isTaskAssignedToStaff(existingTask, ctx.user, profile)) throw new Error("Anda tidak memiliki akses ke tugas ini");
+          assertStaffChecklistEventOpen(existingTask);
+        } else {
+          await assertAdminCanReviewTask(db, ctx.user, existingTask);
         }
         const checklist = await db.select().from(taskChecklistItems).where(eq(taskChecklistItems.taskId, input.id));
         if (checklist.length > 0 && checklist.some((item) => item.status !== "Ready")) {
@@ -2115,6 +2143,7 @@ export const appRouter = router({
           kpiTimelinessScore: 0,
           kpiResponsivenessScore: 0,
           kpiDocumentationScore: 0,
+          submittedAt: existingTask.submittedAt ?? new Date(),
         }).where(eq(tasks.id, input.id));
         return { success: true };
       }),
@@ -2250,6 +2279,9 @@ export const appRouter = router({
           if (!isTaskAssignedToStaff(task, ctx.user, profile)) {
             throw new Error("Anda tidak memiliki akses ke tugas ini");
           }
+          assertStaffChecklistEventOpen(task);
+        } else {
+          await assertAdminCanReviewTask(db, ctx.user, task);
         }
 
         const submittedPhotoUrl = preserveTaskProofLink(input.proofPhotoUrl);
@@ -2278,6 +2310,7 @@ export const appRouter = router({
         // External links remain exactly as entered by staff so Admin can copy and
         // open the same URL. Uploaded data URLs are replaced with their stable
         // internal storage path above.
+        if (ctx.user.role !== "admin") assertStaffChecklistEventOpen(task);
         await db.update(tasks).set({ proofPhotoUrl: preserveTaskProofLink(photoUrl) }).where(eq(tasks.id, input.id));
         return { success: true, message: "Bukti foto tugas berhasil disimpan" };
       }),

@@ -187,6 +187,8 @@ export const tasks = mysqlTable("tasks", {
   kpiCreativityScore: int("kpiCreativityScore").default(0), // 1-5 Kreativitas
   adminReviewNotes: text("adminReviewNotes"),
   proofPhotoUrl: text("proofPhotoUrl"),
+  eventAt: timestamp("eventAt"), // Waktu mulai acara UTC; batas pengumpulan checklist adalah 30 menit sebelumnya
+  submittedAt: timestamp("submittedAt"), // Waktu pertama kali staff mengirim checklist untuk review
   adminEstimatedDueDate: varchar("adminEstimatedDueDate", { length: 64 }),
   revisionCount: int("revisionCount").default(0).notNull(),
   kpiQualityScore: int("kpiQualityScore").default(0).notNull(),

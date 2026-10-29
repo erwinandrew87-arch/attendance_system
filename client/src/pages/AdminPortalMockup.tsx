@@ -16,6 +16,7 @@ import { matchesAdminTaskStatusFilter } from "@/lib/adminTaskStatusFilter";
 import { formatPeriodLabel, taskMatchesPeriod } from "@/lib/taskPeriod";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
+import { getChecklistDisciplineStats, getJakartaDateTimeLocalInput } from "@shared/eventChecklistDiscipline";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import { BrandLogo } from "@/components/BrandLogo";
 import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
@@ -92,6 +93,7 @@ const emptyAdminTaskForm: AdminTaskFormState = {
   routineFrequency: "Mingguan",
   routineDetail: "Setiap Senin",
   isRoutine: false,
+  eventAt: "",
   checklistItems: [],
 };
 
@@ -926,6 +928,7 @@ export default function AdminPortalMockup() {
       });
       const reviewed = staffTasks.filter((task: any) => !task.isDelayedForOther && task.status !== "Tertunda" && isAdminReviewedTask(task));
       const completedTasks = staffTasks.filter((task: any) => task.status === "Selesai");
+      const checklistDiscipline = getChecklistDisciplineStats(staffTasks, { startDate: kinerjaStartDate, endDate: kinerjaEndDate });
       const kpiValues = reviewed.map((task: any) => Number(String(task.kpiScore).split("/")[0])).filter((score) => Number.isFinite(score) && score >= 0 && score <= 5);
       const kpiPercent = kpiValues.length ? Math.round((kpiValues.reduce((sum, score) => sum + score, 0) / kpiValues.length) / 5 * 100) : null;
       const status = kpiPercent === null ? "Belum Dinilai" : kpiPercent >= 80 ? "Baik" : kpiPercent >= 60 ? "Perlu Dipantau" : "Perlu Tindak Lanjut";
@@ -945,10 +948,17 @@ export default function AdminPortalMockup() {
         documentationPercent: averageMetricPercent(reviewed, "kpiDocumentationScore"),
         communicationPercent: averageMetricPercent(reviewed, "kpiCommunicationScore"),
         creativityPercent: averageMetricPercent(reviewed, "kpiCreativityScore"),
+        checklistDisciplinePercent: checklistDiscipline.percent,
+        checklistDisciplineTimely: checklistDiscipline.timely,
+        checklistDisciplineTotal: checklistDiscipline.total,
         status,
       };
     });
   }, [kinerjaStaff, kinerjaPeriodTasks]);
+  const checklistDisciplineAlerts = useMemo(
+    () => kinerjaReportRows.filter((row) => row.checklistDisciplinePercent !== null && row.checklistDisciplinePercent < 50),
+    [kinerjaReportRows],
+  );
   const kinerjaTaskReportItems = (tasks: any[]): KinerjaStaffTaskReportItem[] => tasks.map((task: any) => ({
     title: String(task.title ?? task.name ?? "Tugas tanpa judul"),
     status: String(task.status ?? "Belum Dinilai"),
@@ -1542,11 +1552,14 @@ export default function AdminPortalMockup() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard icon={UsersRound} label="Staff dalam laporan" value={String(kinerjaReportRows.length)} detail="Mengikuti data Kelola Karyawan" tone="gold" />
                 <MetricCard icon={CheckCircle2} label="Staff sudah dinilai" value={String(kinerjaReportRows.filter((row) => row.reviewedTasks > 0).length)} detail="Minimal satu tugas direview admin" tone="green" />
                 <MetricCard icon={BarChart3} label="KPI rata-rata" value={(() => { const values = kinerjaReportRows.map((row) => row.kpiPercent).filter((value): value is number => value !== null); return values.length ? `${Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)}%` : "0%"; })()} detail="Belum dinilai tetap 0%" tone="blue" />
+                <MetricCard icon={AlertTriangle} label="Disiplin checklist <50%" value={String(checklistDisciplineAlerts.length)} detail="Butuh perhatian Admin" tone={checklistDisciplineAlerts.length > 0 ? "purple" : "green"} />
               </div>
+
+              {checklistDisciplineAlerts.length > 0 && <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"><div className="flex flex-wrap items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" />Perlu perhatian: disiplin checklist acara di bawah 50%</div><p className="mt-1 text-xs leading-5 text-rose-800">{checklistDisciplineAlerts.map((row) => `${row.name} (${row.checklistDisciplinePercent}% · ${row.checklistDisciplineTimely}/${row.checklistDisciplineTotal} tepat waktu)`).join(" · ")}. Nilai ini berdiri sendiri dari KPI tugas dan dihitung setelah batas pengumpulan acara lewat.</p></div>}
 
               <Card className="border-amber-100/90 bg-white/90 shadow-[0_14px_35px_rgba(51,39,20,0.06)]">
                 <CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
@@ -1559,7 +1572,7 @@ export default function AdminPortalMockup() {
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="hidden overflow-x-auto lg:block">
-                    <table className="w-full min-w-[1500px] text-sm">
+                    <table className="w-full min-w-[1640px] text-sm">
                       <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
                         <tr>
                           <th className="px-5 py-4 font-medium">Staff</th>
@@ -1568,6 +1581,7 @@ export default function AdminPortalMockup() {
                           <th className="px-5 py-4 font-medium">Kualitas</th>
                           <th className="px-5 py-4 font-medium">Responsivitas</th>
                           <th className="px-5 py-4 font-medium">Dokumentasi</th>
+                          <th className="px-5 py-4 font-medium">Disiplin Checklist</th>
                           <th className="px-5 py-4 font-medium">Komunikasi</th>
                           <th className="px-5 py-4 font-medium">Kreativitas</th>
                           <th className="px-5 py-4 font-medium">Kehadiran</th>
@@ -1578,7 +1592,7 @@ export default function AdminPortalMockup() {
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {kinerjaReportRows.length === 0 ? (
-                          <tr><td colSpan={12} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
+                          <tr><td colSpan={13} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
                         ) : kinerjaReportRows.map((row) => (
                           <tr key={row.name} className="align-top hover:bg-amber-50/30">
                             <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p></div></div></td>
@@ -1587,6 +1601,7 @@ export default function AdminPortalMockup() {
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.qualityPercent)}</td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.responsivenessPercent)}</td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.documentationPercent)}</td>
+                            <td className="px-5 py-4"><span className={row.checklistDisciplinePercent !== null && row.checklistDisciplinePercent < 50 ? "font-semibold text-rose-700" : "font-medium text-violet-800"}>{formatReportPercent(row.checklistDisciplinePercent)}</span><p className="mt-1 text-xs text-slate-400">{row.checklistDisciplineTotal > 0 ? `${row.checklistDisciplineTimely}/${row.checklistDisciplineTotal} tepat waktu` : "Belum ada acara"}</p></td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.communicationPercent)}</td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.creativityPercent)}</td>
                             <td className="px-5 py-4"><span className="font-semibold text-emerald-700">{row.attendance}</span><p className="mt-1 text-xs text-slate-400">{row.presentDays} hadir · {row.lateDays} terlambat</p></td>
@@ -1616,6 +1631,7 @@ export default function AdminPortalMockup() {
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Kualitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.qualityPercent)}</p></div>
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Responsivitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.responsivenessPercent)}</p></div>
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Dokumentasi</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.documentationPercent)}</p></div>
+                          <div className={`rounded-xl p-3 ${row.checklistDisciplinePercent !== null && row.checklistDisciplinePercent < 50 ? "bg-rose-50" : "bg-violet-50"}`}><p className="text-slate-500">Disiplin checklist</p><p className={`mt-1 font-semibold ${row.checklistDisciplinePercent !== null && row.checklistDisciplinePercent < 50 ? "text-rose-700" : "text-violet-800"}`}>{formatReportPercent(row.checklistDisciplinePercent)}</p><p className="mt-1 text-[10px] text-slate-500">{row.checklistDisciplineTotal > 0 ? `${row.checklistDisciplineTimely}/${row.checklistDisciplineTotal} tepat waktu` : "Belum ada acara"}</p></div>
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Komunikasi</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.communicationPercent)}</p></div>
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Kreativitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.creativityPercent)}</p></div>
                         </div>
@@ -2733,7 +2749,7 @@ export default function AdminPortalMockup() {
             const selectedAssigneeDepartment = getDepartmentName(selectedAssignee, departmentsQuery.data ?? []);
             const setTaskMode = (routine: boolean) => {
               setTaskKind(routine ? "Rutin" : "Sekali jalan");
-              setTaskForm((current) => ({ ...current, isRoutine: routine }));
+              setTaskForm((current) => ({ ...current, isRoutine: routine, ...(routine ? { checklistItems: [], eventAt: "" } : {}) }));
             };
             const submitTask = (event: FormEvent<HTMLFormElement>) => {
               event.preventDefault();
@@ -2819,7 +2835,7 @@ export default function AdminPortalMockup() {
                       <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                           <div><Label className="text-sm font-semibold text-violet-950">Checklist kebutuhan acara per staff</Label><p className="mt-1 text-xs leading-5 text-violet-800">Setiap baris dikirim sebagai checklist tugas ke staff yang dipilih. Contoh: Soundsystem → Erwin, Multimedia → Reynhard, Support → Ida.</p></div>
-                          <Button type="button" size="sm" variant="outline" className="border-violet-300 text-violet-900 hover:bg-white" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: [...(current.checklistItems ?? []), { categoryName: selectedTaskAdminCategory || "Umum", subCategoryName: selectedTaskAdminSubCategory || "", itemName: "", staffId: "", staffName: "" }] }))}>+ Tambah Item</Button>
+                          <Button type="button" size="sm" variant="outline" disabled={isRoutine} className="border-violet-300 text-violet-900 hover:bg-white disabled:opacity-50" onClick={() => setTaskForm((current) => ({ ...current, eventAt: current.eventAt || getJakartaDateTimeLocalInput(), checklistItems: [...(current.checklistItems ?? []), { categoryName: selectedTaskAdminCategory || "Umum", subCategoryName: selectedTaskAdminSubCategory || "", itemName: "", staffId: "", staffName: "" }] }))}>+ Tambah Item</Button>
                         </div>
                         {(taskForm.checklistItems ?? []).length > 0 ? <div className="mt-4 space-y-2">{(taskForm.checklistItems ?? []).map((item, index) => <div key={index} className="grid gap-2 rounded-xl border border-violet-100 bg-white p-3 md:grid-cols-[0.9fr_0.9fr_1.2fr_1.2fr_auto]">
                           <Input value={item.categoryName} onChange={(event) => setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).map((row, rowIndex) => rowIndex === index ? { ...row, categoryName: event.target.value } : row) }))} placeholder="Bagian: Media" className="h-9 text-xs" />
@@ -2829,6 +2845,13 @@ export default function AdminPortalMockup() {
                           <Button type="button" size="sm" variant="outline" className="h-9 border-rose-200 text-rose-700" onClick={() => setTaskForm((current) => ({ ...current, checklistItems: (current.checklistItems ?? []).filter((_, rowIndex) => rowIndex !== index) }))}>Hapus</Button>
                         </div>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-violet-200 bg-white/70 p-3 text-xs text-violet-700">Belum ada checklist acara. Klik “Tambah Item”, tentukan bagian, staff penanggung jawab, dan item yang harus diperiksa.</p>}
                       </div>
+
+                      {(taskForm.checklistItems ?? []).length > 0 && <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
+                        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_1.2fr] sm:items-end">
+                          <div><Label className="text-sm font-semibold text-violet-950">Waktu mulai acara (WIB) *</Label><p className="mt-1 text-xs leading-5 text-violet-800">Staff hanya dapat mengubah checklist, unggah foto, dan mengirim bukti sampai 30 menit sebelum jam acara.</p></div>
+                          <div className="space-y-2"><Input type="datetime-local" min={getJakartaDateTimeLocalInput(new Date(Date.now() + 30 * 60 * 1000))} value={taskForm.eventAt} onChange={(event) => setTaskForm((current) => ({ ...current, eventAt: event.target.value, dueDate: event.target.value ? event.target.value.slice(0, 10) : current.dueDate }))} required /><p className="text-[11px] text-violet-700">Batas pengumpulan otomatis: 30 menit sebelum waktu di atas.</p></div>
+                        </div>
+                      </div>}
 
                       {!isRoutine ? (
                         <div className="space-y-2"><Label>Estimasi waktu selesai *</Label><Input type="date" value={taskForm.dueDate} onChange={(event) => setTaskForm((current) => ({ ...current, dueDate: event.target.value }))} required /></div>

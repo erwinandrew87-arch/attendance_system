@@ -18,6 +18,9 @@ const rows: KinerjaStaffReportRow[] = [
     documentationPercent: 75,
     communicationPercent: 80,
     creativityPercent: null,
+    checklistDisciplinePercent: 50,
+    checklistDisciplineTimely: 1,
+    checklistDisciplineTotal: 2,
     status: "Baik",
   },
 ];
@@ -33,6 +36,7 @@ describe("Kinerja Staff report helpers", () => {
     expect(csv).toContain("Nama Staff");
     expect(csv).toContain("Ketepatan Waktu");
     expect(csv).toContain("Dokumentasi");
+    expect(csv).toContain("Disiplin Checklist Acara");
     expect(csv).toContain('"Florence & Tim"');
     expect(csv).toContain('"Belum Dinilai"');
     expect(csv.split("\n")).toHaveLength(2);

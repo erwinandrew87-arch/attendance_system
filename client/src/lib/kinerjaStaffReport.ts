@@ -14,6 +14,9 @@ export type KinerjaStaffReportRow = {
   documentationPercent: number | null;
   communicationPercent: number | null;
   creativityPercent: number | null;
+  checklistDisciplinePercent: number | null;
+  checklistDisciplineTimely: number;
+  checklistDisciplineTotal: number;
   status: string;
 };
 
@@ -65,6 +68,7 @@ export function buildIndividualKinerjaStaffPrintHtml(
 ) {
   const metrics = [
     ["Kehadiran", Number.parseInt(row.attendance, 10) || 0],
+    ["Disiplin Checklist Acara", row.checklistDisciplinePercent ?? 0],
     ...individualMetricKeys.map((key) => [reportMetricLabel[key], row[key] ?? 0] as const),
   ] as Array<readonly [string, number]>;
   const average = row.kpiPercent ?? 0;
@@ -90,12 +94,15 @@ function escapeHtml(value: unknown) {
 }
 
 export function buildKinerjaStaffCsv(rows: KinerjaStaffReportRow[], period: string) {
-  const headers = ["Nama Staff", "Jabatan/Divisi", "Periode", "Kehadiran Disiplin", "Hari Hadir", "Terlambat", "Tugas Selesai", "Total Tugas", "Tugas Dinilai", "KPI", ...Object.values(reportMetricLabel), "Status Kinerja"];
+  const headers = ["Nama Staff", "Jabatan/Divisi", "Periode", "Kehadiran Disiplin", "Disiplin Checklist Acara", "Checklist Tepat Waktu", "Total Checklist Dinilai", "Hari Hadir", "Terlambat", "Tugas Selesai", "Total Tugas", "Tugas Dinilai", "KPI", ...Object.values(reportMetricLabel), "Status Kinerja"];
   const body = rows.map((row) => [
     row.name,
     row.role,
     period,
     row.attendance,
+    formatReportPercent(row.checklistDisciplinePercent),
+    row.checklistDisciplineTimely,
+    row.checklistDisciplineTotal,
     row.presentDays,
     row.lateDays,
     row.completedTasks,
@@ -120,7 +127,7 @@ export function buildKinerjaStaffPrintHtml(rows: KinerjaStaffReportRow[], period
   const totalTasks = rows.reduce((acc, r) => acc + r.totalTasks, 0);
 
   const metricHeaders = Object.values(reportMetricLabel).map((label) => `<th>${escapeHtml(label)}</th>`).join("");
-  const tableRows = rows.map((row) => `<tr><td><strong>${escapeHtml(row.name)}</strong><br><span class="muted">${escapeHtml(row.role)}</span></td><td>${escapeHtml(row.attendance)}</td><td>${row.presentDays}</td><td>${row.lateDays}</td><td>${row.completedTasks}/${row.totalTasks}</td><td><strong>${escapeHtml(formatReportPercent(row.kpiPercent))}</strong></td>${[row.timelinessPercent, row.qualityPercent, row.responsivenessPercent, row.documentationPercent, row.communicationPercent, row.creativityPercent].map((value) => `<td>${escapeHtml(formatReportPercent(value))}</td>`).join("")}<td><span class="status">${escapeHtml(row.status)}</span></td></tr>`).join("");
+  const tableRows = rows.map((row) => `<tr><td><strong>${escapeHtml(row.name)}</strong><br><span class="muted">${escapeHtml(row.role)}</span></td><td>${escapeHtml(row.attendance)}</td><td>${escapeHtml(formatReportPercent(row.checklistDisciplinePercent))}<br><span class="muted">${row.checklistDisciplineTimely}/${row.checklistDisciplineTotal} tepat waktu</span></td><td>${row.presentDays}</td><td>${row.lateDays}</td><td>${row.completedTasks}/${row.totalTasks}</td><td><strong>${escapeHtml(formatReportPercent(row.kpiPercent))}</strong></td>${[row.timelinessPercent, row.qualityPercent, row.responsivenessPercent, row.documentationPercent, row.communicationPercent, row.creativityPercent].map((value) => `<td>${escapeHtml(formatReportPercent(value))}</td>`).join("")}<td><span class="status">${escapeHtml(row.status)}</span></td></tr>`).join("");
 
   const summaryCards = `
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px;">
@@ -169,5 +176,5 @@ export function buildKinerjaStaffPrintHtml(rows: KinerjaStaffReportRow[], period
     return `<div class="card"><h3 style="margin:0 0 6px;font-size:14px;color:#17233d;">${escapeHtml(row.name)} · Semua Tugas (${tasks.length})</h3><p style="margin:0 0 12px;">Seluruh tugas yang masuk dalam periode laporan, termasuk status dan nilai review.</p><table><thead><tr><th>Pekerjaan &amp; Status</th><th>Deadline</th><th>Selesai Aktual</th><th>Poin</th><th>Catatan / Review Atasan</th></tr></thead><tbody>${taskRows || `<tr><td colspan="5">Tidak ada tugas dalam periode yang dipilih.</td></tr>`}</tbody></table></div>`;
   }).join("") : "";
 
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kinerja Staff Dashboard - Puri Intergen Church Work Force</title><style>body{font-family:Arial,sans-serif;color:#172033;padding:28px;background:#f8fafc}h1{margin:0 0 4px;color:#0f172a;font-size:22px}p{margin:4px 0;color:#64748b;font-size:12px}.meta{display:flex;justify-content:space-between;border-bottom:2px solid #d97706;padding-bottom:16px;margin-bottom:20px;background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05);margin-bottom:20px}table{border-collapse:collapse;width:100%;font-size:10px;background:#fff}th{background:#fff7df;color:#7c4a03;text-align:left;padding:8px;border:1px solid #ead9b0}td{padding:8px;border:1px solid #e2e8f0;vertical-align:top}tr:nth-child(even){background:#fffdf7}.muted{color:#64748b;font-size:9px}.status{display:inline-block;padding:3px 6px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:600}.footer{margin-top:18px;font-size:10px;color:#94a3b8}@media print{body{padding:10px;background:#fff}thead{display:table-header-group}.card{box-shadow:none;border:1px solid #e2e8f0}}</style></head><body><div class="meta"><div><h1>Puri Intergen Church Work Force</h1><p>Dashboard Laporan Kinerja Staff &amp; Analitik Operasional</p></div><div style="text-align:right;"><p><strong>Periode:</strong> ${escapeHtml(period)}</p><p><strong>Dicetak:</strong> ${escapeHtml(generatedAt)}</p></div></div>${summaryCards}<div class="card"><h3 style="margin:0 0 12px;font-size:14px;color:#17233d;">Grafik Perbandingan Kinerja Staff (KPI %)</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">${visualBars}</div></div><div class="card"><h3 style="margin:0 0 12px;font-size:14px;color:#17233d;">Tabel Rincian Kinerja &amp; Indikator Staff</h3><table><thead><tr><th>Staff</th><th>Kehadiran</th><th>Hadir</th><th>Terlambat</th><th>Tugas Selesai</th><th>KPI</th>${metricHeaders}<th>Status</th></tr></thead><tbody>${tableRows || `<tr><td colspan="${7 + Object.keys(reportMetricLabel).length}">Belum ada data kinerja staff.</td></tr>`}</tbody></table></div>${taskSections}<div class="footer">Catatan: Laporan ini dihasilkan otomatis oleh sistem Puri Intergen Church Work Force. KPI dihitung berdasarkan 6 indikator utama (Ketepatan Waktu, Kualitas, Responsivitas, Dokumentasi, Komunikasi, Kreativitas) dengan pengecualian tugas Tertunda. Tugas berstatus Tertunda tidak masuk penilaian.</div></body></html>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kinerja Staff Dashboard - Puri Intergen Church Work Force</title><style>body{font-family:Arial,sans-serif;color:#172033;padding:28px;background:#f8fafc}h1{margin:0 0 4px;color:#0f172a;font-size:22px}p{margin:4px 0;color:#64748b;font-size:12px}.meta{display:flex;justify-content:space-between;border-bottom:2px solid #d97706;padding-bottom:16px;margin-bottom:20px;background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05);margin-bottom:20px}table{border-collapse:collapse;width:100%;font-size:10px;background:#fff}th{background:#fff7df;color:#7c4a03;text-align:left;padding:8px;border:1px solid #ead9b0}td{padding:8px;border:1px solid #e2e8f0;vertical-align:top}tr:nth-child(even){background:#fffdf7}.muted{color:#64748b;font-size:9px}.status{display:inline-block;padding:3px 6px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:600}.footer{margin-top:18px;font-size:10px;color:#94a3b8}@media print{body{padding:10px;background:#fff}thead{display:table-header-group}.card{box-shadow:none;border:1px solid #e2e8f0}}</style></head><body><div class="meta"><div><h1>Puri Intergen Church Work Force</h1><p>Dashboard Laporan Kinerja Staff &amp; Analitik Operasional</p></div><div style="text-align:right;"><p><strong>Periode:</strong> ${escapeHtml(period)}</p><p><strong>Dicetak:</strong> ${escapeHtml(generatedAt)}</p></div></div>${summaryCards}<div class="card"><h3 style="margin:0 0 12px;font-size:14px;color:#17233d;">Grafik Perbandingan Kinerja Staff (KPI %)</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">${visualBars}</div></div><div class="card"><h3 style="margin:0 0 12px;font-size:14px;color:#17233d;">Tabel Rincian Kinerja &amp; Indikator Staff</h3><table><thead><tr><th>Staff</th><th>Kehadiran</th><th>Disiplin Checklist</th><th>Hadir</th><th>Terlambat</th><th>Tugas Selesai</th><th>KPI</th>${metricHeaders}<th>Status</th></tr></thead><tbody>${tableRows || `<tr><td colspan="${8 + Object.keys(reportMetricLabel).length}">Belum ada data kinerja staff.</td></tr>`}</tbody></table></div>${taskSections}<div class="footer">Catatan: Laporan ini dihasilkan otomatis oleh sistem Puri Intergen Church Work Force. Disiplin Checklist Acara adalah indikator terpisah: jumlah penugasan checklist yang dikirim sebelum batas 30 menit dibandingkan seluruh penugasan yang batasnya telah lewat. KPI tetap dihitung dari 6 indikator utama. Tugas berstatus Tertunda tidak masuk penilaian.</div></body></html>`;
 }

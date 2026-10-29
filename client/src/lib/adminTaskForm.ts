@@ -23,6 +23,7 @@ export type AdminTaskFormState = {
   routineFrequency: RoutineFrequency;
   routineDetail: string;
   isRoutine: boolean;
+  eventAt: string;
   checklistItems?: EventChecklistItemDraft[];
 };
 
@@ -35,6 +36,7 @@ export type AdminTaskPayload = {
   staffId?: string;
   staffName?: string;
   isRecurring: number;
+  eventAt?: string;
   checklistItems?: EventChecklistItemDraft[];
 };
 
@@ -44,6 +46,7 @@ export function buildAdminTaskPayload(form: AdminTaskFormState, categoryId: numb
   const staffId = form.staffId.trim();
   const staffName = form.staffName.trim();
   const dueDate = (form.isRoutine ? form.routineStartDate : form.dueDate).trim();
+  const eventAt = form.eventAt.trim();
   const subCategoryNote = form.subCategoryName?.trim() ? `\nSubkategori: ${form.subCategoryName.trim()}.` : "";
   const checklistItems = (form.checklistItems ?? [])
     .filter((item) => item.itemName.trim())
@@ -65,6 +68,12 @@ export function buildAdminTaskPayload(form: AdminTaskFormState, categoryId: numb
   if (checklistItems.some((item) => !item.staffId || !item.staffName)) {
     throw new Error("Pilih staff penanggung jawab untuk setiap item checklist acara.");
   }
+  if (checklistItems.length > 0 && form.isRoutine) {
+    throw new Error("Checklist acara hanya tersedia untuk tugas sekali jalan.");
+  }
+  if (checklistItems.length > 0 && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(eventAt)) {
+    throw new Error("Tentukan tanggal dan jam mulai acara untuk checklist.");
+  }
 
   const routineNotes = form.isRoutine
     ? `\n\nJadwal rutin: ${form.routineFrequency} — ${form.routineDetail.trim() || "sesuai pengaturan"}.` +
@@ -79,6 +88,7 @@ export function buildAdminTaskPayload(form: AdminTaskFormState, categoryId: numb
     priority: form.priority,
     ...(staffId && staffName ? { staffId, staffName } : {}),
     isRecurring: form.isRoutine ? 1 : 0,
+    ...(checklistItems.length > 0 ? { eventAt } : {}),
     ...(checklistItems.length > 0 ? { checklistItems } : {}),
   };
 }
