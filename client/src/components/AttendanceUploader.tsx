@@ -32,6 +32,7 @@ interface ProcessingResult {
     date_range_start: string;
     date_range_end: string;
     total_days: number;
+    calendar_days?: number;
     name_matching?: {
       directory_available: boolean;
       matched_count: number;
@@ -341,6 +342,11 @@ export default function AttendanceUploader() {
                   <p className="mt-1 text-sm text-slate-600">
                     Berhasil memproses <span className="font-semibold text-slate-900">{result.summary?.total_employees ?? 0} karyawan</span> untuk rentang {result.summary?.date_range_start} sampai {result.summary?.date_range_end}.
                   </p>
+                  {result.summary && (
+                    <p className="mt-1 text-sm text-slate-600">
+                      {result.summary.total_days} hari kerja (Senin–Jumat){result.summary.calendar_days !== undefined ? ` dari ${result.summary.calendar_days} hari kalender` : ""}. Rekap Excel: Disiplin = tepat waktu ÷ hari kerja; akhir pekan tidak dihitung.
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3">

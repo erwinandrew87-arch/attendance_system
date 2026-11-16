@@ -6,6 +6,9 @@ describe("staff directory filtering", () => {
     expect(isDemoStaffRecord({ personName: "Staff Demo", accessCode: "EMP-4N0W3N" })).toBe(true);
     expect(isDemoStaffRecord({ name: "Staff Demo" })).toBe(true);
     expect(isDemoStaffRecord({ personName: "Staff Demonstrator", accessCode: "EMP-REAL" })).toBe(false);
+    expect(isDemoStaffRecord({ personName: "Staff Demo EMP-TV02IS" })).toBe(true);
+    expect(isDemoStaffRecord({ personName: "Staff Demo (EMP-TV02IS)" })).toBe(true);
+    expect(isDemoStaffRecord({ personName: "Owen", accessCode: "EMP-4NOW3N" })).toBe(false);
   });
 
   it("keeps real staff records and removes only the demo record", () => {

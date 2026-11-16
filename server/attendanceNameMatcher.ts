@@ -103,6 +103,26 @@ export function matchAttendanceName(
 
   // Handle explicit alias mapping: Setiawan = Iwan, Zakaria = Zacharia / Zakarian
   const normClean = normalizeAttendanceName(cleanedName);
+  const exactEntries = directory.filter(entry => normalizeAttendanceName(entry.personName) === normClean);
+  if (exactEntries.length === 1) {
+    const entry = exactEntries[0];
+    return {csvName, status: "exact", personId: entry.personId ?? undefined, personName: entry.personName, score: 1, candidates: [{personId: entry.personId ?? undefined, personName: entry.personName, score: 1}]};
+  }
+  if (exactEntries.length > 1) {
+    return {csvName, status: "ambiguous", score: 1, candidates: exactEntries.map(entry => ({personId: entry.personId ?? undefined, personName: entry.personName, score: 1}))};
+  }
+  // Existing reports use Ida for the registered Idawanti profile. Only accept a
+  // unique profile; this is not general substring matching for arbitrary names.
+  if (normClean === "ida") {
+    const entries = directory.filter(entry => normalizeAttendanceName(entry.personName).split(" ")[0] === "idawanti");
+    if (entries.length === 1) {
+      const entry = entries[0];
+      return {csvName, status: "exact", personId: entry.personId ?? undefined, personName: entry.personName, score: 1, candidates: [{personId: entry.personId ?? undefined, personName: entry.personName, score: 1}]};
+    }
+    if (entries.length > 1) {
+      return {csvName, status: "ambiguous", score: 1, candidates: entries.map(entry => ({personId: entry.personId ?? undefined, personName: entry.personName, score: 1}))};
+    }
+  }
   if (normClean === "iwan" || normClean.includes("setiawan")) {
     const setiawanEntry = directory.find(e => normalizeAttendanceName(e.personName).includes("setiawan"));
     if (setiawanEntry) {

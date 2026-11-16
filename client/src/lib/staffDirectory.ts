@@ -4,13 +4,12 @@ type StaffRecord = {
   accessCode?: string | null;
 };
 
-const DEMO_STAFF_NAME = "staff demo";
 const DEMO_STAFF_ACCESS_CODE = "emp-4n0w3n";
 
 export function isDemoStaffRecord(record: StaffRecord): boolean {
   const name = String(record.personName ?? record.name ?? "").trim().toLowerCase();
   const accessCode = String(record.accessCode ?? "").trim().toLowerCase();
-  return name === DEMO_STAFF_NAME || accessCode === DEMO_STAFF_ACCESS_CODE;
+  return /^staff demo(?:\b|\()/i.test(name) || accessCode === DEMO_STAFF_ACCESS_CODE;
 }
 
 export function filterRealStaffRecords<T extends StaffRecord>(records: T[]): T[] {

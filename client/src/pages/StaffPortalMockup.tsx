@@ -22,6 +22,8 @@ import {
 import { groupStaffTasksByDate, type StaffTaskCalendarItem } from "@/lib/staffTaskCalendar";
 import { completedTaskMatchesPeriod, formatPeriodLabel } from "@/lib/taskPeriod";
 import { getTodayDateInputValue } from "@/lib/dateDefaults";
+import { ATTENDANCE_FORMULA_DESCRIPTION, ATTENDANCE_UNMAPPED_DESCRIPTION, buildStaffAttendanceView } from "@/lib/attendanceDisplay";
+import { normalizeAttendanceDate } from "@shared/attendancePolicy";
 import { dedupeStaffProfiles } from "@/lib/staffDirectory";
 import { getStaffTaskStatusLabel, matchesStaffTaskStatusFilter, STAFF_TASK_STATUS_FILTERS, type StaffTaskStatusFilter } from "@/lib/staffTaskStatusFilter";
 import { getStaffTaskDepartmentOptions, getStaffTaskDepartmentValidationMessage, parseStaffTaskDepartmentId } from "@/lib/staffTaskRouting";
@@ -185,6 +187,7 @@ function formatAttendanceDate(date: string) {
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "Hadir") return <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">{status}</Badge>;
+  if (status === "Tidak Hadir") return <Badge className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">{status}</Badge>;
   return <Badge className="border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50">{status}</Badge>;
 }
 
@@ -238,9 +241,9 @@ function StaffPortalDashboard() {
   useEffect(() => {
     const rangeStart = attendanceQuery.data?.dateRange?.start;
     if (!attendanceQuery.data?.datasetAvailable || !rangeStart || hasSyncedInitialAttendanceMonth) return;
-    const [day, month, year] = rangeStart.split("/");
-    if (!day || !month || !year) return;
-    const datasetMonth = `${year}-${month.padStart(2, "0")}`;
+    const isoStart = normalizeAttendanceDate(rangeStart);
+    if (!isoStart) return;
+    const datasetMonth = isoStart.slice(0, 7);
     setAttendanceMonth(datasetMonth);
     setHasSyncedInitialAttendanceMonth(true);
   }, [attendanceQuery.data?.datasetAvailable, attendanceQuery.data?.dateRange?.start, hasSyncedInitialAttendanceMonth]);
@@ -420,17 +423,15 @@ function StaffPortalDashboard() {
       await utils.tasks.listTasks.invalidate();
     },
   });
-  const liveRows = useMemo(() => (attendanceQuery.data?.attendance ?? []).map((row) => ({
+  const attendanceView = useMemo(() => buildStaffAttendanceView(isLive ? attendanceQuery.data : undefined, attendancePeriod), [isLive, attendanceQuery.data, attendancePeriod]);
+  const rows = useMemo(() => attendanceView.records.map(row => ({
     date: formatAttendanceDate(row.date),
-    in: row.check_in,
-    out: row.check_out,
-    total: formatDuration(row.check_in, row.check_out),
-    status: row.check_in === "-" ? "Tidak hadir" : row.check_out === "-" ? "Perlu perhatian" : "Hadir",
-  })), [attendanceQuery.data?.attendance]);
-  const rows = isLive ? liveRows : [];
-  const presentDays = rows.filter((row) => row.status === "Hadir").length;
-  const attentionDays = rows.filter((row) => row.status === "Perlu perhatian").length;
-  const absentDays = rows.filter((row) => row.status === "Tidak hadir").length;
+    in: row.checkIn,
+    out: row.checkOut,
+    total: formatDuration(row.checkIn, row.checkOut),
+    status: attendanceView.attendanceMatched ? row.status : "Belum terpetakan",
+  })), [attendanceView.records, attendanceView.attendanceMatched]);
+  const { presentDays, onTimeDays, lateDays, absentDays, incompleteDays: attentionDays, totalDays, attendanceRate, disciplineRate } = attendanceView;
   const staffTasks = (taskListQuery.data ?? []) as StaffTaskCalendarItem[];
   const filteredStaffTasks = useMemo(
     () => staffTasks.filter((task) => matchesStaffTaskStatusFilter(task.status, staffTaskStatusFilter)),
@@ -494,7 +495,7 @@ function StaffPortalDashboard() {
   const leaveDayCount = leaveStart && leaveEnd ? Math.max(1, Math.floor((Date.parse(leaveEnd) - Date.parse(leaveStart)) / 86400000) + 1) : 0;
   const liveProfileMapped = attendanceQuery.data?.profileMapped === true;
   const liveDatasetAvailable = attendanceQuery.data?.datasetAvailable === true;
-  const liveAttendanceMatched = attendanceQuery.data?.attendanceMatched === true || (attendanceQuery.data?.attendance?.length ?? 0) > 0;
+  const liveAttendanceMatched = attendanceQuery.data?.attendanceMatched === true || (attendanceQuery.data?.attendanceMatched === undefined && attendanceView.presentDays > 0);
 
   const toggleGroup = (groupName: string) => {
     setOpenGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
@@ -595,7 +596,7 @@ function StaffPortalDashboard() {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <div>
                 <p className="font-semibold">Dataset absensi sudah tersedia, tetapi belum ada baris yang cocok dengan profil Anda.</p>
-                <p className="mt-1 text-xs leading-5 text-amber-800">Sistem sudah mencoba mencocokkan Person ID dan nama staff. Minta Admin memastikan nama pada profil sama dengan nama di CSV, lalu unggah ulang dataset bila diperlukan.</p>
+                <p className="mt-1 text-xs leading-5 text-amber-800">{ATTENDANCE_UNMAPPED_DESCRIPTION}</p><p className="mt-1 text-xs leading-5 text-amber-800">Sistem sudah mencoba mencocokkan Person ID dan nama staff. Minta Admin memastikan nama pada profil sama dengan nama di CSV, lalu unggah ulang dataset bila diperlukan.</p>
               </div>
             </div>
           )}
@@ -1077,7 +1078,7 @@ function StaffPortalDashboard() {
                 <CardHeader className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base text-slate-900">Detail Kehadiran Bulanan</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Riwayat absensi {displayName} untuk satu periode bulan.</p>
+                    <p className="mt-1 text-xs text-slate-500">Riwayat absensi {displayName} pada {formatStaffCalendarMonth(attendanceMonth)}; hanya Senin–Jumat.</p>
                   </div>
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-1 sm:justify-start">
                     <Button type="button" variant="outline" className="h-8 w-8 border-transparent bg-transparent p-0 text-slate-600 hover:bg-white" onClick={() => {
@@ -1092,6 +1093,11 @@ function StaffPortalDashboard() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
+                  <div className="space-y-2 border-b border-slate-100 p-5 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-800">{attendanceView.available ? `${totalDays} hari kerja · ${presentDays} total hadir (termasuk terlambat) · ${onTimeDays} tepat waktu · ${lateDays} terlambat · ${attendanceView.attendanceMatched ? `${absentDays} tidak hadir` : "tidak hadir belum terverifikasi"} (${attentionDays} catatan perlu diperhatikan)` : "Dataset absensi belum tersedia"}</p>
+                    <p>{attendanceView.available ? `Kehadiran ${attendanceRate}% · Disiplin hadir ${disciplineRate}%` : "Kehadiran dan disiplin hadir belum dapat dihitung."}</p>
+                    <p className="leading-5">{ATTENDANCE_FORMULA_DESCRIPTION}</p>
+                  </div>
                   {attendanceQuery.isLoading ? (
                     <div className="p-8 text-center text-sm text-slate-500">Memuat detail kehadiran...</div>
                   ) : attendanceQuery.isError ? (
@@ -1221,7 +1227,7 @@ function StaffPortalDashboard() {
           {activeNav === "Riwayat" && (
             <div className="space-y-6">
               <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">
-                <CardHeader><CardTitle className="text-base text-slate-900">Riwayat Aktivitas & Kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Rekapitulasi lengkap seluruh catatan Anda di sistem.</p></CardHeader>
+                <CardHeader><CardTitle className="text-base text-slate-900">Riwayat Aktivitas & Kehadiran</CardTitle><p className="mt-1 text-xs text-slate-500">Catatan kehadiran Senin–Jumat pada {formatStaffCalendarMonth(attendanceMonth)}.</p></CardHeader>
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[680px] text-left text-sm">
@@ -1258,9 +1264,11 @@ function StaffPortalDashboard() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <Card className="border-violet-100 bg-gradient-to-br from-violet-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-violet-700">Poin KPI terkumpul</span><span className="rounded-xl bg-violet-100 p-2 text-violet-700"><Award className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{formatKpiScore(earnedKpiPoints, 1)}</p><p className="mt-1 text-xs text-violet-700">Dari {kpiScoredTasks.length} tugas yang dinilai</p></CardContent></Card>
                 <Card className="border-amber-100 bg-gradient-to-br from-amber-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-amber-800">Rata-rata KPI</span><span className="rounded-xl bg-amber-100 p-2 text-amber-700"><BarChart3 className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{kpiAverage ? `${formatKpiScore(kpiAverage)}/5` : "-"}</p><p className="mt-1 text-xs text-amber-700">Ketepatan, kualitas, dan review atasan</p></CardContent></Card>
-                <Card className="border-blue-100 bg-gradient-to-br from-blue-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-blue-800">Kehadiran periode</span><span className="rounded-xl bg-blue-100 p-2 text-blue-700"><CalendarCheck className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{presentDays}<span className="text-base font-normal text-slate-500">/{rows.length || 0}</span></p><p className="mt-1 text-xs text-blue-700">Hadir · {attentionDays} perlu perhatian · {absentDays} tidak hadir</p></CardContent></Card>
+                <Card className="border-blue-100 bg-gradient-to-br from-blue-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-blue-800">Kehadiran periode</span><span className="rounded-xl bg-blue-100 p-2 text-blue-700"><CalendarCheck className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{attendanceView.available ? presentDays : "—"}<span className="text-base font-normal text-slate-500">/{attendanceView.available ? totalDays : "—"} hari kerja</span></p><p className="mt-1 text-xs text-blue-700">{formatStaffCalendarMonth(attendanceMonth)}</p><p className="mt-1 text-xs text-blue-700">{attendanceView.available ? `Kehadiran ${attendanceRate}% · Disiplin hadir ${disciplineRate}%` : "Dataset absensi belum tersedia"}</p><p className="mt-1 text-xs text-blue-700">{attendanceView.available ? `${onTimeDays} tepat waktu · ${lateDays} terlambat · ${attendanceView.attendanceMatched ? `${absentDays} tidak hadir` : "tidak hadir belum terverifikasi"} (${attentionDays} perlu diperhatikan)` : ""}</p></CardContent></Card>
                 <Card className="border-emerald-100 bg-gradient-to-br from-emerald-50 to-white shadow-sm"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm text-emerald-800">Pengajuan & cuti</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><FileText className="h-4 w-4" /></span></div><p className="text-3xl font-semibold text-slate-950">{pendingLeaveCount}</p><p className="mt-1 text-xs text-emerald-700">Menunggu · {approvedLeaveCount} disetujui · saldo {leaveBalance} hari</p></CardContent></Card>
               </div>
+
+              <p className="mt-3 text-xs leading-5 text-slate-500">{ATTENDANCE_FORMULA_DESCRIPTION}</p>
 
               <div className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
                 <Card className="border-amber-100 bg-white/85 shadow-sm backdrop-blur-sm">

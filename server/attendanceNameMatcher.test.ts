@@ -63,6 +63,17 @@ describe("attendance name matcher", () => {
     ]).status).toBe("ambiguous");
     expect(matchAttendanceName("Unknown Person", directory).status).toBe("unmatched");
   });
+
+  it("keeps exact Lion S Zacharia identity ahead of the historical Zakaria alias", () => {
+    const profiles = [{personName: "Zakaria Immanuel"}, {personName: "Lion S Zacharia"}];
+    expect(matchAttendanceName("LION S ZACHARIA", profiles).personName).toBe("Lion S Zacharia");
+  });
+
+  it("maps the known Ida alias only to one registered Idawanti profile", () => {
+    expect(matchAttendanceName("IDA", [{personName: "Idawanti Grace Purba"}]).personName).toBe("Idawanti Grace Purba");
+    expect(matchAttendanceName("IDA", [{personName: "Idawanti Grace Purba"}, {personName: "Idawanti Sari"}]).status).toBe("ambiguous");
+    expect(matchAttendanceName("IDA", [{personName: "Ida"}, {personName: "Idawanti Grace Purba"}]).personName).toBe("Ida");
+  });
 });
 
 describe("AttendanceProcessor staff directory matching", () => {

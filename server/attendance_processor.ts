@@ -2,12 +2,16 @@ import ExcelJS from "exceljs";
 import XLSX from "xlsx";
 import { parse } from "csv-parse/sync";
 import {
-  buildAttendanceNameMatches,
   matchAttendanceName,
   normalizeAttendanceName,
   type AttendanceNameMatch,
   type AttendanceStaffDirectoryEntry,
 } from "./attendanceNameMatcher";
+import {
+  getAttendanceWorkdays,
+  normalizeAttendanceTime,
+  summarizeAttendance,
+} from "../shared/attendancePolicy";
 
 const thinBorder: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FFD7D1C7" } },
@@ -38,6 +42,8 @@ export class AttendanceProcessor {
   private dateRange: string[] = [];
   private staffDirectory: AttendanceStaffDirectoryEntry[];
   private nameMatches: AttendanceNameMatch[] = [];
+  private sourceEmployees = new Set<string>();
+  private sourceDates = new Set<string>();
 
   constructor(
     csvContent: string | Buffer,
@@ -64,8 +70,11 @@ export class AttendanceProcessor {
       const rows: Array<Record<string, string>> = [];
 
       for (const sheetName of workbook.SheetNames) {
+        // Generated recap sheets are metadata, never employee attendance input.
+        if (/rekap|summary/i.test(sheetName)) continue;
         const worksheet = workbook.Sheets[sheetName];
         const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: false }) as unknown[][];
+        const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: true }) as unknown[][];
         const normalizedMatrix = matrix.map((row) => row.map((cell) => String(cell ?? "").trim()));
         const headerIndex = normalizedMatrix.findIndex((row) => {
           const hasDate = row.some((cell) => /tanggal|date/i.test(cell));
@@ -91,11 +100,26 @@ export class AttendanceProcessor {
         }
         if (!employeeName) continue;
 
-        for (const row of normalizedMatrix.slice(headerIndex + 1)) {
-          const date = row[dateIndex]?.trim() ?? "";
-          const checkIn = row[checkInIndex]?.trim() ?? "";
-          const checkOut = row[checkOutIndex]?.trim() ?? "";
-          if (!date) continue;
+        for (let rowIndex = headerIndex + 1; rowIndex < normalizedMatrix.length; rowIndex += 1) {
+          const row = normalizedMatrix[rowIndex];
+          const rawRow = rawMatrix[rowIndex] ?? [];
+          const rawDate = rawRow[dateIndex];
+          const excelDate = typeof rawDate === "number" ? XLSX.SSF.parse_date_code(rawDate, { date1904: Boolean(workbook.Workbook?.WBProps?.date1904) }) : null;
+          const date = excelDate
+            ? `${String(excelDate.y).padStart(4, "0")}-${String(excelDate.m).padStart(2, "0")}-${String(excelDate.d).padStart(2, "0")}`
+            : row[dateIndex]?.trim() ?? "";
+          const clock = (index: number) => {
+            const raw = rawRow[index];
+            return typeof raw === "number" && raw >= 0 && raw < 1 ? normalizeAttendanceTime(raw) : row[index]?.trim() ?? "";
+          };
+          const checkIn = clock(checkInIndex);
+          const checkOut = clock(checkOutIndex);
+          const parsedDate = this.parseAttendanceDateTime(date, "00:00");
+          if (!parsedDate) continue;
+          if ((!this.startDate || parsedDate.dateStr >= this.startDate) && (!this.endDate || parsedDate.dateStr <= this.endDate)) {
+            this.sourceEmployees.add(employeeName);
+          }
+          this.sourceDates.add(parsedDate.dateStr);
           if (checkIn) rows.push({ Name: employeeName, Tanggal: date, Jam: checkIn, "Attendance Status": "Check-in" });
           if (checkOut) rows.push({ Name: employeeName, Tanggal: date, Jam: checkOut, "Attendance Status": "Check-out" });
         }
@@ -120,7 +144,7 @@ export class AttendanceProcessor {
     }
 
     const records = this.parseSourceRows();
-    if (!records.length) throw new Error("File absensi kosong atau tidak memiliki data yang dapat dibaca");
+    if (!records.length && !this.sourceDates.size) throw new Error("File absensi kosong atau tidak memiliki data yang dapat dibaca");
 
     const cleanedRecords = records.map((row) => {
       const cleaned: Record<string, string> = {};
@@ -131,7 +155,7 @@ export class AttendanceProcessor {
       return cleaned;
     });
 
-    const sample = cleanedRecords[0];
+    const sample = cleanedRecords[0] ?? { Name: "", Tanggal: "", Jam: "", "Attendance Status": "" };
     const keys = Object.keys(sample);
     const nameKey = keys.find((key) => /name|nama/i.test(key));
     const personIdKey = keys.find((key) => /person\s*id|employee\s*id/i.test(key));
@@ -167,17 +191,18 @@ export class AttendanceProcessor {
       parsed.push({ name, personId, date: dateStr, time: timeStr, fullTime, status });
     }
 
-    if (!parsed.length) throw new Error("Tidak ada data absensi valid yang dapat diproses");
+    if (!parsed.length && !this.sourceDates.size) throw new Error("Tidak ada data absensi valid yang dapat diproses");
 
     let filtered = parsed;
     if (this.startDate) filtered = filtered.filter((record) => record.date >= this.startDate!);
     if (this.endDate) filtered = filtered.filter((record) => record.date <= this.endDate!);
-    if (!filtered.length) {
+    const filteredSourceDates = Array.from(this.sourceDates).filter((date) => (!this.startDate || date >= this.startDate) && (!this.endDate || date <= this.endDate));
+    if (!filtered.length && !filteredSourceDates.length) {
       throw new Error(`Tidak ada data absensi dalam rentang tanggal ${this.startDate || minD} s/d ${this.endDate || maxD}`);
     }
 
-    const rawNames = Array.from(new Set(filtered.map((record) => record.name)));
-    this.nameMatches = buildAttendanceNameMatches(rawNames, this.staffDirectory);
+    const rawNames = Array.from(new Set([...filtered.map((record) => record.name), ...Array.from(this.sourceEmployees)]));
+    this.nameMatches = rawNames.map((name) => this.matchSourceEmployeeName(name));
     const canonicalNames = new Map(
       this.nameMatches
         .filter((match) => match.personName && match.status !== "ambiguous" && match.status !== "unmatched")
@@ -187,17 +212,54 @@ export class AttendanceProcessor {
       ...record,
       name: canonicalNames.get(record.name) ?? record.name,
     }));
-    this.minDate = this.startDate || filtered.reduce((min, record) => (record.date < min ? record.date : min), filtered[0].date);
-    this.maxDate = this.endDate || filtered.reduce((max, record) => (record.date > max ? record.date : max), filtered[0].date);
+    const periodDates = [...filtered.map((record) => record.date), ...filteredSourceDates].sort();
+    this.minDate = this.startDate || periodDates[0];
+    this.maxDate = this.endDate || periodDates.at(-1)!;
 
-    const curr = new Date(`${this.minDate}T00:00:00`);
-    const end = new Date(`${this.maxDate}T00:00:00`);
+    const curr = new Date(`${this.minDate}T00:00:00Z`);
+    const end = new Date(`${this.maxDate}T00:00:00Z`);
     while (curr <= end) {
       this.dateRange.push(curr.toISOString().slice(0, 10));
       curr.setUTCDate(curr.getUTCDate() + 1);
     }
 
-    this.employees = Array.from(new Set(this.records.map((record) => record.name))).sort((a, b) => a.localeCompare(b));
+    this.employees = Array.from(new Set(rawNames.map((name) => canonicalNames.get(name) ?? name))).sort((a, b) => a.localeCompare(b));
+  }
+
+  private matchSourceEmployeeName(name: string, directory = this.staffDirectory): AttendanceNameMatch {
+    const normalized = normalizeAttendanceName(name);
+    const exact = directory.filter((entry) => normalizeAttendanceName(entry.personName) === normalized);
+    // Exact identities must precede historical nickname aliases (e.g. Lion S Zacharia).
+    if (exact.length) {
+      return {
+        csvName: name,
+        status: exact.length === 1 ? "exact" : "ambiguous",
+        ...(exact.length === 1 ? { personName: exact[0].personName, personId: exact[0].personId ?? undefined } : {}),
+        score: 1,
+        candidates: exact.slice(0, 3).map((entry) => ({ personName: entry.personName, personId: entry.personId ?? undefined, score: 1 })),
+      };
+    }
+    const nameTokens = normalized.split(" ");
+    const familyAlias = (token: string) => /^(zakari|zachari)/.test(token);
+    const identityTokens = nameTokens.filter((token) => token.length > 1 && !familyAlias(token));
+    if (nameTokens.some(familyAlias) && !identityTokens.length) {
+      const aliasCandidates = directory.filter((entry) => normalizeAttendanceName(entry.personName).split(" ").some(familyAlias));
+      if (aliasCandidates.length > 1) {
+        return {
+          csvName: name, status: "ambiguous", score: 1,
+          candidates: aliasCandidates.slice(0, 3).map((entry) => ({ personName: entry.personName, personId: entry.personId ?? undefined, score: 1 })),
+        };
+      }
+    }
+    if (nameTokens.some(familyAlias) && identityTokens.length) {
+      // A surname alias cannot erase the other identity tokens and merge two people.
+      const safeDirectory = directory.filter((entry) => {
+        const tokens = normalizeAttendanceName(entry.personName).split(" ");
+        return identityTokens.some((token) => tokens.includes(token));
+      });
+      return matchAttendanceName(name, safeDirectory);
+    }
+    return matchAttendanceName(name, directory);
   }
 
   private parseAttendanceDateTime(rawDateValue: string, rawClockValue?: string) {
@@ -221,19 +283,16 @@ export class AttendanceProcessor {
       return null;
     }
 
-    const timeMatch = source.match(/(?:T| |^)(\d{1,2})[:.](\d{2})(?::\d{2})? *(AM|PM)?/i);
+    const timeMatch = source.match(/(?:T| |^)(\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:AM|PM)?)(?=$|\s|Z|[+-])/i);
     if (!timeMatch) return null;
-    let hours = Number(timeMatch[1]);
-    const minutes = Number(timeMatch[2]);
-    const meridiem = timeMatch[3]?.toUpperCase();
-    if (meridiem === "AM" && hours === 12) hours = 0;
-    if (meridiem === "PM" && hours < 12) hours += 12;
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59) return null;
+    const clock = normalizeAttendanceTime(timeMatch[1]);
+    if (clock === "-" || month < 1 || month > 12 || day < 1 || day > 31) return null;
 
     const dateStr = `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
-    const timeStr = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
-    const fullTime = new Date(`${dateStr}T${timeStr}:00`);
-    if (Number.isNaN(fullTime.getTime()) || fullTime.getFullYear() !== year || fullTime.getMonth() + 1 !== month || fullTime.getDate() !== day) {
+    // Preserve sub-minute precision, while keeping the existing HH:mm output for :00.
+    const timeStr = clock.endsWith(":00") ? clock.slice(0, 5) : clock;
+    const fullTime = new Date(`${dateStr}T${clock}Z`);
+    if (Number.isNaN(fullTime.getTime()) || fullTime.getUTCFullYear() !== year || fullTime.getUTCMonth() + 1 !== month || fullTime.getUTCDate() !== day) {
       return null;
     }
 
@@ -248,7 +307,8 @@ export class AttendanceProcessor {
       total_employees: this.employees.length,
       date_range_start: this.formatDateID(this.minDate),
       date_range_end: this.formatDateID(this.maxDate),
-      total_days: this.dateRange.length,
+      total_days: getAttendanceWorkdays({ startDate: this.minDate, endDate: this.maxDate }).length,
+      calendar_days: this.dateRange.length,
       employees_list: this.employees,
       name_matching: {
         directory_available: this.staffDirectory.length > 0,
@@ -285,7 +345,7 @@ export class AttendanceProcessor {
   public get_person_attendance_by_name(personName: string) {
     const directoryEntry = this.staffDirectory.find((entry) => normalizeAttendanceName(entry.personName) === normalizeAttendanceName(personName));
     if (directoryEntry) {
-      const staffMatch = matchAttendanceName(directoryEntry.personName, this.staffDirectory);
+      const staffMatch = this.matchSourceEmployeeName(directoryEntry.personName);
       if (staffMatch.status === "ambiguous" || !staffMatch.personName) {
         return { personName: directoryEntry.personName, attendance: [] };
       }
@@ -305,7 +365,7 @@ export class AttendanceProcessor {
       // The directory matcher is intentionally conservative. For a staff member's
       // own attendance view, recover only when the profile name maps to one unique
       // CSV employee; never merge multiple possible people.
-      const fallbackMatch = matchAttendanceName(
+      const fallbackMatch = this.matchSourceEmployeeName(
         directoryEntry.personName,
         this.employees.map((name) => ({ personId: "", personName: name })),
       );
@@ -381,7 +441,7 @@ export class AttendanceProcessor {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Sistem Absensi Karyawan";
     workbook.created = new Date();
-    const usedSheetNames = new Set<string>();
+    const usedSheetNames = new Set<string>(["Rekap Kehadiran"]);
 
     for (const employee of this.employees) {
       const worksheet = workbook.addWorksheet(this.uniqueSheetName(employee, usedSheetNames));
@@ -417,7 +477,50 @@ export class AttendanceProcessor {
       this.styleWorksheet(worksheet);
     }
 
+    this.addWorkdaySummary(workbook);
     await workbook.xlsx.writeFile(outputPath);
+  }
+
+  private addWorkdaySummary(workbook: ExcelJS.Workbook) {
+    const worksheet = workbook.addWorksheet("Rekap Kehadiran");
+    const period = { startDate: this.minDate, endDate: this.maxDate };
+    worksheet.columns = [
+      { width: 32 }, { width: 19 }, { width: 22 }, { width: 20 }, { width: 16 },
+      { width: 18 }, { width: 19 }, { width: 19 }, { width: 22 },
+    ];
+    worksheet.views = [{ state: "frozen", ySplit: 2 }];
+    worksheet.addRow(["REKAP KEHADIRAN", `${this.formatDateID(this.minDate)} s/d ${this.formatDateID(this.maxDate)}`]);
+    worksheet.addRow(["NAMA", "HARI KERJA (SEN-JUM)", "HADIR (TERMASUK TELAT)", "TEPAT WAKTU", "TERLAMBAT", "TIDAK HADIR", "KEHADIRAN %", "DISIPLIN %", "ABSENSI TIDAK LENGKAP"]);
+    const employeesMap = this.get_employees_map();
+    for (const employee of this.employees) {
+      const summary = summarizeAttendance(employeesMap[employee], period);
+      const row = worksheet.addRow([
+        employee, summary.totalDays, summary.presentDays, summary.onTimeDays,
+        summary.lateDays, summary.absentDays, null, null, summary.incompleteDays,
+      ]);
+      // Formula cells include cached results so readers that cannot calculate still see the totals.
+      row.getCell(7).value = { formula: `IF(B${row.number}=0,0,C${row.number}/B${row.number})`, result: summary.totalDays ? summary.presentDays / summary.totalDays : 0 };
+      row.getCell(8).value = { formula: `IF(B${row.number}=0,0,D${row.number}/B${row.number})`, result: summary.totalDays ? summary.onTimeDays / summary.totalDays : 0 };
+      row.getCell(7).numFmt = "0%";
+      row.getCell(8).numFmt = "0%";
+    }
+    this.styleWorksheet(worksheet);
+    worksheet.getRow(2).height = 36;
+    worksheet.getRow(2).eachCell((cell) => { cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
+    const notes = [
+      "Hari kerja hanya Senin-Jumat dalam periode yang sama untuk semua karyawan; Sabtu-Minggu dikecualikan dari seluruh rekap.",
+      "Hadir = tepat waktu + terlambat (check-in dan check-out lengkap). Tepat waktu: check-in <= 09:00:00; terlambat: > 09:00:00.",
+      "Kehadiran % = hadir / hari kerja. Disiplin % = tepat waktu / hari kerja, bukan tepat waktu / hadir.",
+      "Tidak hadir = hari kerja - hadir; termasuk absensi tidak lengkap (hanya salah satu check-in/check-out). Detail harian dan akhir pekan tetap tersimpan di tab karyawan.",
+    ];
+    worksheet.addRow([]);
+    for (const note of notes) {
+      const row = worksheet.addRow([note]);
+      worksheet.mergeCells(row.number, 1, row.number, 9);
+      row.height = 30;
+      row.getCell(1).font = { italic: true, size: 10, color: { argb: "FF555555" } };
+      row.getCell(1).alignment = { vertical: "middle", wrapText: true };
+    }
   }
 
   private styleWorksheet(worksheet: ExcelJS.Worksheet) {

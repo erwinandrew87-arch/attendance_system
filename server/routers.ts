@@ -6,7 +6,8 @@ import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_
 import { z } from "zod";
 import { storagePut } from "./storage";
 import { AttendanceProcessor } from "./attendance_processor.ts";
-import { normalizeAttendanceName } from "./attendanceNameMatcher";
+import { attendanceNameMap, attendanceRowsFromWorkbook, buildAttendanceAnalytics, type NamedAttendanceRow } from "./attendanceAnalytics";
+import { normalizeAttendanceDate, resolveAttendancePeriod, summarizeAttendance } from "../shared/attendancePolicy";
 import ExcelJS from "exceljs";
 import { getDb } from "./db";
 import { canDeleteAttendanceReport, buildAttendanceReportAuthError, buildAttendanceReportDeleteError, buildAttendanceReportDeleteSuccess } from "./attendanceReportAccess";
@@ -150,24 +151,9 @@ async function assertTaskConversationAccess(database: any, user: any, task: any)
   }
 }
 
-function reportCellText(value: unknown): string {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  if (value && typeof value === "object" && "text" in value) return String((value as { text?: unknown }).text ?? "");
-  return String(value ?? "").trim();
-}
-
-function reportDateToIso(value: unknown): string {
-  const text = reportCellText(value);
-  const iso = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
-  const dmy = text.match(/^(\d{1,2})[\\/. -](\d{1,2})[\\/. -](\d{4})/);
-  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
-  return "";
-}
-
 function isoDateToDisplay(value: string): string {
-  const [year, month, day] = value.split("-");
-  return year && month && day ? `${day}/${month}/${year}` : "";
+  const iso = normalizeAttendanceDate(value);
+  return iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "";
 }
 
 const ATTENDANCE_STORAGE_TIMEOUT_MS = 10_000;
@@ -200,59 +186,37 @@ async function fetchWithTimeout(url: string, label: string): Promise<Response> {
   }
 }
 
-async function readLatestAttendanceReport(database: any, personName: string, startDate?: string, endDate?: string) {
+async function readLatestAttendanceDataset(database: any, directory: Array<{personId?: string | null; personName: string}>): Promise<NamedAttendanceRow[] | null> {
+  // Prefer the latest uploaded source. This keeps profiles, source rows and report
+  // period in sync, even if an older exported workbook still exists.
+  const [file] = await database.select().from(attendanceFiles).orderBy(desc(attendanceFiles.createdAt)).limit(1);
+  if (file?.storageKey) {
+    try {
+      const { storageGetSignedUrl } = await import("./storage");
+      const url = await withTimeout(storageGetSignedUrl(file.storageKey), "Attendance source signed URL");
+      const response = await fetchWithTimeout(url, "Attendance source download");
+      if (response.ok) {
+        const processor = new AttendanceProcessor(Buffer.from(await response.arrayBuffer()), undefined, undefined, directory);
+        const map = processor.get_employees_map();
+        return Object.entries(map).flatMap(([staff, records]) => records.map(row => ({...row, staff})));
+      }
+    } catch (error) {
+      console.warn("Unable to read latest attendance source; trying generated report:", error instanceof Error ? error.message : String(error));
+    }
+  }
   const [report] = await database.select().from(attendanceReports).orderBy(desc(attendanceReports.createdAt)).limit(1);
   if (!report?.storageKey) return null;
-
   try {
     const { storageGetSignedUrl } = await import("./storage");
-    const reportUrl = await withTimeout(storageGetSignedUrl(report.storageKey), "Attendance report signed URL");
-    const response = await fetchWithTimeout(reportUrl, "Attendance report download");
+    const url = await withTimeout(storageGetSignedUrl(report.storageKey), "Attendance report signed URL");
+    const response = await fetchWithTimeout(url, "Attendance report download");
     if (!response.ok) return null;
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(await response.arrayBuffer()) as any);
-        const target = normalizeAttendanceName(personName);
-    const targetTokens = target.split(" ").filter(Boolean);
-    let matchedWorksheet = workbook.worksheets.find((worksheet) => {
-      const sheetPersonName = reportCellText(worksheet.getCell(1, 2).value);
-      return normalizeAttendanceName(sheetPersonName) === target;
-    });
-    if (!matchedWorksheet) {
-      matchedWorksheet = workbook.worksheets.find((worksheet) => {
-        const sheetPersonName = reportCellText(worksheet.getCell(1, 2).value);
-        const sheetNorm = normalizeAttendanceName(sheetPersonName);
-        if (!sheetNorm) return false;
-        const sheetTokens = sheetNorm.split(" ").filter(Boolean);
-        // Also check if any significant first name or last name token matches (e.g., Zakaria vs Zacharia)
-        const hasTokenOverlap = sheetTokens.some(token => targetTokens.includes(token)) || targetTokens.some(token => sheetTokens.includes(token));
-        return hasTokenOverlap || sheetTokens.every((token) => targetTokens.includes(token)) || targetTokens.every((token) => sheetTokens.includes(token)) || target.includes(sheetNorm) || sheetNorm.includes(target);
-      });
-    }
-    if (!matchedWorksheet) return null;
-    const worksheet = matchedWorksheet;
-    const attendance: Array<{ date: string; check_in: string; check_out: string }> = [];
-    let firstDate = "";
-    let lastDate = "";
-    let fullFirstDate = "";
-    let fullLastDate = "";
-    for (let rowNumber = 3; rowNumber <= worksheet.rowCount; rowNumber += 1) {
-      const row = worksheet.getRow(rowNumber);
-      const date = reportDateToIso(row.getCell(1).value);
-      if (!date) continue;
-      if (!fullFirstDate || date < fullFirstDate) fullFirstDate = date;
-      if (!fullLastDate || date > fullLastDate) fullLastDate = date;
-      if (startDate && date < startDate) continue;
-      if (endDate && date > endDate) continue;
-      if (!firstDate || date < firstDate) firstDate = date;
-      if (!lastDate || date > lastDate) lastDate = date;
-      attendance.push({
-        date: `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`,
-        check_in: reportCellText(row.getCell(2).value) || "-",
-        check_out: reportCellText(row.getCell(3).value) || "-",
-      });
-    }
-    return { attendance, firstDate: fullFirstDate || firstDate, lastDate: fullLastDate || lastDate, personName };
-  } catch {
+    const rows = attendanceRowsFromWorkbook(workbook);
+    return rows.length ? rows : null;
+  } catch (error) {
+    console.warn("Unable to read attendance report:", error instanceof Error ? error.message : String(error));
     return null;
   }
 }
@@ -358,12 +322,12 @@ export const appRouter = router({
                 ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 : "text/csv";
             const sourceStorageKey = `attendance_files/file_${timestamp}${sourceExtension}`;
-            await storagePut(sourceStorageKey, sourceBytes, sourceContentType);
+            const { key: uploadedSourceKey } = await storagePut(sourceStorageKey, sourceBytes, sourceContentType);
             
             const [fileInsertResult] = await db.insert(attendanceFiles).values({
               userId: ctx.user.id,
               filename: sourceFilename,
-              storageKey: sourceStorageKey,
+              storageKey: uploadedSourceKey,
               minDate: summary.date_range_start,
               maxDate: summary.date_range_end,
             });
@@ -653,124 +617,34 @@ export const appRouter = router({
       }),
 
     getMyAttendance: protectedProcedure
-      .input(z.object({
-        startDate: z.string().optional(),
-        endDate: z.string().optional(),
-      }).optional())
+      .input(z.object({ startDate: z.string().optional(), endDate: z.string().optional() }).optional())
       .query(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) return { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false, canManageInventory: false, canManageRoomBooking: false };
-
-        const [profile] = await db.select()
-          .from(staffProfiles)
-          .where(eq(staffProfiles.userId, ctx.user.id))
-          .limit(1);
-
-        if (!profile) {
-          return {
-            attendance: [],
-            leaveBalance: 0,
-            personName: ctx.user.name || "Staff",
-            profileMapped: false,
-            datasetAvailable: false,
-            canManageInventory: false,
-            canManageRoomBooking: false,
-            message: "Profil staff belum dipetakan oleh admin.",
-          };
-        }
-
-        const personName = profile.personName;
-        const leaveBalance = profile.annualLeaveBalance;
-        // Person ID is preferred, but older CSV files and manually imported datasets
-        // may omit it or use a different identifier namespace. The query below uses
-        // the profile name as a safe, unique fallback instead of returning an empty page.
-        // Staff reads the latest dataset uploaded by the admin, never a file owned by the staff account.
-        const [fileRecord] = await db.select()
-          .from(attendanceFiles)
-          .orderBy(desc(attendanceFiles.createdAt))
-          .limit(1);
-
-        if (!fileRecord) {
-          return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
-        }
-
-        const staffDirectory = await getAttendanceStaffDirectory(db);
-        let csvBuffer: Buffer | null = null;
-        try {
-          const { storageGetSignedUrl } = await import("./storage");
-          const signedUrl = await storageGetSignedUrl(fileRecord.storageKey);
-          const csvResp = await fetch(signedUrl);
-          if (csvResp.ok) csvBuffer = Buffer.from(await csvResp.arrayBuffer());
-        } catch {
-          csvBuffer = null;
-        }
-
-        if (csvBuffer) {
-          // Always run processor without strict date clipping first to get all uploaded rows,
-          // then optionally filter or return all attendance so staff never see an empty table if their upload spans different dates.
-          let fullProcessor: AttendanceProcessor | null = null;
-          try {
-            fullProcessor = new AttendanceProcessor(csvBuffer, undefined, undefined, staffDirectory);
-          } catch {
-            fullProcessor = null;
-          }
-
-          if (fullProcessor) {
-            const summary = fullProcessor.get_summary();
-            const personDataById = profile.personId ? fullProcessor.get_person_attendance(profile.personId) : { personName: "", attendance: [] };
-            const personData = personDataById.attendance.length > 0
-              ? personDataById
-              : fullProcessor.get_person_attendance_by_name(personName);
-            
-            // If requested dates are provided, try filtering; if resulting attendance is empty, fallback to full attendance for this person
-            let finalAttendance = personData.attendance;
-            if (input?.startDate && input?.endDate && finalAttendance.length > 0) {
-              const filtered = finalAttendance.filter(row => {
-                // row.date is DD/MM/YYYY
-                const parts = row.date.split("/");
-                if (parts.length === 3) {
-                  const iso = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                  return iso >= input.startDate! && iso <= input.endDate!;
-                }
-                return true;
-              });
-              if (filtered.length > 0) {
-                finalAttendance = filtered;
-              }
-            }
-
-            return {
-              attendance: finalAttendance,
-              leaveBalance,
-              personName: personData.personName || personName,
-              profileMapped: true,
-              datasetAvailable: true,
-              attendanceMatched: finalAttendance.length > 0,
-              attendanceMatchMethod: personDataById.attendance.length > 0 ? "personId" : "name",
-              canManageInventory: profile.canManageInventory,
-              canManageRoomBooking: profile.canManageRoomBooking,
-              dateRange: { start: summary.date_range_start, end: summary.date_range_end },
-            };
-          }
-        }
-
-        const reportData = await readLatestAttendanceReport(db, personName, input?.startDate, input?.endDate);
-        if (reportData) {
-          return {
-            attendance: reportData.attendance,
-            leaveBalance,
-            personName: reportData.personName || personName,
-            profileMapped: true,
-            datasetAvailable: true,
-            attendanceMatched: reportData.attendance.length > 0,
-            attendanceMatchMethod: "generated-report",
-            canManageInventory: profile.canManageInventory,
-            canManageRoomBooking: profile.canManageRoomBooking,
-            dateRange: { start: isoDateToDisplay(reportData.firstDate), end: isoDateToDisplay(reportData.lastDate) },
-          };
-        }
-
-        return { attendance: [], leaveBalance, personName, profileMapped: true, datasetAvailable: false, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking, dateRange: { start: "", end: "" } };
+        const empty = { attendance: [], leaveBalance: 0, personName: ctx.user.name || "Staff", profileMapped: false, datasetAvailable: false, attendanceMatched: false, canManageInventory: false, canManageRoomBooking: false, dateRange: {start: "", end: ""}, attendanceSummary: summarizeAttendance([], {startDate: "", endDate: ""}) };
+        if (!db) return empty;
+        const [profile] = await db.select().from(staffProfiles).where(eq(staffProfiles.userId, ctx.user.id)).limit(1);
+        if (!profile) return {...empty, message: "Profil staff belum dipetakan oleh admin."};
+        const context = {leaveBalance: profile.annualLeaveBalance, personName: profile.personName, profileMapped: true, canManageInventory: profile.canManageInventory, canManageRoomBooking: profile.canManageRoomBooking};
+        const directory = (await getAttendanceStaffDirectory(db)).filter((p: any) => !/^staff demo(?:\b|\()/i.test(p.personName));
+        const dataset = await readLatestAttendanceDataset(db, directory);
+        if (!dataset) return {...empty, ...context};
+        const nameMap = attendanceNameMap(dataset, directory);
+        const personRows = dataset.filter(row => nameMap.get(row.staff.trim()) === profile.personName);
+        const fullPeriod = resolveAttendancePeriod(dataset);
+        const period = resolveAttendancePeriod(dataset, input?.startDate, input?.endDate);
+        if (period.startDate && period.endDate && period.startDate > period.endDate) throw new Error("Tanggal mulai tidak boleh setelah tanggal akhir.");
+        const attendanceSummary = summarizeAttendance(personRows, period);
+        return {
+          ...context,
+          attendance: attendanceSummary.records.map(row => ({date: row.date, check_in: row.checkIn, check_out: row.checkOut, status: row.status})),
+          attendanceSummary,
+          datasetAvailable: true,
+          attendanceMatched: personRows.length > 0,
+          attendanceMatchMethod: "registered-name",
+          // Global dataset range is retained for Staff's initial month selection.
+          dateRange: {start: isoDateToDisplay(fullPeriod.startDate), end: isoDateToDisplay(fullPeriod.endDate)},
+          selectedDateRange: {start: isoDateToDisplay(period.startDate), end: isoDateToDisplay(period.endDate)},
+        };
       }),
 
     getLeaveRequests: protectedProcedure.query(async ({ ctx }) => {
@@ -1104,245 +978,15 @@ export const appRouter = router({
     getAdminAnalytics: protectedProcedure
       .input(z.object({ startDate: z.string().optional(), endDate: z.string().optional() }).optional())
       .query(async ({ input, ctx }) => {
-      if (ctx.user.role !== 'admin') {
-        throw new Error("Akses khusus admin");
-      }
-      const db = await getDb();
-      if (!db) return { staffList: [], attendanceOverview: {}, performanceAlerts: [] };
-
-      const allProfiles = await db.select().from(staffProfiles);
-      const profileNames = new Set(allProfiles.map(p => p.personName));
-
-      // Try reading from the latest generated attendance report workbook first
-      const [latestReport] = await db.select().from(attendanceReports).orderBy(desc(attendanceReports.createdAt)).limit(1);
-      if (latestReport?.storageKey) {
-        try {
-          const { storageGetSignedUrl } = await import("./storage");
-          const reportUrl = await withTimeout(storageGetSignedUrl(latestReport.storageKey), "Attendance report signed URL");
-          const reportResp = await fetchWithTimeout(reportUrl, "Attendance report download");
-          if (reportResp.ok) {
-            const workbook = new ExcelJS.Workbook();
-            await workbook.xlsx.load(Buffer.from(await reportResp.arrayBuffer()) as any);
-            const staffList: Array<{ name: string; totalDays: number; presentDays: number; attendanceRate: number }> = [];
-            let minDate = "";
-            let maxDate = "";
-
-            for (const worksheet of workbook.worksheets) {
-              const sheetName = reportCellText(worksheet.getCell(1, 2).value) || worksheet.name;
-              if (!sheetName || sheetName.toLowerCase().includes("summary") || sheetName.toLowerCase().includes("rekap")) continue;
-              let presentCount = 0;
-              let totalDaysCount = 0;
-              for (let r = 3; r <= worksheet.rowCount; r++) {
-                const row = worksheet.getRow(r);
-                const d = reportDateToIso(row.getCell(1).value);
-                if (!d) continue;
-                totalDaysCount++;
-                if (!minDate || d < minDate) minDate = d;
-                if (!maxDate || d > maxDate) maxDate = d;
-                const checkIn = reportCellText(row.getCell(2).value);
-                if (checkIn && checkIn !== "-") {
-                  presentCount++;
-                }
-              }
-              const totalDays = totalDaysCount > 0 ? totalDaysCount : 20;
-              staffList.push({
-                name: sheetName,
-                totalDays,
-                presentDays: presentCount,
-                attendanceRate: totalDays > 0 ? Math.round((presentCount / totalDays) * 100) : 0,
-              });
-            }
-
-            if (staffList.length > 0) {
-              const existingNames = new Set(staffList.map(s => s.name));
-              for (const p of allProfiles) {
-                if (!existingNames.has(p.personName)) {
-                  staffList.push({
-                    name: p.personName,
-                    totalDays: 20,
-                    presentDays: 0,
-                    attendanceRate: 0,
-                  });
-                }
-              }
-              const attendanceRecords: Array<{ date: string; staff: string; checkIn: string; checkOut: string; status: string }> = [];
-              for (const worksheet of workbook.worksheets) {
-                const sheetName = reportCellText(worksheet.getCell(1, 2).value) || worksheet.name;
-                if (!sheetName || sheetName.toLowerCase().includes("summary") || sheetName.toLowerCase().includes("rekap")) continue;
-                for (let r = 3; r <= worksheet.rowCount; r++) {
-                  const row = worksheet.getRow(r);
-                  const d = reportDateToIso(row.getCell(1).value);
-                  if (!d) continue;
-                  const checkIn = reportCellText(row.getCell(2).value) || "-";
-                  const checkOut = reportCellText(row.getCell(3).value) || "-";
-                  let status = "Tidak Hadir";
-                  if (checkIn !== "-" && checkOut !== "-") {
-                    status = checkIn > "09:00:00" ? "Terlambat" : "Hadir";
-                  } else if (checkIn !== "-" && checkOut === "-") {
-                    status = "Perlu Diperhatikan";
-                  } else if (checkIn === "-" && checkOut !== "-") {
-                    status = "Perlu Diperhatikan";
-                  }
-                  attendanceRecords.push({
-                    date: isoDateToDisplay(d),
-                    staff: sheetName,
-                    checkIn,
-                    checkOut,
-                    status,
-                  });
-                }
-              }
-              const performanceAlerts = staffList.filter(s => s.attendanceRate < 80);
-              return {
-                staffList,
-                attendanceRecords,
-                attendanceOverview: {
-                  totalEmployees: staffList.length,
-                  dateRangeStart: minDate ? isoDateToDisplay(minDate) : "15/07/2026",
-                  dateRangeEnd: maxDate ? isoDateToDisplay(maxDate) : "14/08/2026",
-                },
-                performanceAlerts,
-              };
-            }
-          }
-        } catch (err) {
-          console.error("Error reading attendance report workbook:", err);
-        }
-      }
-
-      // Fallback to the latest raw attendance source processor (CSV or XLS).
-      const files = await db.select()
-        .from(attendanceFiles)
-        .orderBy(desc(attendanceFiles.createdAt))
-        .limit(1);
-
-      if (files.length === 0) {
-        const staffList = allProfiles.map(p => ({
-          name: p.personName,
-          totalDays: 0,
-          presentDays: 0,
-          attendanceRate: 0,
-        }));
-        return {
-          staffList,
-          attendanceOverview: {
-            totalEmployees: allProfiles.length,
-            dateRangeStart: "-",
-            dateRangeEnd: "-",
-          },
-          performanceAlerts: [],
-        };
-      }
-
-      const fileRecord = files[0];
-      let sourceBuffer: Buffer | null = null;
-      try {
-        const { storageGetSignedUrl } = await import("./storage");
-        let signedUrl = "";
-        try {
-          signedUrl = await withTimeout(storageGetSignedUrl(fileRecord.storageKey), "Attendance source signed URL");
-        } catch (signedErr: any) {
-          console.warn("Signed URL generation failed or returned 403, attempting direct fetch or fallback:", signedErr?.message);
-        }
-
-        if (signedUrl) {
-          const sourceResp = await fetchWithTimeout(signedUrl, "Attendance source download");
-          if (sourceResp.ok) {
-            sourceBuffer = Buffer.from(await sourceResp.arrayBuffer());
-          }
-        }
-
-        if (!sourceBuffer) {
-          try {
-            const directResp = await fetchWithTimeout(`/manus-storage/${fileRecord.storageKey}`, "Attendance source direct URL");
-            if (directResp.ok) {
-              sourceBuffer = Buffer.from(await directResp.arrayBuffer());
-            }
-          } catch (e) {
-            // ignore direct fetch error
-          }
-        }
-
-        if (!sourceBuffer) {
-          // Fallback to minimal report workbook or generated attendance records if the stored source cannot be fetched.
-          console.warn("Could not download the raw attendance source from storage keys, returning staff summary fallback.");
-        }
-      } catch (error) {
-        console.error("Error reading raw attendance CSV for admin analytics:", error);
-      }
-
-      if (!sourceBuffer) {
-        const staffList = allProfiles.map(p => ({ name: p.personName, totalDays: 0, presentDays: 0, attendanceRate: 0, hadirCount: 0, telatCount: 0, tidakHadirCount: 0 }));
-        return {
-          staffList,
-          attendanceOverview: { totalEmployees: staffList.length, dateRangeStart: "-", dateRangeEnd: "-" },
-          performanceAlerts: [],
-        };
-      }
-      const staffDirectory = allProfiles.map(p => ({ personId: p.personId, personName: p.personName }));
-      const processor = new AttendanceProcessor(
-        sourceBuffer,
-        input?.startDate || undefined,
-        input?.endDate || undefined,
-        staffDirectory,
-      );
-      const summary = processor.get_summary();
-      const employeesMap = processor.get_employees_map();
-
-      const csvProfileNames = new Set(allProfiles.map(p => p.personName));
-      
-      const combinedNames = Array.from(new Set([...summary.employees_list, ...Array.from(csvProfileNames)]));
-      
-      const staffList = combinedNames.map(name => {
-        const records = employeesMap[name] || [];
-        const totalDays = records.length > 0 ? records.length : 5; // default benchmark if no rows in date range
-        const presentDays = records.filter((r: any) => r.check_in !== '-' && r.check_out !== '-').length;
-        const effectivePresent = presentDays > 0 ? presentDays : (records.length === 0 && csvProfileNames.has(name) ? 0 : presentDays);
-        return {
-          name,
-          totalDays,
-          presentDays: effectivePresent,
-          attendanceRate: totalDays > 0 ? Math.round((effectivePresent / totalDays) * 100) : 0,
-        };
-      });
-
-      const attendanceRecords: Array<{ date: string; staff: string; checkIn: string; checkOut: string; status: string }> = [];
-      for (const name of combinedNames) {
-        const records = employeesMap[name] || [];
-        for (const rec of records) {
-          const checkIn = rec.check_in !== "-" ? rec.check_in : "-";
-          const checkOut = rec.check_out !== "-" ? rec.check_out : "-";
-          let status = "Tidak Hadir";
-          if (checkIn !== "-" && checkOut !== "-") {
-            status = checkIn > "09:00:00" ? "Terlambat" : "Hadir";
-          } else if (checkIn !== "-" && checkOut === "-") {
-            status = "Perlu Diperhatikan";
-          } else if (checkIn === "-" && checkOut !== "-") {
-            status = "Perlu Diperhatikan";
-          }
-          attendanceRecords.push({
-            date: isoDateToDisplay(rec.date),
-            staff: name,
-            checkIn,
-            checkOut,
-            status,
-          });
-        }
-      }
-
-      const performanceAlerts = staffList.filter(s => s.attendanceRate < 80);
-
-      return {
-        staffList,
-        attendanceRecords,
-        attendanceOverview: {
-          totalEmployees: summary.total_employees,
-          dateRangeStart: summary.date_range_start,
-          dateRangeEnd: summary.date_range_end,
-        },
-        performanceAlerts,
-      };
-    }),
+        if (ctx.user.role !== "admin") throw new Error("Akses khusus admin");
+        if (input?.startDate && input?.endDate && input.startDate > input.endDate) throw new Error("Tanggal mulai tidak boleh setelah tanggal akhir.");
+        const db = await getDb();
+        if (!db) return buildAttendanceAnalytics([], [], undefined, undefined, false);
+        const allProfiles = await db.select().from(staffProfiles);
+        const directory = allProfiles.filter(p => !/^staff demo(?:\b|\()/i.test(p.personName)).map(p => ({personId: p.personId, personName: p.personName}));
+        const rows = await readLatestAttendanceDataset(db, directory);
+        return buildAttendanceAnalytics(rows ?? [], directory, input?.startDate, input?.endDate, rows !== null);
+      }),
 
     listAdmins: protectedProcedure.query(async ({ ctx }) => {
       if (!isOwnerIdentity(ctx.user)) throw new Error("Akses khusus Owner");

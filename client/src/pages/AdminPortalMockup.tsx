@@ -15,6 +15,7 @@ import { filterAdminTaskReport, filterRealStaffRecords, taskMatchesOfficialStaff
 import { matchesAdminTaskStatusFilter } from "@/lib/adminTaskStatusFilter";
 import { formatPeriodLabel, taskMatchesPeriod } from "@/lib/taskPeriod";
 import { formatDepartmentOption, getDepartmentName } from "@/lib/departmentDisplay";
+import { ATTENDANCE_FORMULA_DESCRIPTION, ATTENDANCE_UNMAPPED_DESCRIPTION, attendancePeriodLabel, buildAdminAttendanceView, buildAttendanceSummaryCsv, buildAttendanceSummaryPrintHtml, normalizeAttendanceStaffName } from "@/lib/attendanceDisplay";
 import { ADMIN_MENU_HIERARCHY } from "../../../shared/adminMenus";
 import { getChecklistDisciplineStats, getJakartaDateTimeLocalInput } from "@shared/eventChecklistDiscipline";
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
@@ -113,7 +114,8 @@ function StatusBadge({ status }: { status: string }) {
     Hadir: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50",
     Terlambat: "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-50",
     "Belum checkout": "border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-50",
-    "Tidak hadir": "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50",
+    "Tidak Hadir": "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50",
+    "Perlu Diperhatikan": "border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-50",
   };
   return <Badge className={styles[status] ?? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50"}>{status}</Badge>;
 }
@@ -170,7 +172,6 @@ export default function AdminPortalMockup() {
     { label: "Absensi & Kinerja", items: [{ label: "Upload Absensi (CSV/XLS)", icon: FileSpreadsheet }, { label: "Absensi Detail", icon: Clock3 }, { label: "Kinerja Staff", icon: BarChart3 }, { label: "Persetujuan Cuti", icon: FileCheck2 }] },
     { label: "Operasional", items: [{ label: "Inventaris", icon: Package }, { label: "Pengajuan Barang", icon: FileText }, { label: "Pemesanan Ruangan", icon: Building2 }, { label: "Kalender Bulanan", icon: CalendarDays }, { label: "Reminder H-1", icon: BellRing }, { label: "Kode Akses Telegram", icon: Sparkles }, { label: "Backup & Restore", icon: Cloud }] },
   ], [isOwner]);
-  const [period, setPeriod] = useState("11–15 Agustus 2026");
   const [kinerjaStartDate, setKinerjaStartDate] = useState("2026-08-01");
   const [kinerjaEndDate, setKinerjaEndDate] = useState("2026-08-31");
   const [query, setQuery] = useState("");
@@ -291,15 +292,14 @@ export default function AdminPortalMockup() {
       });
     }
   };
-  const periodInput = useMemo(() => {
-    const ranges: Record<string, { startDate: string; endDate: string }> = {
-      "11–15 Agustus 2026": { startDate: "2026-08-11", endDate: "2026-08-15" },
-      "01–15 Agustus 2026": { startDate: "2026-08-01", endDate: "2026-08-15" },
-      "01–31 Juli 2026": { startDate: "2026-07-01", endDate: "2026-07-31" },
-    };
-    return ranges[period] ?? ranges["11–15 Agustus 2026"];
-  }, [period]);
-  const analyticsQuery = trpc.attendance.getAdminAnalytics.useQuery(periodInput, { enabled: isLiveAdmin, retry: false });
+  // Default attendance follows the latest dataset; never send stale calendar presets.
+  const analyticsQuery = trpc.attendance.getAdminAnalytics.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
+  const kinerjaPeriodValid = Boolean(kinerjaStartDate && kinerjaEndDate && kinerjaStartDate <= kinerjaEndDate);
+  const kinerjaPeriodInput = useMemo(() => ({ startDate: kinerjaStartDate, endDate: kinerjaEndDate }), [kinerjaStartDate, kinerjaEndDate]);
+  const kinerjaAnalyticsQuery = trpc.attendance.getAdminAnalytics.useQuery(kinerjaPeriodInput, {
+    enabled: isLiveAdmin && activeNav === "Kinerja Staff" && kinerjaPeriodValid,
+    retry: false,
+  });
   const leaveQuery = trpc.attendance.getLeaveRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const itemRequestsQuery = trpc.attendance.getItemRequests.useQuery(undefined, { enabled: isLiveAdmin, retry: false });
   const roomBookingsQuery = trpc.roomBooking.listBookings.useQuery(undefined, { enabled: isLiveAdmin, retry: false, refetchOnMount: "always", refetchOnWindowFocus: true });
@@ -727,87 +727,21 @@ export default function AdminPortalMockup() {
     onError: (err: any) => { setToastMsg("Gagal mengembalikan tugas untuk revisi: " + err.message); window.setTimeout(() => setToastMsg(""), 4000); },
   });
   const visibleStaffProfiles = useMemo(() => filterRealStaffRecords(staffProfilesQuery.data ?? []), [staffProfilesQuery.data]);
-  const registeredStaffNames = useMemo(() => {
-    return new Set(visibleStaffProfiles.map((p: any) => (p.personName ?? p.name ?? "").trim().toLowerCase()));
-  }, [visibleStaffProfiles]);
+  const attendanceView = useMemo(() => buildAdminAttendanceView(visibleStaffProfiles, analyticsQuery.data), [visibleStaffProfiles, analyticsQuery.data]);
+  const liveStaff = attendanceView.staff;
+  const activeStaff = liveStaff;
+  const kinerjaAttendanceView = useMemo(() => buildAdminAttendanceView(visibleStaffProfiles, kinerjaAnalyticsQuery.data, kinerjaPeriodInput), [visibleStaffProfiles, kinerjaAnalyticsQuery.data, kinerjaPeriodInput]);
+  const displayedPeriod = attendancePeriodLabel(attendanceView.period);
+  const handleExportAttendance = () => {
+    const url = URL.createObjectURL(new Blob([`﻿${buildAttendanceSummaryCsv(liveStaff, displayedPeriod)}`], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `Absensi_${attendanceView.period.startDate}_${attendanceView.period.endDate}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+  const handlePrintAttendance = () => openKinerjaPrintPreview(buildAttendanceSummaryPrintHtml(liveStaff, displayedPeriod, new Date().toLocaleString("id-ID")), "Izinkan popup untuk mencetak ringkasan absensi.");
 
-  const liveStaff = useMemo(() => {
-    const profiles = visibleStaffProfiles;
-    const rawRecords = (analyticsQuery.data as any)?.attendanceRecords ?? [];
-    
-    // Build per-staff stats from actual attendanceRowsForView / rawRecords
-    const statsMap: Record<string, { present: number; total: number; late: number }> = {};
-    
-    // Initialize for all registered profiles
-    profiles.forEach((p: any) => {
-      const name = (p.personName ?? p.name ?? "").trim();
-      if (name) {
-        statsMap[name.toLowerCase()] = { present: 0, total: 0, late: 0 };
-      }
-    });
-
-    rawRecords.forEach((rec: any) => {
-      const name = (rec.staff ?? "").trim().toLowerCase();
-      if (!name) return;
-      let matchedKey: string = Object.keys(statsMap).find(k => k === name || name.includes(k) || k.includes(name)) || "";
-      if (!matchedKey) {
-        matchedKey = name;
-        statsMap[matchedKey] = { present: 0, total: 0, late: 0 };
-      }
-      const entry = statsMap[matchedKey] || (statsMap[matchedKey] = { present: 0, total: 0, late: 0 });
-      entry.total += 1;
-      const checkIn = rec.checkIn ?? "-";
-      const checkOut = rec.checkOut ?? "-";
-      const st = (rec.status ?? "").toLowerCase();
-      
-      const isCompletePresent = checkIn !== "-" && checkOut !== "-";
-      const isLate = checkIn !== "-" && checkIn > "09:00:00";
-
-      if (isCompletePresent) {
-        entry.present += 1;
-        if (isLate || st.includes("terlambat")) {
-          entry.late += 1;
-        }
-      }
-    });
-
-    return profiles.map((p: any) => {
-      const realName = p.personName ?? p.name;
-      const key = realName.trim().toLowerCase();
-      const st = statsMap[key] || { present: 0, total: Math.max(1, rawRecords.length ? Math.round(rawRecords.length / Math.max(1, profiles.length)) : 22), late: 0 };
-      const totalDays = st.total > 0 ? st.total : 22;
-      const presentDays = st.present;
-      const rate = Math.min(100, Math.max(0, Math.round((presentDays / totalDays) * 100)));
-      return {
-        name: realName,
-        role: p.jabatan || p.divisi || "Staff",
-        initials: realName.split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
-        attendance: `${rate}%`,
-        attendanceRate: rate,
-        presentDays: presentDays,
-        late: st.late,
-        incomplete: Math.max(0, totalDays - presentDays),
-        trend: rate >= 85 ? "up" : "down",
-        tone: rate < 80 ? "rose" : rate < 85 ? "amber" : "emerald",
-      };
-    });
-  }, [visibleStaffProfiles, (analyticsQuery.data as any)?.attendanceRecords]);
-
-  const activeStaff = useMemo(() => {
-    const profiles = visibleStaffProfiles;
-    return profiles.map((p: any) => ({
-      name: p.personName ?? p.name,
-      role: p.jabatan || p.divisi || "Staff",
-      initials: (p.personName ?? p.name ?? "").split(" ").map((part: string) => part[0] || "").join("").slice(0, 2).toUpperCase(),
-      attendance: "90%",
-      attendanceRate: 90,
-      presentDays: 20,
-      late: 0,
-      incomplete: 2,
-      trend: "up",
-      tone: "emerald",
-    }));
-  }, [visibleStaffProfiles]);
   const filteredStaffProfiles = useMemo(() => visibleStaffProfiles.filter((staff: any) => `${staff.personName ?? staff.name} ${staff.divisi ?? ""} ${staff.jabatan ?? ""} ${staff.accessCode ?? ""}`.toLowerCase().includes(staffSearch.toLowerCase())), [visibleStaffProfiles, staffSearch]);
   const liveTasks = tasksQuery.data ?? [];
   const liveTasksForStaffViews = useMemo(() => filterAdminTaskReport(liveTasks), [liveTasks]);
@@ -880,41 +814,19 @@ export default function AdminPortalMockup() {
   const filteredStaff = useMemo(() => activeStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [activeStaff, query]);
   const liveAverage = liveStaff.length ? Math.round(liveStaff.reduce((sum, staff) => sum + staff.attendanceRate, 0) / liveStaff.length) : 0;
   const displayTrend = liveStaff.length ? [{ label: "Periode", value: liveAverage, present: `${liveStaff.reduce((sum, staff) => sum + staff.presentDays, 0)} hari hadir` }] : [];
-  const attendanceRowsForView = useMemo(() => {
-    const rawRecords = (analyticsQuery.data as any)?.attendanceRecords ?? [];
-    const registeredNames = new Set((staffProfilesQuery.data ?? []).map((p: any) => (p.personName ?? p.name ?? "").trim().toLowerCase()));
-    const filtered = rawRecords.filter((rec: any) => {
-      const name = (rec.staff ?? "").trim().toLowerCase();
-      return registeredNames.size === 0 || registeredNames.has(name);
-    });
-    if (filtered.length > 0) {
-      return filtered.map((rec: any) => ({
-        date: rec.date,
-        staff: rec.staff,
-        id: "Person ID terpetakan",
-        in: rec.checkIn !== "-" ? rec.checkIn.slice(0, 5) : "-",
-        out: rec.checkOut !== "-" ? rec.checkOut.slice(0, 5) : "-",
-        status: rec.status,
-      }));
-    }
-    // Fallback if no daily rows
-    return liveStaff.map((staff) => ({
-      date: analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period,
-      staff: staff.name,
-      id: "Person ID terpetakan",
-      in: "-",
-      out: "-",
-      status: staff.attendanceRate >= 85 ? "Hadir" : "Perlu perhatian",
-    }));
-  }, [(analyticsQuery.data as any)?.attendanceRecords, staffProfilesQuery.data, liveStaff, period]);
-  const displayedPeriod = isLiveAdmin && analyticsQuery.data?.attendanceOverview.dateRangeStart && analyticsQuery.data?.attendanceOverview.dateRangeEnd ? `${analyticsQuery.data.attendanceOverview.dateRangeStart}–${analyticsQuery.data.attendanceOverview.dateRangeEnd}` : period;
-  const kinerjaPeriodValid = kinerjaStartDate <= kinerjaEndDate;
+  const attendanceRowsForView = useMemo(() => liveStaff.flatMap(staff => staff.records.map(record => ({
+    date: record.date,
+    staff: staff.name,
+    in: record.checkIn,
+    out: record.checkOut,
+    status: staff.attendanceMatched ? record.status : "Belum terpetakan",
+  }))), [liveStaff]);
   const kinerjaPeriodLabel = formatPeriodLabel(kinerjaStartDate, kinerjaEndDate);
   const kinerjaPeriodTasks = useMemo(() => {
     if (!kinerjaPeriodValid) return [];
     return liveTasksForStaffViews.filter((task: any) => taskMatchesPeriod(task, kinerjaStartDate, kinerjaEndDate));
   }, [liveTasksForStaffViews, kinerjaPeriodValid, kinerjaStartDate, kinerjaEndDate]);
-  const kinerjaStaff = useMemo(() => liveStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [liveStaff, query]);
+  const kinerjaStaff = useMemo(() => kinerjaAttendanceView.staff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())), [kinerjaAttendanceView.staff, query]);
   const kinerjaReportRows = useMemo<KinerjaStaffReportRow[]>(() => {
     const averageMetricPercent = (tasks: any[], field: string) => {
       const values = tasks.map((task) => Number(task[field])).filter((score) => Number.isFinite(score) && score >= 0 && score <= 5);
@@ -937,7 +849,16 @@ export default function AdminPortalMockup() {
         role: staff.role,
         attendance: staff.attendance,
         presentDays: staff.presentDays,
-        lateDays: staff.late,
+        lateDays: staff.lateDays,
+        totalDays: staff.totalDays,
+        onTimeDays: staff.onTimeDays,
+        absentDays: staff.absentDays,
+        incompleteDays: staff.incompleteDays,
+        attendanceRate: staff.attendanceRate,
+        disciplineRate: staff.disciplineRate,
+        attendancePercent: staff.attendancePercent,
+        datasetAvailable: staff.datasetAvailable,
+        attendanceMatched: staff.attendanceMatched,
         completedTasks: completedTasks.length,
         totalTasks: staffTasks.length,
         reviewedTasks: reviewed.length,
@@ -954,7 +875,7 @@ export default function AdminPortalMockup() {
         status,
       };
     });
-  }, [kinerjaStaff, kinerjaPeriodTasks]);
+  }, [kinerjaStaff, kinerjaPeriodTasks, kinerjaStartDate, kinerjaEndDate]);
   const checklistDisciplineAlerts = useMemo(
     () => kinerjaReportRows.filter((row) => row.checklistDisciplinePercent !== null && row.checklistDisciplinePercent < 50),
     [kinerjaReportRows],
@@ -981,7 +902,7 @@ export default function AdminPortalMockup() {
       toast.error("Periode Kinerja tidak valid", { description: "Tanggal mulai harus sama dengan atau lebih awal dari tanggal akhir." });
       return;
     }
-    const blob = new Blob([`\\ufeff${buildKinerjaStaffCsv(kinerjaReportRows, kinerjaPeriodLabel)}`], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([`\ufeff${buildKinerjaStaffCsv(kinerjaReportRows, kinerjaPeriodLabel)}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -1430,7 +1351,14 @@ export default function AdminPortalMockup() {
                 <CardHeader className="flex flex-col gap-4 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base">Ringkasan Kehadiran per Staff</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Periode aktif: {period}. Klik tombol Detail untuk melihat rincian harian.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={handleExportAttendance} disabled={analyticsQuery.isLoading || !attendanceView.available} className="border-amber-200 text-amber-800"><Download className="mr-1.5 h-3.5 w-3.5" />Export CSV</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={handlePrintAttendance} disabled={analyticsQuery.isLoading || !attendanceView.available} className="border-amber-200 text-amber-800"><Printer className="mr-1.5 h-3.5 w-3.5" />Cetak</Button>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">Periode aktif: {displayedPeriod}. Klik tombol Detail untuk melihat rincian harian.</p>
+                    <p className="mt-2 max-w-3xl text-xs leading-5 text-slate-500">{ATTENDANCE_FORMULA_DESCRIPTION}</p>
+                    {liveStaff.some(staff => staff.datasetAvailable && !staff.attendanceMatched) && <p className="mt-2 text-xs leading-5 text-amber-700">{ATTENDANCE_UNMAPPED_DESCRIPTION}</p>}
+                    {!attendanceView.available && <p className="mt-2 text-xs text-amber-700">{analyticsQuery.isLoading ? "Memuat data absensi…" : "Dataset absensi belum tersedia; tidak ada angka kehadiran asumsi."}</p>}
                   </div>
                   <div className="relative w-full sm:w-64">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -1438,20 +1366,24 @@ export default function AdminPortalMockup() {
                   </div>
                 </CardHeader>
                 <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full min-w-[760px] text-sm">
+                  <p className="px-3 pt-3 text-[11px] text-slate-500 lg:hidden">Geser tabel ke samping untuk melihat seluruh kolom.</p>
+                  <table className="w-full min-w-[1000px] text-xs [&_th]:px-3 [&_td]:px-3 [&_th]:tracking-normal">
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
                         <th className="px-5 py-4 font-medium">Staff</th>
-                        <th className="px-5 py-4 font-medium">Jumlah Hari Kerja</th>
-                        <th className="px-5 py-4 font-medium">Hadir</th>
-                        <th className="px-5 py-4 font-medium">Terlambat</th>
-                        <th className="px-5 py-4 font-medium">Disiplin Hadir</th>
+                        <th className="px-5 py-4 font-medium">Total hari kerja (Senin–Jumat)</th>
+                        <th className="px-5 py-4 font-medium">Total hadir (termasuk terlambat)</th>
+                        <th className="px-5 py-4 font-medium">Tepat waktu</th>
+                        <th className="px-5 py-4 font-medium">Terlambat (hari)</th>
+                        <th className="px-5 py-4 font-medium">Tidak hadir</th>
+                        <th className="px-5 py-4 font-medium">Kehadiran %</th>
+                        <th className="px-5 py-4 font-medium">Disiplin hadir %</th>
                         <th className="px-5 py-4 font-medium">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {liveStaff.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(query.toLowerCase())).map((staff) => {
-                        const rateNum = parseFloat(staff.attendance);
+                        const rateNum = staff.disciplineRate;
                         return (
                           <tr key={staff.name} className="hover:bg-amber-50/30">
                             <td className="px-5 py-4">
@@ -1461,18 +1393,22 @@ export default function AdminPortalMockup() {
                                 </Avatar>
                                 <div>
                                   <p className="font-medium text-slate-800">{staff.name}</p>
+                                  {staff.datasetAvailable && !staff.attendanceMatched && <Badge className="mt-1 max-w-40 whitespace-normal border-amber-200 bg-amber-50 text-[10px] text-amber-800">Data absensi belum terpetakan</Badge>}
                                   <p className="text-xs text-slate-400">{staff.role}</p>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-5 py-4 text-slate-600">{staff.presentDays + staff.incomplete} hari</td>
-                            <td className="px-5 py-4 font-semibold text-emerald-700">{staff.presentDays} hari</td>
-                            <td className="px-5 py-4 font-medium text-amber-700">{staff.late} kali</td>
+                            <td className="px-5 py-4 text-slate-600">{staff.datasetAvailable ? `${staff.totalDays} hari` : "—"}</td>
+                            <td className="px-5 py-4 font-semibold text-emerald-700">{staff.datasetAvailable ? `${staff.presentDays} hari` : "—"}</td>
+                            <td className="px-5 py-4 text-emerald-700">{staff.datasetAvailable ? `${staff.onTimeDays} hari` : "—"}</td>
+                            <td className="px-5 py-4 font-medium text-amber-700">{staff.datasetAvailable ? `${staff.lateDays} hari` : "—"}</td>
+                            <td className="px-5 py-4 text-rose-700">{staff.datasetAvailable && staff.attendanceMatched ? `${staff.absentDays} hari` : "—"}{staff.incompleteDays > 0 && <p className="mt-1 text-xs text-orange-600">{staff.incompleteDays} catatan perlu diperhatikan</p>}</td>
+                            <td className="px-5 py-4 font-semibold text-emerald-700">{staff.attendancePercent}</td>
                             <td className="px-5 py-4">
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold text-slate-800">{staff.attendance}</span>
                                 <div className="h-1.5 w-16 rounded-full bg-slate-100">
-                                  <div className={`h-full rounded-full ${rateNum >= 85 ? "bg-emerald-500" : rateNum >= 70 ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: staff.attendance }} />
+                                  <div className={`h-full rounded-full ${rateNum >= 85 ? "bg-emerald-500" : rateNum >= 70 ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: `${staff.disciplineRate}%` }} />
                                 </div>
                               </div>
                             </td>
@@ -1493,7 +1429,8 @@ export default function AdminPortalMockup() {
                     <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                       <div>
                         <h3 className="text-lg font-semibold text-slate-900">Rincian Kehadiran Harian: {selectedStaffDetail}</h3>
-                        <p className="text-xs text-slate-500">Periode aktif: {period}</p>
+                        <p className="text-xs text-slate-500">Periode aktif: {displayedPeriod}</p>
+                        {liveStaff.some(staff => staff.name === selectedStaffDetail && !staff.attendanceMatched) && <p className="mt-2 text-xs text-amber-700">{ATTENDANCE_UNMAPPED_DESCRIPTION}</p>}
                       </div>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedStaffDetail(null)}>Tutup</Button>
                     </div>
@@ -1508,7 +1445,7 @@ export default function AdminPortalMockup() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {attendanceRowsForView.filter((row: any) => row.staff.toLowerCase() === selectedStaffDetail.toLowerCase()).map((row: any, idx: number) => (
+                          {attendanceRowsForView.filter((row: any) => normalizeAttendanceStaffName(row.staff) === normalizeAttendanceStaffName(selectedStaffDetail)).map((row: any, idx: number) => (
                             <tr key={idx} className="hover:bg-slate-50">
                               <td className="px-4 py-3 text-slate-600">{row.date}</td>
                               <td className="px-4 py-3 text-slate-800 font-medium">{row.in}</td>
@@ -1543,10 +1480,10 @@ export default function AdminPortalMockup() {
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input id="kinerja-staff-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama staff" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-amber-400" />
                   </div>
-                  <Button type="button" variant="outline" onClick={handleExportKinerjaStaff} disabled={!kinerjaPeriodValid} className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50">
+                  <Button type="button" variant="outline" onClick={handleExportKinerjaStaff} disabled={!kinerjaPeriodValid || kinerjaAnalyticsQuery.isFetching || kinerjaAnalyticsQuery.isError} className="h-10 border-amber-200 text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50">
                     <Download className="mr-2 h-4 w-4" /> Export
                   </Button>
-                  <Button type="button" onClick={handlePrintKinerjaStaff} disabled={!kinerjaPeriodValid} className="h-10 bg-amber-800 text-white hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-50">
+                  <Button type="button" onClick={handlePrintKinerjaStaff} disabled={!kinerjaPeriodValid || kinerjaAnalyticsQuery.isFetching || kinerjaAnalyticsQuery.isError} className="h-10 bg-amber-800 text-white hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-50">
                     <Printer className="mr-2 h-4 w-4" /> Cetak
                   </Button>
                 </div>
@@ -1565,14 +1502,19 @@ export default function AdminPortalMockup() {
                 <CardHeader className="flex flex-col gap-1 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle className="text-base">Detail Kinerja Seluruh Staff</CardTitle>
-                    <p className="mt-1 text-xs text-slate-500">Periode tugas & penilaian: {kinerjaPeriodLabel}. Data absensi mengikuti periode Absensi Detail: {displayedPeriod}.</p>
+                    <p className="mt-1 text-xs text-slate-500">Periode tugas, penilaian & absensi: {kinerjaPeriodLabel}.</p>
+                    <p className="mt-2 max-w-3xl text-xs leading-5 text-slate-500">{ATTENDANCE_FORMULA_DESCRIPTION}</p>
+                    {kinerjaAnalyticsQuery.isLoading && <p className="mt-2 text-xs text-slate-500">Memuat absensi periode Kinerja…</p>}
+                    {kinerjaAnalyticsQuery.isError && <p className="mt-2 text-xs text-rose-700">Data absensi periode Kinerja belum dapat dimuat: {kinerjaAnalyticsQuery.error.message}</p>}
+                    {kinerjaStaff.some(staff => staff.datasetAvailable && !staff.attendanceMatched) && <p className="mt-2 text-xs leading-5 text-amber-700">{ATTENDANCE_UNMAPPED_DESCRIPTION}</p>}
+                    {!kinerjaAttendanceView.available && !kinerjaAnalyticsQuery.isLoading && !kinerjaAnalyticsQuery.isError && <p className="mt-2 text-xs text-amber-700">Dataset absensi belum tersedia.</p>}
                     {!kinerjaPeriodValid && <p className="mt-2 text-xs font-semibold text-rose-600">Tanggal mulai harus sama dengan atau lebih awal dari tanggal akhir.</p>}
                   </div>
                   <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50">{kinerjaReportRows.length} staff</Badge>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="hidden overflow-x-auto lg:block">
-                    <table className="w-full min-w-[1640px] text-sm">
+                    <table className="w-full min-w-[2200px] text-sm">
                       <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
                         <tr>
                           <th className="px-5 py-4 font-medium">Staff</th>
@@ -1584,7 +1526,13 @@ export default function AdminPortalMockup() {
                           <th className="px-5 py-4 font-medium">Disiplin Checklist</th>
                           <th className="px-5 py-4 font-medium">Komunikasi</th>
                           <th className="px-5 py-4 font-medium">Kreativitas</th>
-                          <th className="px-5 py-4 font-medium">Kehadiran</th>
+                          <th className="px-5 py-4 font-medium">Total hari kerja</th>
+                          <th className="px-5 py-4 font-medium">Total hadir (termasuk terlambat)</th>
+                          <th className="px-5 py-4 font-medium">Tepat waktu</th>
+                          <th className="px-5 py-4 font-medium">Terlambat (hari)</th>
+                          <th className="px-5 py-4 font-medium">Tidak hadir</th>
+                          <th className="px-5 py-4 font-medium">Kehadiran %</th>
+                          <th className="px-5 py-4 font-medium">Disiplin hadir %</th>
                           <th className="px-5 py-4 font-medium">Tugas</th>
                           <th className="px-5 py-4 font-medium">Status</th>
                           <th className="px-5 py-4 font-medium">Laporan</th>
@@ -1592,10 +1540,10 @@ export default function AdminPortalMockup() {
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {kinerjaReportRows.length === 0 ? (
-                          <tr><td colSpan={13} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
+                          <tr><td colSpan={19} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada staff yang sesuai dengan pencarian.</td></tr>
                         ) : kinerjaReportRows.map((row) => (
                           <tr key={row.name} className="align-top hover:bg-amber-50/30">
-                            <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p></div></div></td>
+                            <td className="px-5 py-4"><div className="flex items-center gap-3"><Avatar className="h-9 w-9 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar><div><p className="font-medium text-slate-800">{row.name}</p><p className="text-xs text-slate-400">{row.role}</p>{row.datasetAvailable && !row.attendanceMatched && <p className="mt-1 text-xs text-amber-700">Data absensi belum terpetakan</p>}</div></div></td>
                             <td className="px-5 py-4 font-semibold text-amber-900">{formatReportPercent(row.kpiPercent)}</td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.timelinessPercent)}</td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.qualityPercent)}</td>
@@ -1604,10 +1552,16 @@ export default function AdminPortalMockup() {
                             <td className="px-5 py-4"><span className={row.checklistDisciplinePercent !== null && row.checklistDisciplinePercent < 50 ? "font-semibold text-rose-700" : "font-medium text-violet-800"}>{formatReportPercent(row.checklistDisciplinePercent)}</span><p className="mt-1 text-xs text-slate-400">{row.checklistDisciplineTotal > 0 ? `${row.checklistDisciplineTimely}/${row.checklistDisciplineTotal} tepat waktu` : "Belum ada acara"}</p></td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.communicationPercent)}</td>
                             <td className="px-5 py-4 text-slate-600">{formatReportPercent(row.creativityPercent)}</td>
-                            <td className="px-5 py-4"><span className="font-semibold text-emerald-700">{row.attendance}</span><p className="mt-1 text-xs text-slate-400">{row.presentDays} hadir · {row.lateDays} terlambat</p></td>
+                            <td className="px-5 py-4 text-slate-600">{row.datasetAvailable ? row.totalDays : "—"}</td>
+                            <td className="px-5 py-4 text-emerald-700">{row.datasetAvailable ? row.presentDays : "—"}</td>
+                            <td className="px-5 py-4 text-emerald-700">{row.datasetAvailable ? row.onTimeDays : "—"}</td>
+                            <td className="px-5 py-4 text-amber-700">{row.datasetAvailable ? row.lateDays : "—"}</td>
+                            <td className="px-5 py-4 text-rose-700">{row.datasetAvailable && row.attendanceMatched ? row.absentDays : "—"}</td>
+                            <td className="px-5 py-4 font-semibold text-emerald-700">{row.attendancePercent}</td>
+                            <td className="px-5 py-4 font-semibold text-slate-800">{row.attendance}</td>
                             <td className="px-5 py-4 text-slate-600"><span className="font-medium text-slate-800">{row.completedTasks}/{row.totalTasks}</span><p className="mt-1 text-xs text-slate-400">{row.reviewedTasks} direview</p></td>
                             <td className="px-5 py-4"><Badge className={row.status === "Baik" ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge></td>
-                            <td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} className="whitespace-nowrap border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> PDF Staff</Button></td>
+                            <td className="px-5 py-4"><Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} disabled={!kinerjaPeriodValid || kinerjaAnalyticsQuery.isFetching || kinerjaAnalyticsQuery.isError} className="whitespace-nowrap border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> PDF Staff</Button></td>
                           </tr>
                         ))}
                       </tbody>
@@ -1621,7 +1575,7 @@ export default function AdminPortalMockup() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex min-w-0 items-center gap-3">
                             <Avatar className="h-10 w-10 shrink-0 border border-amber-100 bg-amber-50"><AvatarFallback className="bg-amber-50 text-xs font-semibold text-amber-800">{row.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
-                            <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{row.name}</p><p className="truncate text-xs text-slate-500">{row.role}</p></div>
+                            <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{row.name}</p><p className="truncate text-xs text-slate-500">{row.role}</p>{row.datasetAvailable && !row.attendanceMatched && <p className="mt-1 text-xs text-amber-700">Data absensi belum terpetakan</p>}</div>
                           </div>
                           <Badge className={row.status === "Baik" ? "shrink-0 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : row.status === "Belum Dinilai" ? "shrink-0 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-50" : "shrink-0 border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50"}>{row.status}</Badge>
                         </div>
@@ -1635,8 +1589,8 @@ export default function AdminPortalMockup() {
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Komunikasi</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.communicationPercent)}</p></div>
                           <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Kreativitas</p><p className="mt-1 font-semibold text-slate-800">{formatReportPercent(row.creativityPercent)}</p></div>
                         </div>
-                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs"><div><p className="font-semibold text-emerald-700">Kehadiran {row.attendance}</p><p className="mt-1 text-slate-500">{row.presentDays} hadir · {row.lateDays} terlambat</p></div><div className="text-right"><p className="font-semibold text-slate-800">Tugas {row.completedTasks}/{row.totalTasks}</p><p className="mt-1 text-slate-500">{row.reviewedTasks} direview</p></div></div>
-                        <Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} className="mt-3 w-full border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> Cetak PDF Staff</Button>
+                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs"><div><p className="font-semibold text-emerald-700">Kehadiran {row.attendancePercent} · Disiplin hadir {row.attendance}</p><p className="mt-1 text-slate-500">{row.datasetAvailable ? `${row.totalDays} hari kerja · ${row.presentDays} hadir (termasuk terlambat) · ${row.onTimeDays} tepat waktu · ${row.lateDays} terlambat · ${row.attendanceMatched ? `${row.absentDays} tidak hadir` : "tidak hadir belum terverifikasi"}` : "Dataset absensi belum tersedia"}</p></div><div className="text-right"><p className="font-semibold text-slate-800">Tugas {row.completedTasks}/{row.totalTasks}</p><p className="mt-1 text-slate-500">{row.reviewedTasks} direview</p></div></div>
+                        <Button type="button" size="sm" variant="outline" onClick={() => handlePrintIndividualKinerjaStaff(row)} disabled={!kinerjaPeriodValid || kinerjaAnalyticsQuery.isFetching || kinerjaAnalyticsQuery.isError} className="mt-3 w-full border-amber-200 text-amber-800 hover:bg-amber-50"><Printer className="mr-1.5 h-3.5 w-3.5" /> Cetak PDF Staff</Button>
                       </article>
                     ))}
                   </div>
@@ -2050,7 +2004,7 @@ export default function AdminPortalMockup() {
                               <p>Laporan Eksekutif Kehadiran, Kinerja KPI, & Operasional Cabang</p>
                             </div>
                             <div class="meta">
-                              <p><strong>Periode:</strong> ${period}</p>
+                              <p><strong>Periode:</strong> ${displayedPeriod}</p>
                               <p><strong>Tanggal Cetak:</strong> ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
                             </div>
                           </div>
@@ -2069,31 +2023,38 @@ export default function AdminPortalMockup() {
                               <div class="value">${averageKpi} / 5.0</div>
                             </div>
                             <div class="card">
-                              <h4>Total Kehadiran Hadir</h4>
-                              <div class="value">${presentTotal} Sesi</div>
+                              <h4>Total Hadir (termasuk terlambat)</h4>
+                              <div class="value">${attendanceView.available ? `${presentTotal} hari-staff` : "Belum ada data"}</div>
                             </div>
                           </div>
 
                           <h3>Ringkasan Kinerja & Disiplin Kehadiran Staff</h3>
+                          <p>${ATTENDANCE_FORMULA_DESCRIPTION}</p>
                           <table>
                             <thead>
                               <tr>
                                 <th>Nama Staff</th>
                                 <th>Jabatan / Divisi</th>
-                                <th>Hari Kerja</th>
-                                <th>Hadir</th>
-                                <th>Terlambat</th>
-                                <th>Disiplin Hadir</th>
+                                <th>Total Hari Kerja (Senin–Jumat)</th>
+                                <th>Total Hadir (termasuk terlambat)</th>
+                                <th>Tepat Waktu</th>
+                                <th>Terlambat (hari)</th>
+                                <th>Tidak Hadir</th>
+                                <th>Kehadiran %</th>
+                                <th>Disiplin Hadir %</th>
                               </tr>
                             </thead>
                             <tbody>
                               ${liveStaff.map((s: any) => `
                                 <tr>
-                                  <td><strong>${s.name}</strong></td>
+                                  <td><strong>${s.name}</strong>${s.datasetAvailable && !s.attendanceMatched ? "<br><small>Data absensi belum terpetakan; 0% bukan konfirmasi tidak hadir.</small>" : ""}</td>
                                   <td>${s.role}</td>
-                                  <td>${s.presentDays + s.incomplete} hari</td>
-                                  <td style="color: #047857; font-weight: 600;">${s.presentDays} hari</td>
-                                  <td style="color: #b45309; font-weight: 600;">${s.late} kali</td>
+                                  <td>${s.datasetAvailable ? `${s.totalDays} hari` : "—"}</td>
+                                  <td style="color: #047857; font-weight: 600;">${s.datasetAvailable ? `${s.presentDays} hari` : "—"}</td>
+                                  <td>${s.datasetAvailable ? `${s.onTimeDays} hari` : "—"}</td>
+                                  <td style="color: #b45309; font-weight: 600;">${s.datasetAvailable ? `${s.lateDays} hari` : "—"}</td>
+                                  <td>${s.datasetAvailable && s.attendanceMatched ? `${s.absentDays} hari` : "Belum terverifikasi"}</td>
+                                  <td>${s.attendancePercent}</td>
                                   <td><strong>${s.attendance}</strong></td>
                                 </tr>
                               `).join("")}

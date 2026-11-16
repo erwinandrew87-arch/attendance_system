@@ -56,7 +56,7 @@ describe("AttendanceProcessor", () => {
 
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(readFileSync(outputPath));
-    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Alice", "Bob"]);
+    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Alice", "Bob", "Rekap Kehadiran"]);
 
     const alice = workbook.getWorksheet("Alice");
     expect(alice).toBeDefined();
@@ -155,7 +155,8 @@ describe("SpreadsheetML attendance input", () => {
       total_employees: 2,
       date_range_start: "15/08/2026",
       date_range_end: "16/08/2026",
-      total_days: 2,
+      total_days: 0,
+      calendar_days: 2,
     });
     expect(processor.get_employees_map().Erwin).toEqual([
       { date: "15/08/2026", check_in: "08:34", check_out: "16:54" },
