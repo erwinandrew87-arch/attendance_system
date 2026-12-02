@@ -6,6 +6,7 @@ import { isStaffPortalRoute, isStaffSessionUser } from "@/lib/staffAccess";
 import { getStaffOperationalItems, hasStaffRoomBookingAccess } from "@/lib/staffRoomBookingAccess";
 import { getRoomBookingDetails, getRoomBookingEventLabel } from "@/lib/roomBookingDisplay";
 import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
+import { RoomBookingSchedule } from "@/components/RoomBookingSchedule";
 import { BrandLogo } from "@/components/BrandLogo";
 import { formatKpiScore } from "@/lib/kpiDisplay";
 import { taskPhotoPreviewUrl } from "@/lib/taskPhotoPreview";
@@ -1399,21 +1400,17 @@ function StaffPortalDashboard() {
                         })}
                       </div>
                       <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Detail tanggal</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Detail tanggal{selectedCalendarDate ? `: ${selectedCalendarDate}` : ""}</p>
                         {!selectedCalendarDate ? (
                           <p className="mt-2 text-sm text-slate-500">Pilih tanggal pada kalender untuk melihat kegiatan dan ruangan yang digunakan.</p>
-                        ) : selectedCalendarBookings.length === 0 ? (
-                          <p className="mt-2 text-sm text-slate-500">Tidak ada kegiatan ruangan yang disetujui pada tanggal tersebut.</p>
                         ) : (
-                          <div className="mt-3 grid gap-3 md:grid-cols-2">
-                            {selectedCalendarBookings.map((booking) => (
-                              <div key={booking.id} className="rounded-xl border border-white bg-white/80 p-3 shadow-sm">
-                                <p className="font-semibold text-slate-900">{getRoomBookingEventLabel(booking.eventTitle, booking.eventPurpose)}</p>
-                                {getRoomBookingDetails(booking.eventDetails, booking.eventPurpose, booking.eventTitle) && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{getRoomBookingDetails(booking.eventDetails, booking.eventPurpose, booking.eventTitle)}</p>}
-                                <p className="mt-1 flex items-start gap-2 text-xs text-slate-600"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />{booking.rooms.map((room) => room.roomName).join(", ") || "Ruangan belum tercatat"}</p>
-                                <p className="mt-1 flex items-center gap-2 text-xs text-slate-500"><Clock className="h-3.5 w-3.5 text-amber-700" />{booking.startTime}–{booking.endTime}</p>
-                              </div>
-                            ))}
+                          <div className="mt-3">
+                            <RoomBookingSchedule
+                              bookings={selectedCalendarBookings}
+                              isLoading={roomCalendarQuery.isLoading}
+                              errorMessage={roomCalendarQuery.isError ? "Kalender ruangan belum dapat dimuat. Silakan coba lagi beberapa saat." : undefined}
+                              emptyMessage="Tidak ada kegiatan ruangan yang disetujui pada tanggal tersebut."
+                            />
                           </div>
                         )}
                       </div>
@@ -1688,8 +1685,8 @@ function StaffRoomManagerDashboard() {
                       </div>
                       <div className="space-y-1">
                         {dayBookings.slice(0, 2).map((b) => (
-                          <div key={b.id} onClick={(e) => { e.stopPropagation(); openEditModal(b); }} className="cursor-pointer rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-900 border border-amber-200 truncate hover:bg-amber-100" title={`${b.eventPurpose} (${b.startTime}-${b.endTime})`}>
-                            {b.startTime} {b.eventPurpose}
+                          <div key={b.id} onClick={(e) => { e.stopPropagation(); openEditModal(b); }} className="cursor-pointer rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-900 border border-amber-200 truncate hover:bg-amber-100" title={`${getRoomBookingEventLabel(b.eventTitle, b.eventPurpose)} (${b.startTime}-${b.endTime})`}>
+                            {b.startTime} {getRoomBookingEventLabel(b.eventTitle, b.eventPurpose)}
                           </div>
                         ))}
                         {dayBookings.length > 2 && (
@@ -1748,67 +1745,32 @@ function StaffRoomManagerDashboard() {
               <Button type="button" variant="outline" size="sm" onClick={() => void bookingsQuery.refetch()} className="border-amber-200 bg-white text-slate-700 text-xs">Cari / Refresh Data</Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-amber-200/60 bg-amber-50/50 text-xs font-bold uppercase text-slate-700">
-                  <tr>
-                    <th className="px-4 py-3">Kode / Pemohon</th>
-                    <th className="px-4 py-3">Kegiatan & Ruangan</th>
-                    <th className="px-4 py-3">Waktu & Tanggal</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredBookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-amber-50/20">
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-slate-900">{b.bookingCode}</div>
-                        <div className="text-xs text-slate-600">{b.applicantName} ({b.applicantPhone})</div>
-                        {b.telegramId && <div className="text-[11px] text-amber-800">Telegram: @{b.telegramId}</div>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-800">{b.eventPurpose}</div>
-                        <div className="text-xs text-slate-500">
-                          {b.rooms?.map((r: any) => `${r.roomName} (${r.branch})`).join(", ") || "-"}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
-                        <div className="font-medium text-slate-800">{b.eventDate}</div>
-                        <div>{b.startTime} - {b.endTime}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          b.status === "Disetujui" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
-                          b.status === "Ditolak" ? "bg-red-50 text-red-700 border border-red-200" :
-                          b.status === "Batal" ? "bg-slate-100 text-slate-600 border border-slate-200" :
-                          "bg-amber-50 text-amber-700 border border-amber-200"
-                        }`}>
-                          {b.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {b.status === "Pending" && (
-                            <>
-                              <Button type="button" size="sm" onClick={() => updateStatusMutation.mutate({ bookingId: b.id, status: "Disetujui", adminNotes: "" })} className="bg-emerald-600 text-white hover:bg-emerald-700 text-xs h-8 px-2.5">
-                                Setujui
-                              </Button>
-                              <Button type="button" size="sm" onClick={() => updateStatusMutation.mutate({ bookingId: b.id, status: "Ditolak", adminNotes: "" })} className="bg-rose-600 text-white hover:bg-rose-700 text-xs h-8 px-2.5">
-                                Tolak
-                              </Button>
-                            </>
-                          )}
-                          <Button type="button" variant="outline" size="sm" onClick={() => openEditModal(b)} className="border-amber-200 bg-white text-slate-700 hover:bg-amber-50 text-xs h-8">
-                            Kelola / Ubah
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <RoomBookingSchedule
+              bookings={filteredBookings}
+              renderCodeExtras={(b) => (
+                <>
+                  {b.applicantPhone && <p className="text-xs text-slate-600">Telepon: {b.applicantPhone}</p>}
+                  {b.telegramId && <p className="text-[11px] text-amber-800">Telegram: @{b.telegramId}</p>}
+                </>
+              )}
+              renderActions={(b) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {b.status === "Pending" && (
+                    <>
+                      <Button type="button" size="sm" onClick={() => updateStatusMutation.mutate({ bookingId: b.id, status: "Disetujui", adminNotes: "" })} className="bg-emerald-600 text-white hover:bg-emerald-700 text-xs h-8 px-2.5">
+                        Setujui
+                      </Button>
+                      <Button type="button" size="sm" onClick={() => updateStatusMutation.mutate({ bookingId: b.id, status: "Ditolak", adminNotes: "" })} className="bg-rose-600 text-white hover:bg-rose-700 text-xs h-8 px-2.5">
+                        Tolak
+                      </Button>
+                    </>
+                  )}
+                  <Button type="button" variant="outline" size="sm" onClick={() => openEditModal(b)} className="border-amber-200 bg-white text-slate-700 hover:bg-amber-50 text-xs h-8">
+                    Kelola / Ubah
+                  </Button>
+                </div>
+              )}
+            />
           )}
         </CardContent>
       </Card>
@@ -1817,7 +1779,7 @@ function StaffRoomManagerDashboard() {
       {/* Modal Daftar Booking pada Tanggal yang Diklik */}
       {selectedCalendarDate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 my-8">
+          <div className="w-full max-w-6xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 my-8">
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Daftar Pemesanan Tanggal: {selectedCalendarDate}</h3>
@@ -1827,43 +1789,18 @@ function StaffRoomManagerDashboard() {
             </div>
 
             <div className="max-h-[60vh] overflow-y-auto space-y-3">
-              {bookings.filter(b => b.eventDate === selectedCalendarDate).length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">Tidak ada pemesanan ruangan pada tanggal ini.</div>
-              ) : (
-                bookings.filter(b => b.eventDate === selectedCalendarDate).map((b) => (
-                  <div key={b.id} className="rounded-xl border border-amber-200 bg-amber-50/30 p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-slate-900 text-sm">{b.bookingCode}</span>
-                        <span className={`ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          b.status === "Disetujui" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
-                          b.status === "Ditolak" ? "bg-red-50 text-red-700 border border-red-200" :
-                          b.status === "Batal" ? "bg-slate-100 text-slate-600 border border-slate-200" :
-                          "bg-amber-50 text-amber-700 border border-amber-200"
-                        }`}>{b.status}</span>
-                      </div>
-                      <Button type="button" size="sm" onClick={() => { setSelectedCalendarDate(null); openEditModal(b); }} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-8">
-                        Kelola / Ubah
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
-                      <div>
-                        <p><strong className="text-slate-900">Pemohon:</strong> {b.applicantName} ({b.applicantPhone})</p>
-                        <p><strong className="text-slate-900">Keperluan:</strong> {b.eventPurpose}</p>
-                      </div>
-                      <div>
-                        <p><strong className="text-slate-900">Waktu:</strong> Pukul {b.startTime} - {b.endTime}</p>
-                        <p><strong className="text-slate-900">Ruangan:</strong> {b.rooms?.map((r: any) => `${r.roomName} (${r.branch})`).join(", ") || "-"}</p>
-                      </div>
-                    </div>
-                    {b.adminNotes && (
-                      <div className="text-[11px] text-amber-900 bg-amber-100/60 rounded p-2">
-                        <strong>Catatan Pengelola:</strong> {b.adminNotes}
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
+              <RoomBookingSchedule
+                bookings={bookings.filter(b => b.eventDate === selectedCalendarDate)}
+                isLoading={bookingsQuery.isLoading}
+                errorMessage={bookingsQuery.isError ? `Gagal memuat data: ${bookingsQuery.error?.message || "Terjadi kesalahan server"}` : undefined}
+                emptyMessage="Tidak ada pemesanan ruangan pada tanggal ini."
+                renderCodeExtras={(b) => b.applicantPhone ? <p className="text-xs text-slate-600">Telepon: {b.applicantPhone}</p> : null}
+                renderActions={(b) => (
+                  <Button type="button" size="sm" onClick={() => { setSelectedCalendarDate(null); openEditModal(b); }} className="bg-[#17233d] text-white hover:bg-[#223252] text-xs h-8">
+                    Kelola / Ubah
+                  </Button>
+                )}
+              />
             </div>
 
             <div className="flex justify-end pt-2 border-t">
@@ -1883,7 +1820,9 @@ function StaffRoomManagerDashboard() {
             
             <div className="rounded-xl bg-amber-50/50 p-3 text-xs text-slate-700 space-y-1">
               <p><strong className="text-slate-900">Pemohon:</strong> {selectedBooking.applicantName} ({selectedBooking.applicantPhone})</p>
-              <p><strong className="text-slate-900">Keperluan:</strong> {selectedBooking.eventPurpose} {selectedBooking.organization ? `(${selectedBooking.organization})` : ""}</p>
+              {selectedBooking.organization && <p><strong className="text-slate-900">Organisasi:</strong> {selectedBooking.organization}</p>}
+              <p><strong className="text-slate-900">Nama Kegiatan:</strong> {getRoomBookingEventLabel(selectedBooking.eventTitle, selectedBooking.eventPurpose)}</p>
+              <p className="whitespace-pre-wrap"><strong className="text-slate-900">Keperluan:</strong> {getRoomBookingDetails(selectedBooking.eventDetails, selectedBooking.eventPurpose, selectedBooking.eventTitle) || "Tidak ada detail keperluan tambahan."}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -2465,6 +2465,8 @@ export const appRouter = router({
         if (!db) return [];
         const bookings = await db.select({
           id: roomBookings.id,
+          bookingCode: roomBookings.bookingCode,
+          status: roomBookings.status,
           eventTitle: roomBookings.eventTitle,
           eventDetails: roomBookings.eventDetails,
           eventPurpose: roomBookings.eventPurpose,
@@ -2559,7 +2561,7 @@ export const appRouter = router({
     deleteBooking: protectedProcedure
       .input(z.object({ bookingId: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
-        if (!canDeleteRoomBooking(ctx.user)) {
+        if (!canDeleteRoomBooking(ctx.user, isOwnerIdentity(ctx.user))) {
           throw new Error(roomBookingDeleteDeniedMessage());
         }
         const db = await getDb();

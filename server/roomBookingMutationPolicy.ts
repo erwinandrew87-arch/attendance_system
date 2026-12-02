@@ -1,9 +1,9 @@
-export function canDeleteRoomBooking(user: { role?: string } | null | undefined): boolean {
-  return user?.role === "admin";
+export function canDeleteRoomBooking(user: { role?: string } | null | undefined, isOwner = false): boolean {
+  return user?.role === "admin" && isOwner;
 }
 
 export function roomBookingDeleteDeniedMessage(): string {
-  return "Hanya owner/admin yang dapat menghapus pemesanan ruangan.";
+  return "Hanya owner yang dapat menghapus pemesanan ruangan.";
 }
 
 export function buildRoomBookingDeleteConfirmation(bookingCode: string, applicantName: string): string {

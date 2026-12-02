@@ -1,5 +1,7 @@
 export type StaffRoomCalendarBooking = {
   id: number;
+  bookingCode?: string | null;
+  status?: string | null;
   eventTitle?: string | null;
   eventDetails?: string | null;
   eventPurpose: string;

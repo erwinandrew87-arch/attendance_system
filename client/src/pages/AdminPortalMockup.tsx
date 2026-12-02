@@ -21,6 +21,7 @@ import { getChecklistDisciplineStats, getJakartaDateTimeLocalInput } from "@shar
 import SacredGeometryBackground from "@/components/SacredGeometryBackground";
 import { BrandLogo } from "@/components/BrandLogo";
 import { RoomAvailabilitySearch } from "@/components/RoomAvailabilitySearch";
+import { RoomBookingSchedule } from "@/components/RoomBookingSchedule";
 import AttendanceUploader from "@/components/AttendanceUploader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -2464,6 +2465,7 @@ export default function AdminPortalMockup() {
                   <div>
                     <CardTitle className="text-base">Kelola Pemesanan Ruangan Gereja</CardTitle>
                     <p className="mt-1 text-xs text-slate-500">Persetujuan atau penolakan pengajuan peminjaman ruangan dari publik / jemaat.</p>
+                    <p className="mt-1 text-xs text-slate-500">Nama kegiatan dan ruangan ditampilkan bersama; rincian keperluan dipisahkan agar mudah ditinjau.</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => { const next = !showDuplicateCheck; setShowDuplicateCheck(next); setBookingDuplicateFilter(next); }} className={showDuplicateCheck ? "border-rose-300 bg-rose-50 text-xs text-rose-800 hover:bg-rose-100" : "border-rose-200 text-xs text-rose-700 hover:bg-rose-50"}><AlertTriangle className="mr-1.5 h-3.5 w-3.5" />{showDuplicateCheck ? "Tutup Cek Double" : "Cek Booking Double"}<span className="ml-1 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px]">{duplicateRoomBookingIds.size}</span></Button><Button type="button" variant="outline" size="sm" onClick={() => setShowBookingReminder((open) => !open)} className="border-amber-200 text-xs text-amber-800 hover:bg-amber-50"><BellRing className="mr-1.5 h-3.5 w-3.5" />{showBookingReminder ? "Tutup Reminder" : "Reminder H-1"}</Button><Button type="button" variant="outline" size="sm" onClick={() => roomBookingsQuery.refetch()} disabled={roomBookingsQuery.isFetching} className="border-amber-200 text-amber-800 hover:bg-amber-50">{roomBookingsQuery.isFetching ? "Memuat..." : "Muat ulang"}</Button></div>
                 </CardHeader>
@@ -2489,52 +2491,21 @@ export default function AdminPortalMockup() {
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>Menampilkan {visibleRoomBookings.length} dari {roomBookingCounts.total} pemesanan{duplicateRoomBookingIds.size > 0 ? ` · ${duplicateRoomBookingIds.size} terdeteksi double/bentrok` : " · tidak ada double aktif"}.</span>{(bookingStatusFilter !== "Semua status" || bookingRoomFilter || bookingDateFilter || bookingQueueFilter !== "Perlu tindakan" || bookingDuplicateFilter) && <button type="button" onClick={() => { setBookingQueueFilter("Perlu tindakan"); setBookingStatusFilter("Semua status"); setBookingRoomFilter(""); setBookingDateFilter(""); setBookingSort("Terbaru masuk"); setBookingDuplicateFilter(false); setShowDuplicateCheck(false); }} className="font-semibold text-amber-800 hover:text-amber-950">Reset filter</button>}</div>
                   </div>
-                  <div className="overflow-x-auto">
-                  <table className="w-full min-w-[800px] text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.12em] text-slate-400">
-                      <tr>
-                        <th className="px-5 py-4 font-medium">Kode & Pemohon</th>
-                        <th className="px-5 py-4 font-medium">Ruangan Dipinjam</th>
-                        <th className="px-5 py-4 font-medium">Jadwal Kegiatan</th>
-                        <th className="px-5 py-4 font-medium">Keperluan</th>
-                        <th className="px-5 py-4 font-medium">Status</th>
-                        <th className="px-5 py-4 font-medium text-right">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {roomBookingsQuery.isLoading && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">Memuat pengajuan booking dari database...</td></tr>}
-                      {roomBookingsQuery.isError && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-rose-700">Gagal memuat booking: {roomBookingsQuery.error?.message || "Periksa sesi Admin dan koneksi database."}</td></tr>}
-                      {!roomBookingsQuery.isLoading && !roomBookingsQuery.isError && (roomBookingsQuery.data ?? []).length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">Belum ada pengajuan booking tersimpan pada database ini.</td></tr>}
-                      {visibleRoomBookings.map((b: any) => (
-                        <tr key={b.id} className="hover:bg-amber-50/30">
-                          <td className="px-5 py-4">
-                            <div className="flex flex-wrap items-center gap-2"><div className="font-mono font-bold text-amber-800">{b.bookingCode}</div>{duplicateRoomBookingIds.has(b.id) && <Badge className="border-rose-200 bg-rose-50 text-[10px] text-rose-700">Perlu cek double</Badge>}</div>
-                            <div className="font-medium text-slate-900 mt-0.5">{b.applicantName}</div>
-                            <div className="text-xs text-slate-500">{b.organization || "Pribadi"} · {b.applicantPhone}</div>
-                            {b.telegramId && <div className="text-xs text-sky-700">Telegram: {b.telegramId}</div>}
-                          </td>
-                          <td className="px-5 py-4">
-                            <div className="space-y-1">
-                              {b.rooms?.map((r: any, idx: number) => (
-                                <Badge key={idx} variant="outline" className="border-amber-200 bg-amber-50/50 text-xs text-amber-900 mr-1">
-                                  {r.roomName} ({r.branch})
-                                </Badge>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="px-5 py-4 text-xs text-slate-700">
-                            <div className="font-semibold">{b.eventDate}</div>
-                            <div className="text-slate-500">{b.startTime} - {b.endTime}</div>
-                          </td>
-                          <td className="px-5 py-4 text-xs text-slate-600 max-w-xs"><div className="font-medium text-slate-800">{getRoomBookingEventLabel(b.eventTitle, b.eventPurpose)}</div>{getRoomBookingDetails(b.eventDetails, b.eventPurpose, b.eventTitle) && <div className="mt-1 text-slate-500">{getRoomBookingDetails(b.eventDetails, b.eventPurpose, b.eventTitle)}</div>}</td>
-                          <td className="px-5 py-4">
-                            <Badge className={b.status === "Disetujui" ? "bg-emerald-600 text-white" : b.status === "Ditolak" ? "bg-red-600 text-white" : b.status === "Batal" ? "bg-slate-700 text-white" : "bg-amber-500 text-white"}>
-                              {b.status === "Batal" ? "Batal" : b.status}
-                            </Badge>
-                            {b.adminNotes && <p className="mt-2 max-w-[220px] text-xs text-slate-500">Catatan: {b.adminNotes}</p>}
-                          </td>
-                          <td className="px-5 py-4 text-right">
-                            <div className="flex flex-wrap items-center justify-end gap-2">
+                  <RoomBookingSchedule
+                    bookings={visibleRoomBookings}
+                    isLoading={roomBookingsQuery.isLoading}
+                    errorMessage={roomBookingsQuery.isError ? `Gagal memuat booking: ${roomBookingsQuery.error?.message || "Periksa sesi Admin dan koneksi database."}` : undefined}
+                    emptyMessage={roomBookingRecords.length === 0 ? "Belum ada pengajuan booking tersimpan pada database ini." : "Tidak ada pemesanan yang sesuai dengan filter saat ini."}
+                    renderCodeExtras={(b: any) => (
+                      <div className="space-y-1">
+                        {!b.organization && <div className="text-xs text-slate-500">Pribadi</div>}
+                        {duplicateRoomBookingIds.has(b.id) && <Badge className="border-rose-200 bg-rose-50 text-[10px] text-rose-700">Perlu cek double</Badge>}
+                        {b.applicantPhone && <div className="text-xs text-slate-500">Telepon: {b.applicantPhone}</div>}
+                        {b.telegramId && <div className="text-xs text-sky-700">Telegram: {b.telegramId}</div>}
+                      </div>
+                    )}
+                    renderActions={(b: any) => (
+                            <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end">
                               {b.status === "Pending" ? (
                                 <>
                                   <Button
@@ -2612,7 +2583,7 @@ export default function AdminPortalMockup() {
                                   Batal
                                 </Button>
                               )}
-                              {isLiveAdmin && (
+                              {isLiveAdmin && isOwner && (
                                 <Button
                                   type="button"
                                   size="sm"
@@ -2629,12 +2600,8 @@ export default function AdminPortalMockup() {
                                 </Button>
                               )}
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  </div>
+                    )}
+                  />
                 </CardContent>
               </Card>
             </section>

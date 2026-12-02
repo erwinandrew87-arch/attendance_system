@@ -4,6 +4,7 @@ import {
   getStaffCalendarCells,
   getStaffCalendarRange,
   groupStaffRoomCalendarBookings,
+  type StaffRoomCalendarBooking,
 } from "./staffRoomCalendar";
 
 describe("staff room calendar helpers", () => {
@@ -26,6 +27,37 @@ describe("staff room calendar helpers", () => {
     ]);
     expect(grouped.get("2026-08-15")?.map((booking) => booking.id)).toEqual([1, 2]);
     expect(grouped.has("2026-08-16")).toBe(false);
+  });
+
+  it("preserves title, details, booking code, status, and multiple rooms when grouping", () => {
+    const booking: StaffRoomCalendarBooking = {
+      id: 3,
+      bookingCode: "ROOM-20260815-003",
+      status: "Disetujui",
+      eventTitle: "Pelatihan Pelayan",
+      eventDetails: "Siapkan proyektor dan 30 kursi.",
+      eventPurpose: "Keperluan lama",
+      eventDate: "2026-08-15",
+      startTime: "15:00",
+      endTime: "17:00",
+      rooms: [
+        { roomName: "Main Hall Puri", branch: "Puri" },
+        { roomName: "Lounge HOB", branch: "HOB" },
+      ],
+    };
+
+    const grouped = groupStaffRoomCalendarBookings([booking]);
+
+    expect(grouped.get("2026-08-15")).toEqual([booking]);
+    expect(grouped.get("2026-08-15")?.[0]).toBe(booking);
+    expect(grouped.get("2026-08-15")?.[0]).toMatchObject({
+      eventTitle: "Pelatihan Pelayan",
+      eventDetails: "Siapkan proyektor dan 30 kursi.",
+      bookingCode: "ROOM-20260815-003",
+      status: "Disetujui",
+      rooms: booking.rooms,
+    });
+    expect(grouped.get("2026-08-15")?.[0].rooms).toHaveLength(2);
   });
 
   it("formats the month label in Indonesian", () => {
