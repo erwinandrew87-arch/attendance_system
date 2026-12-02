@@ -550,7 +550,7 @@ function StaffPortalDashboard() {
       </header>
 
       <div className="mx-auto flex max-w-7xl">
-        <aside className={`fixed inset-y-0 left-0 z-50 w-72 transform overflow-y-auto border-r border-amber-200/70 bg-white/85 p-6 shadow-[12px_0_35px_rgba(51,39,20,0.05)] backdrop-blur-xl transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 w-72 shrink-0 transform overflow-y-auto border-r border-amber-200/70 bg-white/85 p-6 shadow-[12px_0_35px_rgba(51,39,20,0.05)] backdrop-blur-xl transition-transform duration-200 xl:sticky xl:top-16 xl:h-[calc(100vh-4rem)] xl:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center justify-between pb-6 xl:hidden">
             <span className="font-bold text-slate-900">Menu Navigasi</span>
             <button type="button" onClick={() => setMobileMenuOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -591,7 +591,7 @@ function StaffPortalDashboard() {
           </nav>
         </aside>
 
-        <main className="flex-1 p-4 sm:p-8">
+        <main className="min-w-0 flex-1 p-4 sm:p-8">
           {isLive && liveDatasetAvailable && !liveAttendanceMatched && (
             <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />

@@ -26,6 +26,15 @@ describe("consistent room booking schedule", () => {
     expect(html).toContain('data-room-booking-view="cards"');
   });
 
+  it("contains the wide desktop table in its own width-bounded scroll area", () => {
+    const html = render({ bookings: [booking] });
+    const scrollArea = html.match(/<div\b[^>]*data-room-booking-view="table"[^>]*>/)?.[0] ?? "";
+    expect(scrollArea).toContain("min-w-0");
+    expect(scrollArea).toContain("max-w-full");
+    expect(scrollArea).toContain("overflow-x-auto");
+    expect(html).toContain("min-w-[1000px]");
+  });
+
   it("keeps title/rooms, purpose and date/time in separate desktop cells", () => {
     const html = render({ bookings: [booking] });
     const cells = Array.from(html.matchAll(/<td\b[^>]*>(.*?)<\/td>/gs), match => match[1]);

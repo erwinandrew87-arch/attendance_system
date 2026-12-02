@@ -80,7 +80,7 @@ export function RoomBookingSchedule<T extends RoomBookingDisplayRecord>({
 
   return (
     <>
-      <div className="hidden overflow-x-auto lg:block" data-room-booking-view="table">
+      <div className="hidden min-w-0 max-w-full overflow-x-auto lg:block" data-room-booking-view="table">
         <table className="w-full min-w-[1000px] table-fixed text-left text-sm">
           <caption className="sr-only">Daftar pemesanan dan jadwal penggunaan ruangan</caption>
           <colgroup><col className="w-[16%]" /><col className="w-[23%]" /><col className="w-[21%]" /><col className="w-[14%]" /><col className="w-[12%]" /><col className="w-[14%]" /></colgroup>
