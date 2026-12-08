@@ -30,6 +30,7 @@ import { hasRoomBookingTimeOverlap, uniqueRoomIds, validateRoomBookingWindow } f
 import { isInlineTaskProofImage, preserveTaskProofLink } from "./taskProofLink";
 import { hasOwnerLikeAdminScope } from "./adminAuthorization";
 import { formatJakartaEventDateTime, getEventChecklistCutoff, parseJakartaDateTimeInput } from "../shared/eventChecklistDiscipline";
+import { getTaskSubmissionError } from "../shared/taskSubmissionPolicy";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -1510,12 +1511,8 @@ export const appRouter = router({
         }
         if (nextStatus === "Submit Done") {
           const checklist = await db.select().from(taskChecklistItems).where(eq(taskChecklistItems.taskId, input.id));
-          if (checklist.length > 0 && checklist.some((item) => item.status !== "Ready")) {
-            throw new Error("Semua item checklist harus berstatus Ready sebelum tugas dikirim.");
-          }
-          if (!String(existingTask.proofPhotoUrl ?? "").trim()) {
-            throw new Error("Foto kondisi nyata wajib diunggah atau link bukti disimpan sebelum submit.");
-          }
+          const submissionError = getTaskSubmissionError(checklist, existingTask.proofPhotoUrl);
+          if (submissionError) throw new Error(submissionError);
           updateData.completedAt = null;
           updateData.kpiScore = null;
           updateData.kpiAccuracyScore = 0;
@@ -1769,12 +1766,8 @@ export const appRouter = router({
           await assertAdminCanReviewTask(db, ctx.user, existingTask);
         }
         const checklist = await db.select().from(taskChecklistItems).where(eq(taskChecklistItems.taskId, input.id));
-        if (checklist.length > 0 && checklist.some((item) => item.status !== "Ready")) {
-          throw new Error("Semua item checklist harus berstatus Ready sebelum tugas dikirim.");
-        }
-        if (!String(existingTask.proofPhotoUrl ?? "").trim()) {
-          throw new Error("Foto kondisi nyata wajib diunggah atau link bukti disimpan sebelum submit.");
-        }
+        const submissionError = getTaskSubmissionError(checklist, existingTask.proofPhotoUrl);
+        if (submissionError) throw new Error(submissionError);
         // Submission is intentionally kept pending. Final KPI values are written only by reviewAndCompleteTask.
         await db.update(tasks).set({
           status: "Submit Done",
